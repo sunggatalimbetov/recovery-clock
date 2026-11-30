@@ -4,6 +4,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from recovery_clock.evaluation import seen_at_both
 from recovery_clock.match_model import MatchTracking
 from recovery_clock.team_clock import goal_side_counts
 
@@ -69,8 +70,7 @@ def draw_players(axis: plt.Axes, view: MomentView) -> None:
 
 def guessed_defender_columns(view: MomentView) -> list[int]:
     column_of = {int(player_id): column for column, player_id in enumerate(view.match.player_ids)}
-    seen = view.records["seen_at_loss"].astype(bool) & view.records["seen_at_end"].astype(bool)
-    guessed_ids = view.records.loc[~seen, "player_id"]
+    guessed_ids = view.records.loc[~seen_at_both(view.records), "player_id"]
     return [column_of[int(player_id)] for player_id in guessed_ids]
 
 
