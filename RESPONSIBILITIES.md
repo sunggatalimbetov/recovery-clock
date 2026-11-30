@@ -1,0 +1,154 @@
+# RESPONSIBILITIES
+
+One line per function or class. Core modules know nothing about SkillCorner; only `skillcorner_adapter.py` reads SkillCorner files.
+
+## src/recovery_clock/envelope.py (core maths)
+- `reachable_goalward_distance`: furthest a player can move towards his own goal by each time, given start speed, max acceleration and max speed.
+- `constant_speed_distance`: distance covered at one constant speed (the rival bounds).
+- `first_time_reaching`: first time a reachable distance covers the required distance, or NaN.
+- `first_goal_side_time`: first time a real track is goal-side of the ball by the margin, or NaN.
+- `required_goalward_distance`: how far a player must move towards goal, at each time, to be goal-side of the moving ball.
+
+## src/recovery_clock/team_clock.py (core maths)
+- `goal_side_counts`: how many defenders have reached goal-side by each time.
+- `kth_recovery_time`: time at which the k-th defender reaches goal-side, or NaN.
+
+## src/recovery_clock/kinematics.py
+- `seconds_to_frames`: converts a duration in seconds to a whole number of frames (at least one).
+- `smooth_positions`: centred moving average of positions over a window given in seconds.
+- `backward_velocity`: velocity from the displacement over the previous lag in seconds.
+- `interpolate_gaps`: fills missing values linearly.
+
+## src/recovery_clock/match_model.py
+- `MatchTracking`: provider-agnostic tracking arrays for one match.
+- `PossessionLoss`: one loss of the ball, its period, the losing team and when the window must end.
+- `RecoverySettings`: all tunable constants in seconds, metres and metres per second.
+- `TransitionWindow`: goal-ward tracks of the losing team and the ball after one loss.
+
+## src/recovery_clock/recovery.py
+- `SmoothedTracking`: a match with smoothed x positions and x velocities.
+- `smooth_match`: smooths positions and derives velocities once per match.
+- `window_frame_range`: start and end rows of the window after a loss, or None when too short.
+- `losing_team_outfield_columns`: columns of the losing team's outfield players.
+- `extract_window`: cuts the goal-ward window for one loss.
+- `defender_recovery_record`: actual, envelope and rival goal-side times for one defender, or None when already goal-side.
+- `window_recovery_records`: records for every defender in one window.
+- `match_recovery_records`: records for every loss in one match.
+
+## src/recovery_clock/skillcorner_adapter.py (SkillCorner only)
+- `discover_match_directories`: finds match folders under `<data-dir>/matches`.
+- `read_match_metadata`: reads `<id>_match.json`.
+- `read_dynamic_events`: reads `<id>_dynamic_events.csv`.
+- `stream_tracking_frames`: yields in-play frames from the tracking JSONL one at a time.
+- `match_frame_span`: first and last frame of the match periods.
+- `frame_rate_from_metadata`: frames per second from the period durations.
+- `player_columns`: player ids, team ids and goalkeeper flags in column order.
+- `empty_frame_arrays`: allocates the frame arrays.
+- `fill_frame`: writes one tracking frame into the arrays.
+- `load_match_tracking`: builds a `MatchTracking` from the files.
+- `player_possessions`: player-possession events sorted by start frame.
+- `attack_signs`: which way each team attacks in each period.
+- `is_regain`: whether a possession is an open-play regain by the other team.
+- `next_possession_frame`: last frame before the losing team next has the ball.
+- `regain_row_numbers`: rows of the possessions table that are regains.
+- `find_possession_losses`: all possession losses of a match.
+- `possession_loss_moments`: clock time, regaining team and shot flag of each loss.
+- `first_shot_frame`: frame of the first shot in a frame range, or None.
+- `player_short_names`: player id to short name.
+- `team_short_names`: team id to short name.
+- `pitch_half_dimensions`: half pitch length and width.
+- `read_top_speeds`: each player's season peak sprint speed (psv99) in metres per second.
+
+## src/recovery_clock/pipeline.py
+- `match_directory_records`: records for one match folder.
+- `data_directory_records`: records for every match found in a data folder.
+
+## src/recovery_clock/evaluation.py
+- `achieved_recoveries`: records where the defender did get goal-side.
+- `bound_time_or_window`: a bound's time, or just past the window when the bound says never.
+- `add_slack_columns`: slack and violation flags for each bound.
+- `method_summary`: violation rate and mean slack per bound with match bootstrap intervals.
+- `paired_tightness`: mean paired slack gain of the envelope over one rival.
+- `dominance_check`: counts records where the envelope is earlier than the top-speed bound (must be zero).
+- `detection_split`: violation rates for well-detected versus mostly extrapolated defenders.
+- `recovery_debt`: seconds each feasible recovery was late, censored at the window end.
+
+## src/recovery_clock/evidence.py
+- `debt_summary`: average debt and share of feasible recoveries never made.
+- `split_half_reliability`: first-half versus second-half agreement of player debt.
+- `loss_team_clock`: possible and actual time for the k-th defender after one loss.
+- `team_clock_summary`: team-level clock gaps and order-statistic breaches.
+- `records_per_match`: record counts per match.
+- `build_evidence`: assembles every number in the results file.
+
+## src/recovery_clock/statistics.py
+- `match_bootstrap_mean`: mean with a 95% interval from resampling whole matches.
+- `pearson_correlation`: Pearson correlation of two arrays.
+- `unit_bootstrap_correlation`: correlation with a 95% interval from resampling units.
+
+## src/recovery_clock/report.py
+- `interval_text`: formats an estimate with its interval.
+- `method_lines`: table of bound validity and tightness.
+- `detection_lines`: table of the extrapolation split.
+- `headline_lines`: the paired gains and the dominance check.
+- `debt_lines`: the recovery debt lines.
+- `team_clock_lines`: the team clock lines.
+- `evidence_markdown`: the whole markdown report.
+
+## src/recovery_clock/cli.py
+- `parse_arguments`: reads `--data-dir` and `--out`.
+- `main`: runs the evaluation and writes `results.json` and `results.md`.
+
+## src/recovery_clock/calibration_cli.py
+- `grid_settings`: settings for each grid value of acceleration and rival speed.
+- `grid_records`: records for every grid setting on a data folder.
+- `grid_table`: violation rate and slack per parameter value.
+- `tightest_valid_parameter`: tightest parameter whose violation rate stays at or under 1%.
+- `main`: runs the calibration and writes `calibration.json`.
+
+## src/recovery_clock/figure.py
+- `MomentView`: everything needed to draw one moment.
+- `draw_pitch`: pitch outline and boxes.
+- `team_columns`: columns of one team or of the other team.
+- `draw_players`: paths and start positions of all players and the ball.
+- `time_text`: seconds or "never".
+- `defender_line`: one line of the defender listing.
+- `ordered_records`: defenders sorted by how early they could be back.
+- `label_defenders`: numbers next to the defenders on the pitch.
+- `list_defenders`: the numbered listing panel.
+- `mark_shot`: vertical line at the shot.
+- `draw_clock`: could-be versus actually step curves.
+- `render_moment`: the three-panel figure.
+
+## src/recovery_clock/figure_cli.py
+- `missed_recoveries_per_loss`: well-detected defenders who could be back within 3 s but never were, per loss.
+- `pick_moment`: the shot-ending loss with the most missed recoveries.
+- `moment_title`: the plain-English title.
+- `shot_seconds_after_loss`: seconds from the loss to the first shot, or NaN.
+- `build_view`: loads one match and assembles the moment.
+- `main`: writes the figure.
+
+## tests
+
+Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
+
+- `test_envelope_properties.feasible_displacement`: simulates a random run that respects the speed and acceleration limits.
+- `test_no_feasible_run_beats_the_envelope`: Theorem 1 at the distance level.
+- `test_actual_goal_side_time_never_precedes_envelope_time`: Theorem 1 at the time level, for any ball path.
+- `test_envelope_is_never_looser_than_top_speed_bound`: Theorem 2.
+- `test_envelope_grows_with_acceleration_and_speed`: monotonicity.
+- `test_goal_side_times_ignore_a_common_shift`: translation invariance.
+- `test_envelope_is_continuous_where_the_speed_cap_is_reached`: closed form has no jump.
+- `test_team_clock.actual_times_after`: actual times that are never earlier than the bounds.
+- `test_actual_count_never_exceeds_possible_count`: Theorem 3 for counts.
+- `test_kth_actual_recovery_never_precedes_kth_possible`: Theorem 3 for order statistics.
+- `test_counts_step_up_at_each_reach_time`: worked example of the counts.
+- `test_recovery_records.synthetic_match`: a three-player match with a defender jogging back.
+- `test_recovery_records.records_for`: records for the synthetic loss.
+- `test_only_the_outfield_defender_upfield_of_the_ball_is_recorded`: goalkeeper and opponents are skipped.
+- `test_a_jogging_defender_is_later_than_the_envelope`: actual after envelope after top-speed bound.
+- `test_required_distance_matches_the_geometry`: required distance equals the hand computation.
+- `test_skillcorner_adapter.player_entry`, `metadata`, `tracking_line`, `possession_rows`, `write_match`: build a tiny fake SkillCorner folder.
+- `test_tracking_is_loaded_on_a_contiguous_frame_grid`: adapter frame grid and columns.
+- `test_losses_are_found_where_the_other_team_regains`: adapter loss detection and window end.
+- `test_top_speed_is_the_season_peak_in_metres_per_second`: adapter speed conversion.

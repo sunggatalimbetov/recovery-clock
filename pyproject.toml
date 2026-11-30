@@ -1,0 +1,46 @@
+[project]
+name = "recovery-clock"
+version = "0.1.0"
+description = "Physics lower bound on how fast each defender could get goal-side after a possession loss, and how much time they gave away"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.4.6",
+    "pandas>=3.1.1",
+]
+
+[project.scripts]
+recovery-clock-evaluate = "recovery_clock.cli:main"
+recovery-clock-calibrate = "recovery_clock.calibration_cli:main"
+recovery-clock-figure = "recovery_clock.figure_cli:main"
+
+[build-system]
+requires = ["uv_build>=0.10.12,<0.11.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.170.24",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = [".cache"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "B", "UP", "SIM", "PL", "RUF", "C90", "A", "C4", "PIE", "RET"]
+ignore = ["PLR2004"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 8
+
+[tool.ruff.lint.pylint]
+max-statements = 32
+max-args = 6
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

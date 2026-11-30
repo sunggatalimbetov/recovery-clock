@@ -1,0 +1,49 @@
+from dataclasses import dataclass
+
+import numpy as np
+
+
+@dataclass(frozen=True)
+class MatchTracking:
+    match_id: str
+    frame_numbers: np.ndarray
+    frame_rate: float
+    periods: np.ndarray
+    ball_x: np.ndarray
+    ball_y: np.ndarray
+    player_ids: np.ndarray
+    player_x: np.ndarray
+    player_y: np.ndarray
+    player_detected: np.ndarray
+    player_team_ids: np.ndarray
+    goalkeeper_mask: np.ndarray
+
+
+@dataclass(frozen=True)
+class PossessionLoss:
+    frame_number: int
+    period: int
+    losing_team_id: int
+    window_end_frame: int
+
+
+@dataclass(frozen=True)
+class RecoverySettings:
+    max_acceleration: float = 4.0
+    rival_constant_speed: float = 5.5
+    goal_side_margin: float = 1.0
+    horizon_seconds: float = 8.0
+    minimum_window_seconds: float = 2.0
+    minimum_required_distance: float = 0.5
+    smoothing_seconds: float = 0.5
+    velocity_lag_seconds: float = 0.2
+
+
+@dataclass(frozen=True)
+class TransitionWindow:
+    elapsed_seconds: np.ndarray
+    ball_goalward: np.ndarray
+    defender_ids: np.ndarray
+    defender_goalward: np.ndarray
+    defender_initial_goalward_speed: np.ndarray
+    defender_detected_fraction: np.ndarray
