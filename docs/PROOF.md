@@ -1,6 +1,6 @@
 # Proof
 
-**Status: prototype.** Sections 1 to 8 are the frozen exploration prototype (freeze `8de6b1c4`), with numbers from the 6 build matches. Section 9 adds the check-match results from the exploration verifier. Phase 2 changes the model (past-only start velocity, one shared top speed, see `docs/PLAN.md`); this file is updated and the numbers re-locked then.
+**Status: locked 30 Nov 2026 (phase 2).** Sections 2 to 4 describe the phase 2 model and its numbers on the 6 build matches: `a = 5.0 m/s^2`, rival speed `5.5 m/s`, top speed `7.9 m/s` ([ADR 0011](adr/0011-phase-2-lock.md)). These numbers do not change after any check-match result. Sections 5 to 8 and the check-match results in section 9 come from the frozen exploration prototype (freeze `8de6b1c4`) and are kept as history.
 
 ## 1. The question
 
@@ -10,13 +10,13 @@ When a team loses the ball, which of its players caught upfield could have been 
 
 Work in a goal-ward coordinate: `g` grows towards the losing team's own goal. For defender `i` after a loss at `t = 0`:
 
-- `g_i(t)` is his smoothed position, `u_i = g_i'(0)` his goal-ward speed at the loss (backward difference over 0.2 s).
+- `g_i(t)` is his smoothed position, `u_i = g_i'(0)` his goal-ward speed at the loss: backward difference over 0.2 s of positions averaged over the previous 0.5 s, so no frame after the loss is used.
 - `b(t)` is the ball's goal-ward position along the real ball path (hindsight), `m = 1 m` the goal-side margin.
 - Goal-side at `t` means `g_i(t) >= b(t) + m`. Required displacement: `R_i(t) = b(t) + m - g_i(0)`.
 
 Assumptions:
 
-- A1 (acceleration): `g_i''(t) <= a` with `a = 4.0 m/s^2` (calibrated on build data, section 3).
+- A1 (acceleration): `g_i''(t) <= a` with `a = 5.0 m/s^2` (calibrated on build data, section 3).
 - A2 (speed): `g_i'(t) <= v_i`, where `v_i` is one shared top speed, `max_speed = 7.9 m/s` by default, unless the caller passes per-player values ([ADR 0004](adr/0004-shared-top-speed.md); the prototype used each player's season `psv99`). Let `w_i = max(v_i, u_i)`.
 
 Envelope (bang-bang reachability):
@@ -36,37 +36,44 @@ Properties (they hold whenever A1 and A2 hold; on real data A1 or A2 failed in a
 - **Theorem 3 (team clock).** For every `k`, the k-th actual recovery time is at or after the k-th possible one, and `N_actual(t) <= N_possible(t)` for every `t` (order statistics are monotone).
 - Monotone: `D_i` is non-decreasing in `a` and in `v_i`. Invariant: a common shift of player and ball leaves every time unchanged.
 
-Property-based tests (hypothesis, `tests/test_envelope_properties.py`, `tests/test_team_clock.py`) check Theorems 1 to 3, the monotonicity, the invariance and continuity at `tau_i`, on random runs that respect A1 and A2 and on random ball paths. 15 tests pass.
+Property-based tests (hypothesis, `tests/test_envelope_properties.py`, `tests/test_team_clock.py`) check Theorems 1 to 3, the monotonicity, the invariance and continuity at `tau_i`, on random runs that respect A1 and A2 (always including the flat-out run, and starts up to 1.5 times top speed) and on random ball paths. 9 property tests pass.
 
 Limits: the model is one-dimensional along the goal axis. Lateral motion can only make getting back harder, so the bound stays valid but can be loose. The ball path is the real one, so the clock is a hindsight tool, not a forecast.
 
 ## 3. Calibration and the honest rival
 
-The rival is the simplest common-sense method: "a player gets back at a constant speed". Its one parameter (the speed) and the envelope's one parameter (`a`) were both set on build data by the same rule: the tightest value whose violation rate (`T_i < bound`) stays at or under 1% (`uv run recovery-clock-calibrate`). That gives `a = 4.0 m/s^2` and rival speed `5.5 m/s`. A second rival, distance over the player's own top speed, needs no calibration and is always valid, but it is loose.
+The rival is the simplest common-sense method: "a player gets back at a constant speed". Its one parameter (the speed) and the envelope's one parameter (`a`) are set on build data by the same rule: the tightest value whose violation rate (`T_i < bound`) stays at or under 1% (`uv run recovery-clock-calibrate --data-dir <build-data>`). Each grid is swept on its own, the other parameter at its default. That gives `a = 5.0 m/s^2` and rival speed `5.5 m/s`. A second rival, distance over top speed, needs no calibration and is always valid, but it is loose.
 
-Calibration grid (build, 595 achieved recoveries):
+Calibration grids (build, 595 achieved recoveries, 30 Nov 2026):
 
-| a (m/s^2) | envelope violations | envelope mean slack (s) | rival speed (m/s) | rival violations | rival mean slack (s) |
-|---|---|---|---|---|---|
-| 3.0 | 0.034 | 1.18 | 4.0 | 0.064 | 1.34 |
-| 3.5 | 0.012 | 1.31 | 4.5 | 0.030 | 1.57 |
-| **4.0** | **0.008** | **1.41** | 5.0 | 0.017 | 1.74 |
-| 4.5 | 0.003 | 1.49 | **5.5** | **0.007** | **1.88** |
-| 5.0 | 0.000 | 1.57 | 6.0 | 0.000 | 1.99 |
+| a (m/s^2) | envelope violations | envelope mean slack (s) |
+|---|---|---|
+| 4.0 | 0.022 | 1.36 |
+| 4.5 | 0.013 | 1.45 |
+| **5.0** | **0.007** | **1.52** |
+| 5.5 | 0.005 | 1.58 |
+| 6.0 | 0.002 | 1.63 |
 
-Caveat: the prototype swept the two grids together row by row, so this table pairs values rather than sweeping each parameter on its own (`docs/PLAN.md`, item 5). Phase 2 reruns calibration as two separate sweeps. Read row by row, the envelope was tighter than the rival at each validity level shown.
+| rival speed (m/s) | rival violations | rival mean slack (s) |
+|---|---|---|
+| 4.5 | 0.030 | 1.57 |
+| 5.0 | 0.017 | 1.74 |
+| **5.5** | **0.007** | **1.88** |
+| 6.0 | 0.000 | 1.99 |
+
+At the locked values both methods break on 0.7% of recoveries, so the tightness comparison in section 4 is at the same validity. The prototype used `a = 4.0`; with the past-only start velocity that value breaks on 2.2%, so it no longer meets the rule.
 
 ## 4. Evidence on build matches (`uv run recovery-clock-evaluate --data-dir <build-data> --out out/build`)
 
-Prototype numbers. About 0.17 s of the tightness below comes from the centred smoothing looking ahead (section 9); phase 2 removes it and re-measures.
+Phase 2 model, locked numbers, 30 Nov 2026.
 
-- 6 matches, 842 losses, 1,821 defender-loss records (defender upfield of the ball at the loss), 595 achieved recoveries. Every reported group has at least 40 events.
-- Validity: envelope violations 0.8% [0.2, 1.5]; constant-speed rival 0.7% [0.2, 1.4]; top-speed bound 0.0%.
-- Tightness, paired per recovery, match bootstrap 95% CI: the envelope is **0.47 s [0.41, 0.53]** tighter than the rival at the same validity, and **0.87 s [0.83, 0.91]** tighter than the top-speed bound.
-- Theorem 2 on data: 0 breaches in 1,509 records. Theorem 3 on data: 0 order-statistic breaches in 271 losses.
-- Extrapolation: envelope violations 1.1% for well-detected defenders (443) and 0.0% for mostly extrapolated ones (152). SkillCorner extrapolation is smooth and slow (mean speed 1.5 vs 2.3 m/s, 99th percentile about 5.2 vs 6.8 m/s in every build match). Our hypothesis, not yet tested, is that off-camera recoveries are under-stated.
-- Descriptive: of 1,509 recoveries that were physically possible inside the window, 61% [57, 64] never happened; mean debt 2.7 s [2.5, 2.9]. Getting 3 players back took 1.65 s [1.36, 1.90] longer than possible when it happened, and never happened in 66% of those losses.
-- **No evidence of a stable player trait on build:** first-half versus second-half split-half reliability is r = -0.03 [-0.35, 0.34] over 54 player-matches. The interval is wide, so this is underpowered rather than a negative. On the check matches it was r = 0.42 (section 9). Phase 3 tests this properly.
+- 6 matches, 1,821 defender-loss records (defender upfield of the ball at the loss), 595 achieved recoveries.
+- Validity: envelope violations 0.7% [0.4, 0.9]; constant-speed rival 0.7% [0.2, 1.4]; top-speed bound 0.0%.
+- Tightness, paired per recovery, match bootstrap 95% CI: the envelope is **0.37 s [0.31, 0.43]** tighter than the rival at the same validity, and **0.76 s [0.72, 0.79]** tighter than the top-speed bound. The prototype's 0.47 s included the look-ahead removed in phase 2.
+- Theorem 2 on data: 0 breaches in 1,538 records. Theorem 3 on data: 0 order-statistic breaches in 275 losses.
+- Seen or guessed (ADR 0007): of the achieved recoveries, 501 were seen at the loss and when he got back, with 0.8% envelope violations; 94 were guessed at one of the two moments, with 0.0%. Over all records, 825 of 1,821 are guessed at the loss or at the end, mostly defenders who never got back and were off camera at the window end.
+- Descriptive: of 1,538 recoveries that were physically possible inside the window, 61% [58, 64] never happened; mean debt 2.9 s [2.7, 3.1]. Getting 3 players back took 1.79 s [1.49, 2.06] longer than possible when it happened, and never happened in 66% of those losses.
+- **No evidence of a stable player trait on build:** first-half versus second-half split-half reliability is r = 0.01 [-0.28, 0.35] over 54 player-matches. The interval is wide, so this is underpowered rather than a negative. Phase 3 tests this properly.
 
 ## 5. The gap (tools tried; prior work, the script is added to this repo in phase 4)
 
@@ -103,6 +110,8 @@ The prototype figure named two players while they were off camera, so player nam
 On build data it shows a physically grounded, calibrated and tested lower bound on recovery time, valid at the same rate as a constant-speed rival and tighter than it. On the check matches the rival lost validity (2.4%) while the bound held (0.8%). The size of the gain is not final: part of it is look-ahead that phase 2 removes. It does not show that recovery debt predicts danger or ranks players. On build data, none of the features we tried at the moment of a loss beat "where the ball was lost" for predicting the counter.
 
 ## 9. Check-match results (prior work: exploration verifier, 14 matches, run once; its rival scripts are added to this repo in phase 4)
+
+Prototype history: these results used the prototype model with `a = 4.0 m/s^2`, before the phase 2 lock. Phase 3 reruns the check matches once with the locked numbers.
 
 Frozen command, run once on the 14 check matches: 1,631 achieved recoveries.
 
