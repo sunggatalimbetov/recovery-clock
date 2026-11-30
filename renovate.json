@@ -1,0 +1,10 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "minimumReleaseAge": "7 days",
+  "lockFileMaintenance": { "enabled": true, "schedule": ["before 6am on monday"] },
+  "packageRules": [
+    { "matchManagers": ["mise"], "groupName": "mise tools" },
+    { "matchDepTypes": ["dev"], "matchManagers": ["pep621"], "groupName": "python dev tools" }
+  ]
+}
