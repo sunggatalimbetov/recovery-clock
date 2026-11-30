@@ -43,7 +43,7 @@ From the review of the imported code (PR #1):
 10. Two different "well detected" thresholds (0.5 and 0.8). Replaced by the seen-or-guessed rule ([ADR 0007](adr/0007-seen-or-guessed.md)).
 11. The aggregates folder layout is hard-coded outside the adapter. Goes away with the shared top speed ([ADR 0004](adr/0004-shared-top-speed.md)).
 12. `matplotlib.use("Agg")` runs on import and changes the backend for every user. Move it into the figure command. Fixed in PR #7.
-13. The property tests never start a player above his top speed, so that branch of the envelope is untested.
+13. The property tests never start a player above his top speed, so that branch of the envelope is untested. Fixed in PR #8.
 
 ## Out of scope
 
