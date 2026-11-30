@@ -10,6 +10,7 @@ from recovery_clock.skillcorner_adapter import (
     danger_followed,
     discover_match_directories,
     find_possession_losses,
+    first_danger_frame,
     load_match_tracking,
     possession_shares,
     role_group,
@@ -141,6 +142,7 @@ def danger_events(shot_frame: int, losing_team_regain_frame: int) -> pd.DataFram
     table["event_type"] = "player_possession"
     table["period"] = 1
     table["first_player_possession_in_team_possession"] = True
+    table["frame_end"] = table["frame_start"] + 5
     return table
 
 
@@ -165,3 +167,15 @@ def test_danger_ignores_a_shot_after_fifteen_seconds():
 def test_possession_share_is_the_count_of_player_possessions():
     events = danger_events(shot_frame=180, losing_team_regain_frame=240)
     assert possession_shares(events) == {100: 1 / 3, 200: 2 / 3}
+
+
+def test_first_danger_frame_is_the_end_of_the_first_dangerous_possession():
+    loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=10**9)
+    events = danger_events(shot_frame=180, losing_team_regain_frame=240)
+    assert first_danger_frame(events, loss, frame_rate=10.0) == 185
+
+
+def test_there_is_no_danger_frame_after_the_losing_team_wins_the_ball_back():
+    loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=10**9)
+    events = danger_events(shot_frame=180, losing_team_regain_frame=150)
+    assert first_danger_frame(events, loss, frame_rate=10.0) is None

@@ -200,16 +200,6 @@ def possession_loss_moments(events: pd.DataFrame) -> pd.DataFrame:
     return moments.rename(columns={"frame_start": "loss_frame", "team_shortname": "regaining_team"})
 
 
-def first_shot_frame(events: pd.DataFrame, after_frame: int, until_frame: int) -> int | None:
-    possessions = player_possessions(events)
-    in_window = (possessions["frame_start"] >= after_frame) & (possessions["frame_start"] <= until_frame)
-    is_shot = possessions["end_type"] == "shot"
-    shot_frames = possessions.loc[in_window & is_shot, "frame_end"]
-    if shot_frames.empty:
-        return None
-    return int(shot_frames.min())
-
-
 def player_short_names(match_directory: Path) -> dict[int, str]:
     metadata = read_match_metadata(match_directory)
     return {int(player["id"]): player["short_name"] for player in metadata["players"]}
@@ -240,7 +230,7 @@ def player_role_groups(match_directory: Path) -> dict[int, str | None]:
     return {int(player["id"]): role_group(player["player_role"]["acronym"]) for player in metadata["players"]}
 
 
-def danger_followed(events: pd.DataFrame, loss: PossessionLoss, frame_rate: float) -> bool:
+def danger_possessions(events: pd.DataFrame, loss: PossessionLoss, frame_rate: float) -> pd.DataFrame:
     possessions = player_possessions(events)
     same_period = possessions["period"] == loss.period
     after_loss = possessions["frame_start"] >= loss.frame_number
@@ -255,7 +245,24 @@ def danger_followed(events: pd.DataFrame, loss: PossessionLoss, frame_rate: floa
     candidates = possessions.loc[in_play & in_time]
     is_shot = candidates["end_type"] == "shot"
     in_box = candidates["penalty_area_end"].eq(True)
-    return bool((is_shot | in_box).any())
+    return candidates.loc[is_shot | in_box]
+
+
+def danger_followed(events: pd.DataFrame, loss: PossessionLoss, frame_rate: float) -> bool:
+    return not danger_possessions(events, loss, frame_rate).empty
+
+
+def first_danger_frame(events: pd.DataFrame, loss: PossessionLoss, frame_rate: float) -> int | None:
+    dangerous = danger_possessions(events, loss, frame_rate)
+    if dangerous.empty:
+        return None
+    return int(dangerous["frame_end"].min())
+
+
+def first_danger_kind(events: pd.DataFrame, loss: PossessionLoss, frame_rate: float) -> str:
+    dangerous = danger_possessions(events, loss, frame_rate)
+    first_danger = dangerous.loc[dangerous["frame_end"].idxmin()]
+    return "shoot" if first_danger["end_type"] == "shot" else "reach the box"
 
 
 def possession_shares(events: pd.DataFrame) -> dict[int, float]:
