@@ -14,7 +14,7 @@ Every change is test-first: a failing test, then the smallest code that passes i
 
 ## Checks
 
-One command, `mise run check`, runs everything. CI runs the same command. It covers lint and format, types, tests, the no-comments rule, the core-imports-no-adapter rule, no data files in git, secrets, and a real-data run on one SkillCorner open-data match. A pre-commit hook runs the fast part.
+One command, `mise run check`, runs everything. CI runs the same command. It covers lint and format, types, tests, the no-comments rule, the import layers, the responsibilities list, no data files in git, spelling, secrets and workflow lint. CI also runs a real-data job on one SkillCorner open-data match and a vulnerability scan. A pre-commit hook runs the fast part; a pre-push hook runs the whole check.
 
 ## Workflow
 

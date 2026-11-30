@@ -11,6 +11,7 @@ After a ball loss, a physics bound on when each defender could be goal-side, aga
 
 ## Checks
 
+- `mise run setup` once after cloning: installs dependencies and the git hooks.
 - `mise run check` runs every check. It must pass before a change is done; CI runs the same command.
 - `mise run fix` applies safe autofixes. `mise run real-data` runs the tool on one public SkillCorner match.
 - `uv.lock` is generated: change it only through `uv add` or `uv lock`.

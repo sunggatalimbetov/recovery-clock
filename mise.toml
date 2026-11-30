@@ -11,6 +11,10 @@ typos = "1.52.2"
 [env]
 HK_MISE = "1"
 
+[tasks.setup]
+description = "Install dependencies and the git hooks"
+run = ["uv sync", "hk install"]
+
 [tasks.lint]
 run = ["uv run ruff check .", "uv run ruff format --check ."]
 
@@ -21,7 +25,7 @@ run = "uv run ty check src tests scripts"
 run = "uv run lint-imports"
 
 [tasks.dependencies]
-run = "uv run deptry src"
+run = "uv run deptry src scripts"
 
 [tasks.rules]
 run = ["ast-grep test --skip-snapshot-tests", "ast-grep scan --error"]
