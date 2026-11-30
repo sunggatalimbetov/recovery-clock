@@ -150,3 +150,13 @@ Method: `PREREG.md`, frozen before the run. Script: `recovery-clock-open-questio
 - The tool is a hindsight video-room tool: for one lost ball, who could have been back and when. It is not a danger predictor, and the README must not say or imply that debt causes or forecasts chances.
 - Only team clocks are shown. Players are never ranked or scored by debt, in the README, the figures or the video.
 - The physics bound, its 99%-validity on build (0.7%) and its 0.37 s gain over the rival (section 4) are unaffected by these results.
+
+## 11. Locked bound on the check matches (rule written 1 Dec 2026, before the run)
+
+The locked model (ADR 0011: `a = 5.0 m/s^2`, rival `5.5 m/s`, top speed `7.9 m/s`) runs once on the 14 check matches with `uv run recovery-clock-evaluate --data-dir <the 14 check matches>`, from the commit that adds this rule. Nothing is tuned.
+
+- **Holds** if the envelope's violation rate is at most 0.01, unrounded: the share of achieved recoveries whose actual time is before the possible time, as `recovery-clock-evaluate` reports it (`methods.envelope.violation_rate.mean`). An achieved recovery with no possible time inside the window counts as a violation. The interval is reported and does not decide.
+- **Above 0.01:** the "99%-valid" claim fails on the check matches, and the README states the measured rate instead. No recalibration, per ADR 0005.
+- Also reported, with match-bootstrap intervals: the constant-speed rival's violation rate, the paired gain over the rival and over the top-speed bound, and the seen-versus-guessed split.
+
+Result: not yet run.
