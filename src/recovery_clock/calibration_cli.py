@@ -42,13 +42,14 @@ def grid_settings() -> dict[str, list[RecoverySettings]]:
 
 def grid_records(data_directory: Path) -> dict[str, pd.DataFrame]:
     top_speeds = read_top_speeds(data_directory / "aggregates")
-    tables = {parameter_column: [] for parameter_column in grid_settings()}
+    settings_by_parameter = grid_settings()
+    tables = {parameter_column: [] for parameter_column in settings_by_parameter}
     for match_directory in discover_match_directories(data_directory):
         match = load_match_tracking(match_directory)
         events = read_dynamic_events(match_directory)
         losses = find_possession_losses(events)
         signs = attack_signs(events)
-        for parameter_column, settings_list in grid_settings().items():
+        for parameter_column, settings_list in settings_by_parameter.items():
             for settings in settings_list:
                 records = match_recovery_records(match, losses, signs, top_speeds, settings)
                 records[parameter_column] = getattr(settings, parameter_column)
