@@ -13,6 +13,17 @@ ATTACKING_SIDES = frozenset({"left_to_right", "right_to_left"})
 FIRST_POSSESSION_FLAGS = frozenset({True, False})
 
 
+ROLE_GROUPS = {
+    "centre back": ("CB", "LCB", "RCB"),
+    "full back": ("LB", "RB", "LWB", "RWB"),
+    "defensive midfield": ("DM", "LDM", "RDM"),
+    "central or attacking midfield": ("CM", "LCM", "RCM", "AM", "LAM", "RAM"),
+    "winger": ("LW", "RW", "LM", "RM"),
+    "forward": ("CF", "LF", "RF", "ST"),
+}
+DANGER_HORIZON_SECONDS = 15.0
+
+
 class UnexpectedEventValueError(ValueError):
     pass
 
@@ -215,3 +226,49 @@ def pitch_half_dimensions(match_directory: Path) -> tuple[float, float]:
     half_length = metadata["pitch_length"] / 2
     half_width = metadata["pitch_width"] / 2
     return half_length, half_width
+
+
+def role_group(acronym: str) -> str | None:
+    for group_name, acronyms in ROLE_GROUPS.items():
+        if acronym in acronyms:
+            return group_name
+    return None
+
+
+def player_role_groups(match_directory: Path) -> dict[int, str | None]:
+    metadata = read_match_metadata(match_directory)
+    return {int(player["id"]): role_group(player["player_role"]["acronym"]) for player in metadata["players"]}
+
+
+def danger_followed(events: pd.DataFrame, loss: PossessionLoss, frame_rate: float) -> bool:
+    possessions = player_possessions(events)
+    same_period = possessions["period"] == loss.period
+    after_loss = possessions["frame_start"] >= loss.frame_number
+    is_losing_team = possessions["team_id"] == loss.losing_team_id
+    losing_team_later = possessions.loc[
+        same_period & is_losing_team & (possessions["frame_start"] > loss.frame_number), "frame_start"
+    ]
+    regain_back_frame = losing_team_later.min() if not losing_team_later.empty else np.inf
+    horizon_frame = loss.frame_number + DANGER_HORIZON_SECONDS * frame_rate
+    in_play = same_period & after_loss & ~is_losing_team
+    in_time = (possessions["frame_start"] <= horizon_frame) & (possessions["frame_start"] < regain_back_frame)
+    candidates = possessions.loc[in_play & in_time]
+    is_shot = candidates["end_type"] == "shot"
+    in_box = candidates["penalty_area_end"].eq(True)
+    return bool((is_shot | in_box).any())
+
+
+def possession_shares(events: pd.DataFrame) -> dict[int, float]:
+    possessions = player_possessions(events)
+    shares = possessions["team_id"].value_counts(normalize=True)
+    return {int(team_id): float(share) for team_id, share in shares.items()}
+
+
+def block_depth_at_loss(events: pd.DataFrame, loss: PossessionLoss) -> float:
+    possessions = player_possessions(events)
+    starts_at_loss = possessions["frame_start"] == loss.frame_number
+    is_regaining_team = possessions["team_id"] != loss.losing_team_id
+    rows = possessions.loc[starts_at_loss & is_regaining_team, "last_defensive_line_x_start"]
+    if rows.empty:
+        return float("nan")
+    return float(rows.iloc[0])

@@ -3,12 +3,16 @@ import json
 import pandas as pd
 import pytest
 
+from recovery_clock.match_model import PossessionLoss
 from recovery_clock.skillcorner_adapter import (
     UnexpectedEventValueError,
     attack_signs,
+    danger_followed,
     discover_match_directories,
     find_possession_losses,
     load_match_tracking,
+    possession_shares,
+    role_group,
 )
 
 
@@ -116,3 +120,48 @@ def test_a_regain_across_half_time_is_not_a_loss():
     events.loc[2, "period"] = 2
     losses = find_possession_losses(events)
     assert [(loss.frame_number, loss.period) for loss in losses] == [(14, 2)]
+
+
+def test_role_acronyms_map_to_the_registered_groups():
+    assert role_group("LCB") == "centre back"
+    assert role_group("RWB") == "full back"
+    assert role_group("LM") == "winger"
+    assert role_group("SUB") is None
+    assert role_group("GK") is None
+
+
+def danger_events(shot_frame: int, losing_team_regain_frame: int) -> pd.DataFrame:
+    rows = [
+        (100, 200, "pass", False, "right_to_left"),
+        (losing_team_regain_frame, 100, "pass", False, "left_to_right"),
+        (shot_frame, 200, "shot", False, "right_to_left"),
+    ]
+    columns = ["frame_start", "team_id", "end_type", "penalty_area_end", "attacking_side"]
+    table = pd.DataFrame(rows, columns=columns)
+    table["event_type"] = "player_possession"
+    table["period"] = 1
+    table["first_player_possession_in_team_possession"] = True
+    return table
+
+
+def test_danger_counts_a_shot_before_the_losing_team_wins_the_ball_back():
+    loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=10**9)
+    events = danger_events(shot_frame=180, losing_team_regain_frame=240)
+    assert danger_followed(events, loss, frame_rate=10.0)
+
+
+def test_danger_ignores_a_shot_after_the_losing_team_wins_the_ball_back():
+    loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=10**9)
+    events = danger_events(shot_frame=180, losing_team_regain_frame=150)
+    assert not danger_followed(events, loss, frame_rate=10.0)
+
+
+def test_danger_ignores_a_shot_after_fifteen_seconds():
+    loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=10**9)
+    events = danger_events(shot_frame=251, losing_team_regain_frame=400)
+    assert not danger_followed(events, loss, frame_rate=10.0)
+
+
+def test_possession_share_is_the_count_of_player_possessions():
+    events = danger_events(shot_frame=180, losing_team_regain_frame=240)
+    assert possession_shares(events) == {100: 1 / 3, 200: 2 / 3}
