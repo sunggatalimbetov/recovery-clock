@@ -7,3 +7,11 @@ valid:
 invalid:
   - "mpl.use('Agg')"
   - "matplotlib.use('Agg')"
+  - |
+    if True:
+        mpl.use("Agg")
+  - |
+    try:
+        matplotlib.use("Agg")
+    except ImportError:
+        pass
