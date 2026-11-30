@@ -32,6 +32,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `window_frame_range`: start and end rows of the window after a loss, or None when too short.
 - `losing_team_outfield_columns`: columns of the losing team's outfield players.
 - `extract_window`: cuts the goal-ward window for one loss.
+- `seen_at_end`: whether the defender was seen when he got back, or at the window end if he never did.
 - `defender_recovery_record`: actual, envelope and rival goal-side times for one defender, or None when already goal-side.
 - `window_recovery_records`: records for every defender in one window, each with his own top speed if given, else the shared one.
 - `match_recovery_records`: records for every loss in one match.
@@ -72,14 +73,15 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `method_summary`: violation rate and mean slack per bound with match bootstrap intervals.
 - `paired_tightness`: mean paired slack gain of the envelope over one rival.
 - `dominance_check`: counts records where the envelope is earlier than the top-speed bound (must be zero).
-- `detection_split`: violation rates for well-detected versus mostly extrapolated defenders.
+- `seen_at_both`: whether each record was seen at the loss and at the end.
+- `seen_split`: violation rates for seen versus guessed defenders.
 - `recovery_debt`: seconds each feasible recovery was late, censored at the window end.
 
 ## src/recovery_clock/evidence.py
 - `debt_summary`: average debt and share of feasible recoveries never made.
 - `split_half_reliability`: first-half versus second-half agreement of player debt.
 - `loss_team_clock`: possible and actual time for the k-th defender after one loss.
-- `team_clock_summary`: team-level clock gaps and order-statistic breaches.
+- `team_clock_summary`: team-level clock gaps, order-statistic breaches and how many records were guessed.
 - `records_per_match`: record counts per match.
 - `build_evidence`: assembles every number in the results file.
 
@@ -91,7 +93,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 ## src/recovery_clock/report.py
 - `interval_text`: formats an estimate with its interval.
 - `method_lines`: table of bound validity and tightness.
-- `detection_lines`: table of the extrapolation split.
+- `seen_lines`: table of the seen-or-guessed split.
 - `headline_lines`: the paired gains and the dominance check.
 - `debt_lines`: the recovery debt lines.
 - `team_clock_lines`: the team clock lines.
@@ -114,8 +116,10 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `draw_pitch`: pitch outline and boxes.
 - `team_columns`: columns of one team or of the other team.
 - `draw_players`: paths and start positions of all players and the ball.
+- `guessed_defender_columns`: tracking columns of defenders not seen at both moments.
+- `draw_guessed_defenders`: draws guessed defenders in grey over the team colour.
 - `time_text`: seconds or "never".
-- `defender_line`: one line of the defender listing.
+- `defender_line`: one line of the defender listing; guessed defenders are not named.
 - `ordered_records`: defenders sorted by how early they could be back.
 - `label_defenders`: numbers next to the defenders on the pitch.
 - `list_defenders`: the numbered listing panel.
@@ -124,7 +128,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `render_moment`: the three-panel figure.
 
 ## src/recovery_clock/figure_cli.py
-- `missed_recoveries_per_loss`: well-detected defenders who could be back within 3 s but never were, per loss.
+- `missed_recoveries_per_loss`: seen defenders who could be back within 3 s but never were, per loss.
 - `pick_moment`: the shot-ending loss with the most missed recoveries.
 - `moment_title`: the plain-English title.
 - `shot_seconds_after_loss`: seconds from the loss to the first shot, or NaN.
@@ -175,6 +179,10 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_start_speed_uses_only_positions_before_the_loss`: a defender who sprints only after the loss starts at zero speed.
 - `test_without_player_speeds_every_defender_gets_the_shared_top_speed`: the shared default applies.
 - `test_a_player_speed_overrides_the_shared_top_speed`: a caller's per-player value wins.
+- `record_with_defender_unseen`: the record for a defender hidden from the camera over some frames.
+- `test_a_defender_off_camera_at_the_loss_is_guessed_there`: seen at loss is false.
+- `test_a_defender_off_camera_when_he_got_back_is_guessed_there`: seen at end is false.
+- `test_a_defender_who_never_got_back_is_judged_at_the_window_end`: the end is the window end.
 
 ## tests/test_skillcorner_adapter.py
 - `player_entry`: one fake lineup entry.

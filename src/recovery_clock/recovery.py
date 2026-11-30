@@ -75,7 +75,7 @@ def extract_window(
     columns = losing_team_outfield_columns(match, loss.losing_team_id)
     defender_goalward = -attack_sign * tracking.smoothed_x[window_slice][:, columns]
     initial_goalward_speed = -attack_sign * tracking.velocity_x[start_index, columns]
-    detected_fraction = match.player_detected[window_slice][:, columns].mean(axis=0)
+    defender_seen = match.player_detected[window_slice][:, columns]
     frame_offsets = np.arange(end_index - start_index + 1)
     return TransitionWindow(
         elapsed_seconds=frame_offsets / match.frame_rate,
@@ -83,8 +83,15 @@ def extract_window(
         defender_ids=match.player_ids[columns],
         defender_goalward=defender_goalward,
         defender_initial_goalward_speed=initial_goalward_speed,
-        defender_detected_fraction=detected_fraction,
+        defender_seen=defender_seen,
     )
+
+
+def seen_at_end(seen_track: np.ndarray, elapsed_seconds: np.ndarray, actual_time: float) -> bool:
+    if np.isnan(actual_time):
+        return bool(seen_track[-1])
+    end_index = int(np.argmin(np.abs(elapsed_seconds - actual_time)))
+    return bool(seen_track[end_index])
 
 
 def defender_recovery_record(
@@ -105,6 +112,8 @@ def defender_recovery_record(
         elapsed, initial_speed, settings.max_acceleration, top_speed
     )
     speed_cap = max(top_speed, initial_speed)
+    actual_time = first_goal_side_time(elapsed, track, window.ball_goalward, settings.goal_side_margin)
+    seen_track = window.defender_seen[:, defender_index]
     top_speed_distance = constant_speed_distance(elapsed, speed_cap)
     rival_distance = constant_speed_distance(elapsed, settings.rival_constant_speed)
     return {
@@ -113,8 +122,9 @@ def defender_recovery_record(
         "initial_goalward_speed": initial_speed,
         "top_speed": top_speed,
         "window_seconds": float(elapsed[-1]),
-        "detected_fraction": float(window.defender_detected_fraction[defender_index]),
-        "actual_time": first_goal_side_time(elapsed, track, window.ball_goalward, settings.goal_side_margin),
+        "actual_time": actual_time,
+        "seen_at_loss": bool(seen_track[0]),
+        "seen_at_end": seen_at_end(seen_track, elapsed, actual_time),
         "envelope_time": first_time_reaching(elapsed, envelope_distance, required),
         "top_speed_time": first_time_reaching(elapsed, top_speed_distance, required),
         "constant_speed_time": first_time_reaching(elapsed, rival_distance, required),

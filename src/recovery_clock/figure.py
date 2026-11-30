@@ -13,6 +13,7 @@ BALL_COLOUR = "#222222"
 POSSIBLE_COLOUR = "#7a9cc6"
 ACTUAL_COLOUR = "#c8402f"
 PITCH_LINE_COLOUR = "#9aa5b1"
+GUESSED_COLOUR = "#b0b0b0"
 
 
 @dataclass(frozen=True)
@@ -66,16 +67,33 @@ def draw_players(axis: plt.Axes, view: MomentView) -> None:
     axis.scatter(ball_x[:1], ball_y[:1], s=30, color=BALL_COLOUR, zorder=4)
 
 
+def guessed_defender_columns(view: MomentView) -> list[int]:
+    column_of = {int(player_id): column for column, player_id in enumerate(view.match.player_ids)}
+    seen = view.records["seen_at_loss"].astype(bool) & view.records["seen_at_end"].astype(bool)
+    guessed_ids = view.records.loc[~seen, "player_id"]
+    return [column_of[int(player_id)] for player_id in guessed_ids]
+
+
+def draw_guessed_defenders(axis: plt.Axes, view: MomentView) -> None:
+    window = slice(view.start_index, view.end_index + 1)
+    columns = guessed_defender_columns(view)
+    path_x = view.plot_sign * view.match.player_x[window][:, columns]
+    path_y = view.plot_sign * view.match.player_y[window][:, columns]
+    axis.plot(path_x, path_y, color=GUESSED_COLOUR, linewidth=0.8, zorder=2)
+    axis.scatter(path_x[0], path_y[0], s=40, color=GUESSED_COLOUR, edgecolor="white", zorder=3.5)
+
+
 def time_text(seconds: float) -> str:
     return "never" if np.isnan(seconds) else f"{seconds:.1f} s"
 
 
 def defender_line(number: int, record: tuple, view: MomentView) -> str:
+    seen = bool(record.seen_at_loss) and bool(record.seen_at_end)
     player_name = view.player_names.get(int(record.player_id), str(record.player_id))
-    camera_note = "" if record.detected_fraction >= 0.5 else " (off camera)"
+    shown_name = player_name if seen else "guessed (off camera)"
     could_text = time_text(record.envelope_time)
     did_text = time_text(record.actual_time)
-    return f"{number}  {player_name}{camera_note}: could {could_text}, did {did_text}"
+    return f"{number}  {shown_name}: could {could_text}, did {did_text}"
 
 
 def ordered_records(view: MomentView) -> pd.DataFrame:
@@ -137,6 +155,7 @@ def render_moment(view: MomentView, half_length: float, half_width: float) -> pl
     )
     draw_pitch(pitch_axis, half_length, half_width)
     draw_players(pitch_axis, view)
+    draw_guessed_defenders(pitch_axis, view)
     label_defenders(pitch_axis, view)
     draw_clock(clock_axis, view)
     list_defenders(listing_axis, view)

@@ -8,7 +8,6 @@ BOUND_COLUMNS = {
     "constant_speed": "constant_speed_time",
 }
 TIME_TOLERANCE = 1e-9
-WELL_DETECTED_FRACTION = 0.8
 MINIMUM_RECORDS_PER_HALF = 3
 
 
@@ -57,13 +56,14 @@ def dominance_check(records: pd.DataFrame) -> dict[str, int]:
     }
 
 
-def detection_split(achieved: pd.DataFrame) -> dict[str, dict]:
-    well_detected = achieved["detected_fraction"] >= WELL_DETECTED_FRACTION
+def seen_at_both(records: pd.DataFrame) -> pd.Series:
+    return records["seen_at_loss"].astype(bool) & records["seen_at_end"].astype(bool)
+
+
+def seen_split(achieved: pd.DataFrame) -> dict[str, dict]:
+    seen = seen_at_both(achieved)
     split = {}
-    for group_name, group_mask in {
-        "well_detected": well_detected,
-        "mostly_extrapolated": ~well_detected,
-    }.items():
+    for group_name, group_mask in {"seen": seen, "guessed": ~seen}.items():
         group = achieved.loc[group_mask]
         split[group_name] = {
             "n": len(group),
