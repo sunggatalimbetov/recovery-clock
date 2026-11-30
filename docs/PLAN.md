@@ -1,0 +1,46 @@
+# Plan
+
+## Destination
+
+By **17 Dec 2026**, submit `recovery-clock` to the SkillCorner x PySport Analytics Cup 2.0. That means a public repo with an MIT licence that installs and runs on SkillCorner's open data in a clean environment, a README of at most 1,000 words with at most two figures, and a video of at most 3 minutes voiced by the author. The upstream PR to databallpy and the PyPI release come after submission ([ADR 0001](adr/0001-scope-and-done.md)).
+
+## How we work
+
+- Phases run in order. Each ends with a **check**. The next phase starts only after the check passes and the author approves.
+- Inside a phase, work is small vertical slices: one test-first PR per change, each in its own worktree.
+- Each PR gets a separate read-only review. Findings are fixed in the same PR. The PR merges once CI is green ([ADR 0010](adr/0010-workflow.md)).
+- Every claim in the README must trace to a test, a property check or a pre-registered result.
+
+## Phases
+
+| # | Phase | Dates | Work | Check |
+|---|---|---|---|---|
+| 1 | Set up | 1 Dec | Repo, documents, quality gates and CI, prototype imported. | CI green on `main`. |
+| 2 | Fix | 2 to 3 Dec | Past-only start velocity, one shared top speed, "99%-valid bound" wording with a stronger time-level test, seen-or-guessed marking. Each fix starts with a failing test. Recalibrate on the 6 build matches and lock the numbers. | All tests green. Locked numbers recorded in `docs/PROOF.md`. |
+| 3 | Answer | 4 to 6 Dec | Write `PREREG.md` in full, merge it, then run both open-question tests once. | Results written in `docs/PROOF.md`. Claims narrowed if a test failed ([ADR 0006](adr/0006-preregistered-questions.md)). |
+| 4 | Build out | 7 to 10 Dec | kloppy adapter with a parity test, the moment figure, the proof figure, the animated replay. | Real-data CI run green. Both figures final. |
+| 5 | Review | 11 to 12 Dec | Independent review agent on the whole repo, clean install from scratch, coding-rules sweep. | No open must-fix findings. |
+| 6 | Ship | 13 to 17 Dec | README, video recorded by the author, repo made public, submission. | Submitted. |
+
+After submission: databallpy PR, PyPI release ([ADR 0009](adr/0009-upstream-target.md)).
+
+## Known problems carried into phase 2
+
+From the exploration verifier, on the 14 held-out matches:
+
+1. The centred 0.5 s smoothing uses up to 0.25 s of positions after the loss. About 0.17 s of the claimed tightness comes from that.
+2. The player's own season top speed (psv99) adds nothing over one league value.
+3. "Guaranteed" overstates it: the bound held on 99.2% of recoveries. The time-level property test misses a 3% under-reach.
+4. Off-camera players are not marked, and the prototype figure names two of them.
+
+## Out of scope
+
+- Off-ball run blame (exploration entry D). It shares the reach maths and may become a later PR.
+- Any predictive claim not in `PREREG.md`.
+- Body pose, broadcast video, any data beyond SkillCorner's open data.
+
+## Risks
+
+- The outcome test may be null. The exploration already found that danger after a loss follows where the ball is lost (`docs/PROOF.md`, killed idea K8). If so, the tool ships as a hindsight video-room tool.
+- The 14 held-out matches have been looked at once. They were never used to choose a number, but new claims must be pre-registered.
+- Video recording needs the author's time in phase 6.
