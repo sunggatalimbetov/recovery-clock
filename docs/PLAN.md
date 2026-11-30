@@ -33,6 +33,18 @@ From the exploration verifier, on the 14 held-out matches:
 3. "Guaranteed" overstates it: the bound held on 99.2% of recoveries. The time-level property test misses a 3% under-reach.
 4. Off-camera players are not marked, and the prototype figure names two of them.
 
+From the review of the imported code (PR #1):
+
+5. Calibration sweeps acceleration and rival speed together (`zip` of two grids), so each is confounded with the other and the last two rival speeds are never tried. It also crashes when no value meets the 1% rule. Must be fixed before recalibrating.
+6. Loss detection: the first possession of period 2 can count as a loss, a missing first-in-possession flag counts as true, and a missing attacking side becomes -1.
+7. Windows are not cut at the period end, so defenders near half time are silently dropped.
+8. The team clock counts only defenders caught upfield. The README wording must say so, or the count must change.
+9. The figure tool picks the first shot by either team and can crash when a window is too short.
+10. Two different "well detected" thresholds (0.5 and 0.8). Replaced by the seen-or-guessed rule ([ADR 0007](adr/0007-seen-or-guessed.md)).
+11. The aggregates folder layout is hard-coded outside the adapter. Goes away with the shared top speed ([ADR 0004](adr/0004-shared-top-speed.md)).
+12. `matplotlib.use("Agg")` runs on import and changes the backend for every user. Move it into the figure command.
+13. The property tests never start a player above his top speed, so that branch of the envelope is untested.
+
 ## Out of scope
 
 - Off-ball run blame (exploration entry D). It shares the reach maths and may become a later PR.
