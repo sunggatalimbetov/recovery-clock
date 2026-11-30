@@ -46,4 +46,9 @@ The analysis script is written after this file is merged. It is committed and it
 
 ## Addenda
 
-None.
+### 1 Dec 2026: analysis script
+
+The analysis script is `recovery-clock-open-questions` (`src/recovery_clock/open_questions_cli.py` and `src/recovery_clock/open_questions.py`) at commit `9f8c0f8d2e56eb7f7da949524e394014aa113fcc` (merge of PR #15). It has not run on the check matches. Question 1 ran on the 6 build matches as a dry run (not part of the test); question 2 ran on them with `--counts-only`. The single run uses this commit:
+
+- Question 1: `--question 1 --data-dir <the 14 check matches>`
+- Question 2: `--question 2 --data-dir <all 20 matches>`
