@@ -155,8 +155,8 @@ Method: `PREREG.md`, frozen before the run. Script: `recovery-clock-open-questio
 
 The locked model (ADR 0011: `a = 5.0 m/s^2`, rival `5.5 m/s`, top speed `7.9 m/s`) runs once on the 14 check matches with `uv run recovery-clock-evaluate --data-dir <the 14 check matches>`, from the commit that adds this rule. Nothing is tuned.
 
-- **Holds** if the envelope's violation rate (actual time before the possible time, over achieved recoveries) is at most 1%.
-- **Above 1%:** the README states the measured rate instead of "99%-valid". The numbers stay locked; no recalibration.
+- **Holds** if the envelope's violation rate is at most 0.01, unrounded: the share of achieved recoveries whose actual time is before the possible time, as `recovery-clock-evaluate` reports it (`methods.envelope.violation_rate.mean`). An achieved recovery with no possible time inside the window counts as a violation. The interval is reported and does not decide.
+- **Above 0.01:** the "99%-valid" claim fails on the check matches, and the README states the measured rate instead. No recalibration, per ADR 0005.
 - Also reported, with match-bootstrap intervals: the constant-speed rival's violation rate, the paired gain over the rival and over the top-speed bound, and the seen-versus-guessed split.
 
 Result: not yet run.
