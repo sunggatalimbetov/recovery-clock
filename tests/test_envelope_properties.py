@@ -17,9 +17,11 @@ ELAPSED_SECONDS = np.arange(STEP_COUNT + 1) / FRAME_RATE
 max_accelerations = st.floats(min_value=1.0, max_value=8.0)
 max_speeds = st.floats(min_value=4.0, max_value=10.0)
 speed_fractions = st.floats(min_value=-1.0, max_value=1.5)
-acceleration_fractions = st.lists(
+random_acceleration_fractions = st.lists(
     st.floats(min_value=-1.0, max_value=1.0), min_size=STEP_COUNT, max_size=STEP_COUNT
 )
+flat_out_acceleration_fractions = st.just([1.0] * STEP_COUNT)
+acceleration_fractions = st.one_of(flat_out_acceleration_fractions, random_acceleration_fractions)
 ball_steps = st.lists(st.floats(min_value=-1.0, max_value=1.0), min_size=STEP_COUNT, max_size=STEP_COUNT)
 
 

@@ -161,7 +161,7 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_a_grid_with_no_valid_value_stops_with_a_clear_message`: no crash when nothing meets the target.
 
 ## tests/test_envelope_properties.py
-- `feasible_displacement`: simulates a random run that respects the speed and acceleration limits.
+- `feasible_displacement`: simulates a run that respects the speed and acceleration limits; the runs always include the flat-out one.
 - `test_no_feasible_run_beats_the_envelope`: Theorem 1 at the distance level.
 - `test_actual_goal_side_time_never_precedes_envelope_time`: Theorem 1 at the time level, for any ball path.
 - `test_envelope_is_never_looser_than_top_speed_bound`: Theorem 2.
