@@ -128,14 +128,10 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `build_view`: loads one match and assembles the moment.
 - `main`: writes the figure.
 
-## gap/try_tools.py
-- `is_function_or_class`: filter for public functions and classes.
-- `public_names`: every function and class name in a package.
-- `matching_names`: names that mention recovery, transition, goal-side, turnover, counter or reachability.
-- `try_kloppy`: loads a SkillCorner match with kloppy and checks for detection flags and events.
-- `main`: runs the trial for kloppy, databallpy, unravelsports and floodlight.
-
 ## tests
+
+Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
+
 - `test_envelope_properties.feasible_displacement`: simulates a random run that respects the speed and acceleration limits.
 - `test_no_feasible_run_beats_the_envelope`: Theorem 1 at the distance level.
 - `test_actual_goal_side_time_never_precedes_envelope_time`: Theorem 1 at the time level, for any ball path.
