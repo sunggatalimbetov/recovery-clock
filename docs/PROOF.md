@@ -61,6 +61,8 @@ Calibration grids (build, 595 achieved recoveries, 30 Nov 2026):
 | **5.5** | **0.007** | **1.88** |
 | 6.0 | 0.000 | 1.99 |
 
+A third rival, reaction delay then top speed (unravelsports `time_to_intercept` pointed at a goal-side target), was added on 1 Dec 2026 and calibrated the same way on build: delay 0.1 s, 0.17% violations, mean slack 2.17 s ([ADR 0012](adr/0012-reaction-delay-rival-lock.md)).
+
 At the locked values both methods break on 0.7% of recoveries, so the tightness comparison in section 4 is at the same validity. The prototype used `a = 4.0`; with the past-only start velocity that value breaks on 2.2%, so it no longer meets the rule.
 
 ## 4. Evidence on build matches (`uv run recovery-clock-evaluate --data-dir <build-data> --out out/build`)
