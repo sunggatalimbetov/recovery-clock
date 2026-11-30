@@ -1,0 +1,28 @@
+# Glossary
+
+One meaning per word. Code, tests and docs use these words. Entries marked *(phase 2)* describe the design after phase 2; the prototype differs until then (`docs/PLAN.md`).
+
+| Term | Meaning |
+|---|---|
+| **loss** | A change of team possession that starts with an opponent's recovery or interception (SkillCorner `start_type` recovery or pass_interception). Restarts and set pieces are not losses. Time 0 of a window. |
+| **losing team** | The team that lost the ball. Its outfield players are the defenders we track. |
+| **defender** | An outfield player of the losing team. Goalkeepers are excluded. |
+| **window** | The time after a loss that we study: up to 8 s, ended early if the losing team wins the ball back, or *(phase 2)* the period ends. Windows shorter than 2 s are skipped. |
+| **goal-ward** | The direction towards the losing team's own goal. Positions are measured along it. |
+| **goal-side** | A defender is goal-side when he is at least the margin (1 m) closer to his own goal than the ball. |
+| **caught upfield** | A defender who needs to cover at least 0.5 m to be goal-side at the loss. Only these get a recovery record. |
+| **could be back** (possible time) | The earliest time the defender could be goal-side if he ran as fast as the limits allow from his real state at the loss. Written `T*`. |
+| **was back** (actual time) | The first time the defender was goal-side in the tracking data. Written `T`. Missing if it never happened in the window. |
+| **recovery debt** | Seconds given away: actual time (or the window end) minus possible time. |
+| **envelope** | The furthest goal-ward distance a player can cover by each time under the acceleration and speed limits. The possible time comes from it. |
+| **acceleration limit** | Maximum goal-ward acceleration, `a`. Calibrated, then locked. |
+| **top speed** | Maximum goal-ward speed. *(phase 2)* One shared default; callers may pass one per player. |
+| **start velocity** | The defender's goal-ward speed at the loss. *(phase 2)* Measured from past positions only. |
+| **violation** | A recovery where the actual time is earlier than the possible time. The bound is "99%-valid": violations stay at or under 1%. |
+| **team clock** | For each time in the window, how many of the defenders caught upfield could be back and how many were back. |
+| **seen** | *(phase 2)* The camera detected the player at that frame (`is_detected`). |
+| **guessed** | The provider extrapolated the player's position because he was off camera. |
+| **rival** | A simpler method answering the same question: constant speed, top speed only, reaction delay plus top speed (as in unravelsports `time_to_intercept`). |
+| **build matches** | The 6 matches used to set numbers. |
+| **check matches** | The other 14 matches. Never used to set a number. |
+| **lock** | Fix a number in code and docs before any test that uses it. Never changed after seeing a result. |
