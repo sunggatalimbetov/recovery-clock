@@ -11,26 +11,33 @@ Sample sizes seen on build only, to judge power: 726 losses where the window las
 Does team recovery debt after a loss predict shots or box entries conceded, beyond where the ball was lost?
 
 - **Data.** The 14 check matches only. The build matches already gave K8.
-- **Unit.** One possession loss whose window lasts at least 3 s (the regaining team keeps the ball that long). Losses with no defender caught upfield count, with debt 0.
-- **Debt measure.** Missed recoveries at 3 s: the number of the losing team's outfield defenders caught upfield whose possible time is at most 3 s and whose actual time is later than 3 s or never. Guessed defenders count; the share guessed is reported.
-- **Outcome.** 1 if the regaining team has a player possession that ends in a shot or ends in the penalty area, starting from the loss up to 15 s after it and before the losing team's next possession; else 0.
-- **Baseline model.** Logistic regression of the outcome on where the ball was lost: goal-ward distance from the ball to the losing team's goal line, absolute lateral position, and the number of the losing team's outfield players caught upfield.
-- **Test model.** The baseline plus the debt measure.
-- **Statistic.** Odds ratio per extra missed recovery, with a 95% interval from a match-cluster bootstrap (2,000 resamples of matches, seed 20261201).
-- **Pass mark.** The odds ratio is above 1 and the interval's lower end is above 1.
-- **Also reported, not part of the pass mark.** Change in out-of-sample log loss and AUC under leave-one-match-out.
+- **Unit.** One possession loss found by the adapter, whose window lasts at least 3 s: `window_seconds >= 3.0`, where the window is the code's (from the loss to the earliest of 8 s, the losing team's next possession and the end of the tracking). A loss with a valid window and no defender caught upfield counts, with debt 0 and upfield count 0. Losses the code drops (no attack side, ball missing at the loss frame, window under 2 s) are excluded; their count is reported.
+- **Debt measure.** Missed recoveries at 3 s: the number of that loss's records with `envelope_time <= 3.0` (not missing) and with `actual_time > 3.0` or missing. Guessed defenders count; the share of guessed records is reported.
+- **Outcome.** 1 if any `player_possession` row of the regaining team, in the same period, has `frame_start` from the loss frame up to 15 s after it and before the losing team's next `player_possession`, and has `end_type == "shot"` or `penalty_area_end == True`; else 0.
+- **Baseline covariates.** At the loss frame: goal-ward distance in metres from the ball to the losing team's goal line (half the pitch length from the match metadata minus the ball's goal-ward x), absolute ball y in metres, and the number of records for that loss (outfield defenders caught upfield). Raw values, not scaled.
+- **Models.** Unpenalised maximum-likelihood logistic regression with an intercept, fitted by Newton-Raphson (stop when the largest coefficient change is below 1e-8, at most 100 iterations). Baseline: the three covariates. Test model: the three covariates plus the debt measure.
+- **Statistic.** The odds ratio `exp(debt coefficient)` of the test model fitted on all 14 matches. Its 95% interval is the 2.5th to 97.5th percentile over 2,000 match-cluster bootstrap resamples (14 matches drawn with replacement, `numpy.random.default_rng(20261201)`). A resample with no outcome events, no variation in debt, or a fit that does not converge is redrawn and counted. If more than 5% of draws fail, the test is void, not passed.
+- **Pass mark.** The interval's lower end is above 1.
+- **Also reported, not part of the pass mark.** AUC and log loss of both models on pooled leave-one-match-out predictions.
 
 ## Question 2: is it a player trait?
 
 Is player recovery debt stable across matches, beyond role, block depth and possession?
 
 - **Data.** All 20 matches. Match-to-match agreement has not been run on any of them.
-- **Records.** Feasible recoveries (possible time inside the window) seen at both moments ([ADR 0007](docs/adr/0007-seen-or-guessed.md)).
-- **Debt.** `min(actual time, window end) - possible time`, in seconds.
-- **Controls.** Fitted on all records at once by least squares, debt on: role group from the lineup (centre back, full back, defensive midfield, central or attacking midfield, winger, forward), required distance at the loss, the team's block depth (`last_defensive_line_x_start` of the regaining possession, goal-ward), and the losing team's share of possessions in that match. The residual is the controlled debt.
-- **Unit.** Player-match: the mean controlled debt over at least 5 records. Players with at least 2 qualifying matches enter the test.
-- **Statistic.** Intraclass correlation ICC(1) across matches, with a 95% interval from a player-cluster bootstrap (2,000 resamples of players, seed 20261201).
+- **Records.** Records with `envelope_time` not missing and at most `window_seconds` (feasible inside the window), seen at the loss and at the end ([ADR 0007](docs/adr/0007-seen-or-guessed.md)), with the code's windows of at least 2 s (no 3 s filter).
+- **Debt.** `min(actual_time, window_seconds) - envelope_time`, with a missing `actual_time` treated as `window_seconds`.
+- **Role group.** From the player's `player_role.acronym` in that match's metadata: CB, LCB, RCB are centre back; LB, RB, LWB, RWB are full back; DM, LDM, RDM are defensive midfield; CM, LCM, RCM, AM, LAM, RAM are central or attacking midfield; LW, RW, LM, RM are winger; CF, LF, RF, ST are forward. SUB marks unused substitutes, who have no tracking and so no records (checked on the 20 lineups: none of the 96 SUB entries played). Any other acronym is excluded and counted.
+- **Block depth.** `last_defensive_line_x_start` of the regaining team's `player_possession` row that starts at the loss frame (the losing team's last line), made goal-ward with the losing team's attack sign: `-attack_sign * x`. Records with no such row or a missing value are dropped; the count is reported.
+- **Possession share.** The losing team's `player_possession` rows divided by all `player_possession` rows in that match.
+- **Controls.** One ordinary least-squares fit with an intercept on all records from all 20 matches: debt on role group (dummies, centre back as reference), `required_start`, block depth and possession share. Main effects only. The residual is the controlled debt.
+- **Unit.** Player-match: the mean controlled debt over at least 5 records. A player is one SkillCorner `player_id` across matches. Players with at least 2 qualifying matches enter the test.
+- **Statistic.** One-way ICC(1) with each player-match as one observation: `(MSB - MSW) / (MSB + (k0 - 1) MSW)`, with `k0 = (N - sum(n_i^2) / N) / (a - 1)` for `a` players, `n_i` matches per player and `N` player-matches. Negative values are kept. Its 95% interval is the 2.5th to 97.5th percentile over 2,000 player-cluster bootstrap resamples (players drawn with replacement, `numpy.random.default_rng(20261201)`, a redrawn player's matches kept together). A resample with fewer than 2 distinct players is redrawn and counted; more than 5% failures makes the test void.
 - **Pass mark.** The interval's lower end is above 0.
+
+## Process
+
+The analysis script is written after this file is merged. It is committed and its commit hash is recorded in a dated addendum before it runs on the check matches. A crash may be fixed and rerun; the method above may not change. Each test's result is written to `docs/PROOF.md` as it comes.
 
 ## What happens on a fail
 
