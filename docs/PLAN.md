@@ -37,8 +37,8 @@ From the review of the imported code (PR #1):
 
 5. Calibration steps through the acceleration and rival-speed grids in lockstep, so the last two rival speeds are never tried. It also crashes when no value meets the 1% rule. Fixed in PR #4.
 6. Loss detection: the first possession of period 2 can count as a loss, a missing first-in-possession flag counts as true, and a missing attacking side becomes -1. None of these occurs in the 20 open-data matches; the adapter now stops on blank or unknown values and never pairs possessions across half time. Fixed in PR #5.
-7. Windows are not cut at the period end, so defenders near half time are silently dropped.
-8. The team clock counts only defenders caught upfield. The README wording must say so, or the count must change.
+7. Windows are not cut at the period end, so defenders near half time are silently dropped. Skipped by the author's decision (30 Nov): at most 2 of 3050 losses in the 20 open-data matches have a window that crosses half time.
+8. The team clock counts only defenders caught upfield. Decided 30 Nov: the count stays. The README and every figure must say "of the defenders caught upfield", as the glossary does.
 9. The figure tool picks the first shot by either team and can crash when a window is too short.
 10. Two different "well detected" thresholds (0.5 and 0.8). Replaced by the seen-or-guessed rule ([ADR 0007](adr/0007-seen-or-guessed.md)).
 11. The aggregates folder layout is hard-coded outside the adapter. Goes away with the shared top speed ([ADR 0004](adr/0004-shared-top-speed.md)).
