@@ -16,6 +16,16 @@ def smooth_positions(positions: np.ndarray, frame_rate: float, smoothing_seconds
     return smoothed_table.to_numpy()
 
 
+def trailing_smooth_positions(
+    positions: np.ndarray, frame_rate: float, smoothing_seconds: float
+) -> np.ndarray:
+    window_frames = seconds_to_frames(smoothing_seconds, frame_rate)
+    position_table = pd.DataFrame(positions)
+    rolling_window = position_table.rolling(window_frames, min_periods=1)
+    smoothed_table = rolling_window.mean()
+    return smoothed_table.to_numpy()
+
+
 def backward_velocity(positions: np.ndarray, frame_rate: float, lag_seconds: float) -> np.ndarray:
     lag_frames = seconds_to_frames(lag_seconds, frame_rate)
     lag_duration = lag_frames / frame_rate

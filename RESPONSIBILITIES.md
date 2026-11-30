@@ -16,6 +16,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 ## src/recovery_clock/kinematics.py
 - `seconds_to_frames`: converts a duration in seconds to a whole number of frames (at least one).
 - `smooth_positions`: centred moving average of positions over a window given in seconds.
+- `trailing_smooth_positions`: moving average of positions over the previous window in seconds, never using later frames.
 - `backward_velocity`: velocity from the displacement over the previous lag in seconds.
 - `interpolate_gaps`: fills missing values linearly.
 
@@ -27,7 +28,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 
 ## src/recovery_clock/recovery.py
 - `SmoothedTracking`: a match with smoothed x positions and x velocities.
-- `smooth_match`: smooths positions and derives velocities once per match.
+- `smooth_match`: smooths positions once per match; start velocities use only earlier frames.
 - `window_frame_range`: start and end rows of the window after a loss, or None when too short.
 - `losing_team_outfield_columns`: columns of the losing team's outfield players.
 - `extract_window`: cuts the goal-ward window for one loss.
@@ -171,6 +172,8 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_only_the_outfield_defender_upfield_of_the_ball_is_recorded`: goalkeeper and opponents are skipped.
 - `test_a_jogging_defender_is_later_than_the_envelope`: actual after envelope after top-speed bound.
 - `test_required_distance_matches_the_geometry`: required distance equals the hand computation.
+- `match_with_defender_path`: the three-player match with a given defender path.
+- `test_start_speed_uses_only_positions_before_the_loss`: a defender who sprints only after the loss starts at zero speed.
 
 ## tests/test_skillcorner_adapter.py
 - `player_entry`: one fake lineup entry.

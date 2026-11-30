@@ -9,7 +9,10 @@ FRAME_COUNT = 200
 
 def synthetic_match(defender_speed: float) -> MatchTracking:
     elapsed = np.arange(FRAME_COUNT) / FRAME_RATE
-    defender_x = 30.0 - defender_speed * elapsed
+    return match_with_defender_path(30.0 - defender_speed * elapsed)
+
+
+def match_with_defender_path(defender_x: np.ndarray) -> MatchTracking:
     attacker_x = np.full(FRAME_COUNT, 10.0)
     goalkeeper_x = np.full(FRAME_COUNT, -50.0)
     player_x = np.stack([defender_x, attacker_x, goalkeeper_x], axis=1).astype(np.float32)
@@ -54,3 +57,13 @@ def test_required_distance_matches_the_geometry():
     defender_x_at_loss = 30.0 - 3.0 * 5.0
     expected_required = defender_x_at_loss - 10.0 + 1.0
     assert abs(record["required_start"] - expected_required) < 0.2
+
+
+def test_start_speed_uses_only_positions_before_the_loss():
+    elapsed = np.arange(FRAME_COUNT) / FRAME_RATE
+    loss_seconds = 5.0
+    sprint_seconds = np.clip(elapsed - loss_seconds, 0.0, None)
+    match = match_with_defender_path(30.0 - 6.0 * sprint_seconds)
+    loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=10**9)
+    records = match_recovery_records(match, [loss], {(1, 100): 1.0}, {1: 8.0}, RecoverySettings())
+    assert records.iloc[0]["initial_goalward_speed"] == 0.0

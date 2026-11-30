@@ -10,7 +10,13 @@ from recovery_clock.envelope import (
     reachable_goalward_distance,
     required_goalward_distance,
 )
-from recovery_clock.kinematics import backward_velocity, interpolate_gaps, seconds_to_frames, smooth_positions
+from recovery_clock.kinematics import (
+    backward_velocity,
+    interpolate_gaps,
+    seconds_to_frames,
+    smooth_positions,
+    trailing_smooth_positions,
+)
 from recovery_clock.match_model import MatchTracking, PossessionLoss, RecoverySettings, TransitionWindow
 
 
@@ -23,7 +29,8 @@ class SmoothedTracking:
 
 def smooth_match(match: MatchTracking, settings: RecoverySettings) -> SmoothedTracking:
     smoothed_x = smooth_positions(match.player_x, match.frame_rate, settings.smoothing_seconds)
-    velocity_x = backward_velocity(smoothed_x, match.frame_rate, settings.velocity_lag_seconds)
+    past_smoothed_x = trailing_smooth_positions(match.player_x, match.frame_rate, settings.smoothing_seconds)
+    velocity_x = backward_velocity(past_smoothed_x, match.frame_rate, settings.velocity_lag_seconds)
     return SmoothedTracking(match=match, smoothed_x=smoothed_x, velocity_x=velocity_x)
 
 
