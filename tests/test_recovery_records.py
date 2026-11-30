@@ -35,14 +35,14 @@ def match_with_defender_path(defender_x: np.ndarray) -> MatchTracking:
 def records_for(defender_speed: float) -> dict:
     match = synthetic_match(defender_speed)
     loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=10**9)
-    records = match_recovery_records(match, [loss], {(1, 100): 1.0}, {1: 8.0}, RecoverySettings())
+    records = match_recovery_records(match, [loss], {(1, 100): 1.0}, RecoverySettings())
     return records.iloc[0].to_dict()
 
 
 def test_only_the_outfield_defender_upfield_of_the_ball_is_recorded():
     match = synthetic_match(defender_speed=3.0)
     loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=10**9)
-    records = match_recovery_records(match, [loss], {(1, 100): 1.0}, {1: 8.0}, RecoverySettings())
+    records = match_recovery_records(match, [loss], {(1, 100): 1.0}, RecoverySettings())
     assert records["player_id"].tolist() == [1]
 
 
@@ -65,5 +65,18 @@ def test_start_speed_uses_only_positions_before_the_loss():
     sprint_seconds = np.clip(elapsed - loss_seconds, 0.0, None)
     match = match_with_defender_path(30.0 - 6.0 * sprint_seconds)
     loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=10**9)
-    records = match_recovery_records(match, [loss], {(1, 100): 1.0}, {1: 8.0}, RecoverySettings())
+    records = match_recovery_records(match, [loss], {(1, 100): 1.0}, RecoverySettings())
     assert records.iloc[0]["initial_goalward_speed"] == 0.0
+
+
+def test_without_player_speeds_every_defender_gets_the_shared_top_speed():
+    record = records_for(defender_speed=3.0)
+    assert record["top_speed"] == RecoverySettings().max_speed
+
+
+def test_a_player_speed_overrides_the_shared_top_speed():
+    match = synthetic_match(defender_speed=3.0)
+    loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=10**9)
+    signs = {(1, 100): 1.0}
+    records = match_recovery_records(match, [loss], signs, RecoverySettings(), player_top_speeds={1: 9.0})
+    assert records.iloc[0]["top_speed"] == 9.0

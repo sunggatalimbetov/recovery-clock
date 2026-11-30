@@ -123,13 +123,12 @@ def defender_recovery_record(
 
 def window_recovery_records(
     window: TransitionWindow,
-    top_speeds: dict[int, float],
-    fallback_top_speed: float,
+    player_top_speeds: dict[int, float],
     settings: RecoverySettings,
 ) -> list[dict]:
     records = []
     for defender_index, defender_id in enumerate(window.defender_ids):
-        top_speed = top_speeds.get(int(defender_id), fallback_top_speed)
+        top_speed = player_top_speeds.get(int(defender_id), settings.max_speed)
         record = defender_recovery_record(window, defender_index, top_speed, settings)
         if record is not None:
             records.append(record)
@@ -140,11 +139,11 @@ def match_recovery_records(
     match: MatchTracking,
     losses: list[PossessionLoss],
     attack_signs: dict[tuple[int, int], float],
-    top_speeds: dict[int, float],
     settings: RecoverySettings,
+    player_top_speeds: dict[int, float] | None = None,
 ) -> pd.DataFrame:
     tracking = smooth_match(match, settings)
-    fallback_top_speed = float(np.median(list(top_speeds.values())))
+    known_top_speeds = player_top_speeds or {}
     all_records = []
     for loss in losses:
         attack_sign = attack_signs.get((loss.period, loss.losing_team_id))
@@ -153,7 +152,7 @@ def match_recovery_records(
         window = extract_window(tracking, loss, attack_sign, settings)
         if window is None:
             continue
-        loss_records = window_recovery_records(window, top_speeds, fallback_top_speed, settings)
+        loss_records = window_recovery_records(window, known_top_speeds, settings)
         for record in loss_records:
             record.update(match_id=match.match_id, loss_frame=loss.frame_number, period=loss.period)
             record.update(team_id=loss.losing_team_id)

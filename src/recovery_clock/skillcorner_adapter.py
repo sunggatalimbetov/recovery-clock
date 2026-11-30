@@ -8,7 +8,6 @@ import pandas as pd
 from recovery_clock.match_model import MatchTracking, PossessionLoss
 
 REGAIN_START_TYPES = frozenset({"recovery", "pass_interception"})
-KILOMETRES_PER_HOUR_TO_METRES_PER_SECOND = 1 / 3.6
 NO_LATER_POSSESSION_FRAME = 10**9
 ATTACKING_SIDES = frozenset({"left_to_right", "right_to_left"})
 FIRST_POSSESSION_FLAGS = frozenset({True, False})
@@ -216,13 +215,3 @@ def pitch_half_dimensions(match_directory: Path) -> tuple[float, float]:
     half_length = metadata["pitch_length"] / 2
     half_width = metadata["pitch_width"] / 2
     return half_length, half_width
-
-
-def read_top_speeds(aggregates_directory: Path) -> dict[int, float]:
-    physical_paths = sorted(aggregates_directory.glob("*physical*.csv"))
-    physical_tables = [pd.read_csv(path) for path in physical_paths]
-    physical = pd.concat(physical_tables, ignore_index=True)
-    peak_speed_kilometres_per_hour = physical.groupby("player_id")["psv99"].max()
-    peak_speed_metres_per_second = peak_speed_kilometres_per_hour * KILOMETRES_PER_HOUR_TO_METRES_PER_SECOND
-    valid_speeds = peak_speed_metres_per_second.dropna()
-    return {int(player_id): float(speed) for player_id, speed in valid_speeds.items()}

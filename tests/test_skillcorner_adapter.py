@@ -9,7 +9,6 @@ from recovery_clock.skillcorner_adapter import (
     discover_match_directories,
     find_possession_losses,
     load_match_tracking,
-    read_top_speeds,
 )
 
 
@@ -70,11 +69,6 @@ def write_match(directory) -> None:
     lines = [tracking_line(frame_number) for frame_number in range(8, 15)]
     (match_directory / "77_tracking_extrapolated.jsonl").write_text("\n".join(lines) + "\n")
     possession_rows().to_csv(match_directory / "77_dynamic_events.csv", index=False)
-    aggregates = directory / "aggregates"
-    aggregates.mkdir()
-    pd.DataFrame({"player_id": [1, 1], "psv99": [28.8, 30.6]}).to_csv(
-        aggregates / "x_physical_y.csv", index=False
-    )
 
 
 def test_tracking_is_loaded_on_a_contiguous_frame_grid(tmp_path):
@@ -93,12 +87,6 @@ def test_losses_are_found_where_the_other_team_regains(tmp_path):
     assert [(loss.frame_number, loss.losing_team_id) for loss in losses] == [(12, 100), (14, 200)]
     assert losses[0].window_end_frame == 13
     assert attack_signs(events)[(1, 200)] == -1.0
-
-
-def test_top_speed_is_the_season_peak_in_metres_per_second(tmp_path):
-    write_match(tmp_path)
-    top_speeds = read_top_speeds(tmp_path / "aggregates")
-    assert abs(top_speeds[1] - 8.5) < 1e-9
 
 
 def events_with_blank(tmp_path, column: str) -> pd.DataFrame:

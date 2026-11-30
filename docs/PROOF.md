@@ -17,7 +17,7 @@ Work in a goal-ward coordinate: `g` grows towards the losing team's own goal. Fo
 Assumptions:
 
 - A1 (acceleration): `g_i''(t) <= a` with `a = 4.0 m/s^2` (calibrated on build data, section 3).
-- A2 (speed): `g_i'(t) <= v_i`, where `v_i` is the player's season `psv99` from SkillCorner's physical aggregates (league median when missing). Let `w_i = max(v_i, u_i)`.
+- A2 (speed): `g_i'(t) <= v_i`, where `v_i` is one shared top speed, `max_speed = 7.9 m/s` by default, unless the caller passes per-player values ([ADR 0004](adr/0004-shared-top-speed.md); the prototype used each player's season `psv99`). Let `w_i = max(v_i, u_i)`.
 
 Envelope (bang-bang reachability):
 

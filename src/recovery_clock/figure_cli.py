@@ -17,7 +17,6 @@ from recovery_clock.skillcorner_adapter import (
     player_short_names,
     possession_loss_moments,
     read_dynamic_events,
-    read_top_speeds,
     team_short_names,
 )
 
@@ -68,8 +67,7 @@ def build_view(match_directory: Path, settings: RecoverySettings) -> MomentView:
     events = read_dynamic_events(match_directory)
     losses = find_possession_losses(events)
     signs = attack_signs(events)
-    top_speeds = read_top_speeds(match_directory.parent.parent / "aggregates")
-    records = match_recovery_records(match, losses, signs, top_speeds, settings)
+    records = match_recovery_records(match, losses, signs, settings)
     moment = pick_moment(records, possession_loss_moments(events))
     loss = next(loss for loss in losses if loss.frame_number == moment.name)
     start_index, end_index = window_frame_range(match, loss, settings)

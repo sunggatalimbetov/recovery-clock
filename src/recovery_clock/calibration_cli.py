@@ -16,7 +16,6 @@ from recovery_clock.skillcorner_adapter import (
     find_possession_losses,
     load_match_tracking,
     read_dynamic_events,
-    read_top_speeds,
 )
 
 ACCELERATION_GRID = np.arange(3.0, 7.01, 0.5)
@@ -41,7 +40,6 @@ def grid_settings() -> dict[str, list[RecoverySettings]]:
 
 
 def grid_records(data_directory: Path) -> dict[str, pd.DataFrame]:
-    top_speeds = read_top_speeds(data_directory / "aggregates")
     settings_by_parameter = grid_settings()
     tables = {parameter_column: [] for parameter_column in settings_by_parameter}
     for match_directory in discover_match_directories(data_directory):
@@ -51,7 +49,7 @@ def grid_records(data_directory: Path) -> dict[str, pd.DataFrame]:
         signs = attack_signs(events)
         for parameter_column, settings_list in settings_by_parameter.items():
             for settings in settings_list:
-                records = match_recovery_records(match, losses, signs, top_speeds, settings)
+                records = match_recovery_records(match, losses, signs, settings)
                 records[parameter_column] = getattr(settings, parameter_column)
                 tables[parameter_column].append(records)
     return {
