@@ -6,6 +6,7 @@ BOUND_COLUMNS = {
     "envelope": "envelope_time",
     "top_speed": "top_speed_time",
     "constant_speed": "constant_speed_time",
+    "reaction_delay": "reaction_delay_time",
 }
 TIME_TOLERANCE = 1e-9
 MINIMUM_RECORDS_PER_HALF = 3

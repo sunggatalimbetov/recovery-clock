@@ -25,6 +25,7 @@ def seen_lines(seen_groups: dict) -> list[str]:
 def headline_lines(evidence: dict) -> list[str]:
     gain_constant = interval_text(evidence["paired_slack_gain_vs_constant_speed"], digits=2)
     gain_top_speed = interval_text(evidence["paired_slack_gain_vs_top_speed_bound"], digits=2)
+    gain_reaction = interval_text(evidence["paired_slack_gain_vs_reaction_delay"], digits=2)
     dominance = evidence["dominance_property_on_data"]
     return [
         f"Matches: {evidence['matches']}. Defender-loss records: {evidence['defender_loss_records']}. "
@@ -32,6 +33,7 @@ def headline_lines(evidence: dict) -> list[str]:
         "",
         f"Paired slack gain vs constant-speed rival (s, match bootstrap): {gain_constant}",
         f"Paired slack gain vs top-speed bound (s, match bootstrap): {gain_top_speed}",
+        f"Paired slack gain vs reaction delay plus top speed (s, match bootstrap): {gain_reaction}",
         f"Dominance property: {dominance['envelope_earlier_than_top_speed_bound']} breaches "
         f"in {dominance['records_compared']} records",
     ]

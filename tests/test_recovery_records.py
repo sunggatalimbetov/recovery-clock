@@ -113,3 +113,13 @@ def test_a_defender_who_never_got_back_is_judged_at_the_window_end():
     assert np.isnan(record["actual_time"])
     assert record["seen_at_loss"]
     assert not record["seen_at_end"]
+
+
+def test_the_reaction_delay_rival_waits_then_runs_at_top_speed():
+    match = synthetic_match(defender_speed=3.0)
+    loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=10**9)
+    settings = RecoverySettings(rival_reaction_delay=0.5)
+    records = match_recovery_records(match, [loss], {(1, 100): 1.0}, settings)
+    required = records.iloc[0]["required_start"]
+    expected_time = np.ceil((0.5 + required / settings.max_speed) * FRAME_RATE) / FRAME_RATE
+    assert abs(records.iloc[0]["reaction_delay_time"] - expected_time) < 1e-9
