@@ -16,7 +16,7 @@ ELAPSED_SECONDS = np.arange(STEP_COUNT + 1) / FRAME_RATE
 
 max_accelerations = st.floats(min_value=1.0, max_value=8.0)
 max_speeds = st.floats(min_value=4.0, max_value=10.0)
-speed_fractions = st.floats(min_value=-1.0, max_value=1.0)
+speed_fractions = st.floats(min_value=-1.0, max_value=1.5)
 acceleration_fractions = st.lists(
     st.floats(min_value=-1.0, max_value=1.0), min_size=STEP_COUNT, max_size=STEP_COUNT
 )
@@ -30,10 +30,11 @@ def feasible_displacement(
     max_speed: float,
 ) -> np.ndarray:
     time_step = 1 / FRAME_RATE
+    speed_cap = max(max_speed, initial_speed)
     speeds = [initial_speed]
     for acceleration_fraction in acceleration_choices:
         next_speed = speeds[-1] + acceleration_fraction * max_acceleration * time_step
-        clipped_speed = float(np.clip(next_speed, -max_speed, max_speed))
+        clipped_speed = float(np.clip(next_speed, -max_speed, speed_cap))
         speeds.append(clipped_speed)
     speed_array = np.array(speeds)
     step_distances = 0.5 * (speed_array[1:] + speed_array[:-1]) * time_step
@@ -73,7 +74,7 @@ def test_actual_goal_side_time_never_precedes_envelope_time(
 def test_envelope_is_never_looser_than_top_speed_bound(max_acceleration, max_speed, speed_fraction):
     initial_speed = speed_fraction * max_speed
     envelope = reachable_goalward_distance(ELAPSED_SECONDS, initial_speed, max_acceleration, max_speed)
-    top_speed_distance = constant_speed_distance(ELAPSED_SECONDS, max_speed)
+    top_speed_distance = constant_speed_distance(ELAPSED_SECONDS, max(max_speed, initial_speed))
     assert np.all(envelope <= top_speed_distance + 1e-9)
 
 
