@@ -1,6 +1,6 @@
 # 0010: Test points, checks and workflow
 
-Status: accepted, 1 Dec 2026
+Status: accepted, 30 Nov 2026
 
 ## Test points
 

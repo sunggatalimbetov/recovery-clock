@@ -18,7 +18,7 @@ By **17 Dec 2026**, submit `recovery-clock` to the SkillCorner x PySport Analyti
 | 1 | Set up | 1 Dec | Repo, documents, quality gates and CI, prototype imported. | CI green on `main`. |
 | 2 | Fix | 2 to 3 Dec | Past-only start velocity, one shared top speed, "99%-valid bound" wording with a stronger time-level test, seen-or-guessed marking. Each fix starts with a failing test. Recalibrate on the 6 build matches and lock the numbers. | All tests green. Locked numbers recorded in `docs/PROOF.md`. |
 | 3 | Answer | 4 to 6 Dec | Write `PREREG.md` in full, merge it, then run both open-question tests once. | Results written in `docs/PROOF.md`. Claims narrowed if a test failed ([ADR 0006](adr/0006-preregistered-questions.md)). |
-| 4 | Build out | 7 to 10 Dec | kloppy adapter with a parity test, the moment figure, the proof figure, the animated replay. | Real-data CI run green. Both figures final. |
+| 4 | Build out | 7 to 10 Dec | kloppy adapter with a parity test, the moment figure, the proof figure, the animated replay. Add the gap-check script and the rival scripts so `docs/PROOF.md` sections 5 and 9 can be rerun from this repo. | Real-data CI run green. Both figures final. |
 | 5 | Review | 11 to 12 Dec | Independent review agent on the whole repo, clean install from scratch, coding-rules sweep. | No open must-fix findings. |
 | 6 | Ship | 13 to 17 Dec | README, video recorded by the author, repo made public, submission. | Submitted. |
 

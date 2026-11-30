@@ -1,10 +1,10 @@
 # 0004: One shared top speed
 
-Status: accepted, 1 Dec 2026
+Status: accepted, 30 Nov 2026
 
 ## Context
 
-The prototype used each player's season psv99 from SkillCorner's aggregates. On the 14 check matches a single league-median top speed was equally tight at equal validity (difference -0.001 s, CI spans zero).
+The prototype used each player's season psv99 from SkillCorner's aggregates. On the 14 check matches, with the acceleration limit calibrated on build, one league-median top speed was 0.05 s [0.04, 0.05] looser than per-player psv99. When both were tuned to the same validity on the check matches the difference vanished (-0.001 s, CI spans zero). Per-player psv99 buys at most 0.05 s and needs a second data file and a season aggregate that covers the very matches being judged.
 
 ## Decision
 
@@ -12,4 +12,4 @@ The prototype used each player's season psv99 from SkillCorner's aggregates. On 
 
 ## Consequences
 
-Input is tracking plus losses only. One less data dependency and one less claim to defend.
+Input is tracking plus losses only. We accept up to about 0.05 s of tightness for one less data dependency. Phase 2 re-measures this on build after recalibration.

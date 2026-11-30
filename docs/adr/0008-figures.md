@@ -1,6 +1,6 @@
 # 0008: Figures and visuals
 
-Status: accepted, 1 Dec 2026
+Status: accepted, 30 Nov 2026
 
 ## Decision
 

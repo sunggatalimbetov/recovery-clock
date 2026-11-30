@@ -1,6 +1,6 @@
 # 0006: Pre-registered open questions
 
-Status: accepted, 1 Dec 2026
+Status: accepted, 30 Nov 2026
 
 ## Decision
 

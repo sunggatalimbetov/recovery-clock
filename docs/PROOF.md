@@ -29,7 +29,7 @@ D_i(t) = integral_0^t min(u_i + a s, w_i) ds
 
 Possible time `T*_i = min { t : D_i(t) >= R_i(t) }`. Actual time `T_i = min { t : g_i(t) >= b(t) + m }`, censored at the window end `H` (8 s, or earlier when the losing team wins the ball back). Recovery debt `delta_i = min(T_i, H) - T*_i`.
 
-Guaranteed properties:
+Properties (they hold whenever A1 and A2 hold; on real data A1 or A2 failed in about 1% of recoveries, so in practice this is a 99%-valid bound, not a guarantee):
 
 - **Theorem 1 (bound).** Under A1 and A2, `T_i >= T*_i`. Proof: A1 and A2 give `g_i'(s) <= min(u_i + a s, w_i)`. Integrating gives `g_i(t) - g_i(0) <= D_i(t)`. At `t = T_i`, `g_i(t) - g_i(0) >= R_i(t)`, so `D_i(T_i) >= R_i(T_i)` and `T*_i <= T_i`. The proof holds on any sample grid because `T*` and `T` are evaluated on the same grid.
 - **Theorem 2 (never looser than the textbook bound).** `D_i(t) <= w_i t`, so `T*_i >= T^top_i`, the "distance over top speed" time.
@@ -54,19 +54,21 @@ Calibration grid (build, 595 achieved recoveries):
 | 4.5 | 0.003 | 1.49 | **5.5** | **0.007** | **1.88** |
 | 5.0 | 0.000 | 1.57 | 6.0 | 0.000 | 1.99 |
 
-At every validity level the envelope is tighter than the constant-speed rival.
+Caveat: the prototype swept the two grids together row by row, so this table pairs values rather than sweeping each parameter on its own (`docs/PLAN.md`, item 5). Phase 2 reruns calibration as two separate sweeps. Read row by row, the envelope was tighter than the rival at each validity level shown.
 
 ## 4. Evidence on build matches (`uv run recovery-clock-evaluate --data-dir <build-data> --out out/build`)
+
+Prototype numbers. About 0.17 s of the tightness below comes from the centred smoothing looking ahead (section 9); phase 2 removes it and re-measures.
 
 - 6 matches, 842 losses, 1,821 defender-loss records (defender upfield of the ball at the loss), 595 achieved recoveries. Every reported group has at least 40 events.
 - Validity: envelope violations 0.8% [0.2, 1.5]; constant-speed rival 0.7% [0.2, 1.4]; top-speed bound 0.0%.
 - Tightness, paired per recovery, match bootstrap 95% CI: the envelope is **0.47 s [0.41, 0.53]** tighter than the rival at the same validity, and **0.87 s [0.83, 0.91]** tighter than the top-speed bound.
 - Theorem 2 on data: 0 breaches in 1,509 records. Theorem 3 on data: 0 order-statistic breaches in 271 losses.
-- Extrapolation: envelope violations 1.1% for well-detected defenders (443) and 0.0% for mostly extrapolated ones (152). SkillCorner extrapolation is smooth and slow (mean speed 1.5 vs 2.3 m/s, 99th percentile about 5.2 vs 6.8 m/s in every build match), so off-camera "recoveries" are under-stated. The figure marks off-camera players.
+- Extrapolation: envelope violations 1.1% for well-detected defenders (443) and 0.0% for mostly extrapolated ones (152). SkillCorner extrapolation is smooth and slow (mean speed 1.5 vs 2.3 m/s, 99th percentile about 5.2 vs 6.8 m/s in every build match). Our hypothesis, not yet tested, is that off-camera recoveries are under-stated.
 - Descriptive: of 1,509 recoveries that were physically possible inside the window, 61% [57, 64] never happened; mean debt 2.7 s [2.5, 2.9]. Getting 3 players back took 1.65 s [1.36, 1.90] longer than possible when it happened, and never happened in 66% of those losses.
-- **Negative, reported on purpose:** player debt is not a stable trait. First-half versus second-half split-half reliability is r = -0.03 [-0.35, 0.34] over 54 player-matches. The clock describes moments; it is not a player rating.
+- **No evidence of a stable player trait on build:** first-half versus second-half split-half reliability is r = -0.03 [-0.35, 0.34] over 54 player-matches. The interval is wide, so this is underpowered rather than a negative. On the check matches it was r = 0.42 (section 9). Phase 3 tests this properly.
 
-## 5. The gap (tools tried)
+## 5. The gap (tools tried; prior work, the script is added to this repo in phase 4)
 
 Gap check script from the exploration (not shipped here), run with kloppy 3.19.1, databallpy 0.8.1, unravelsports 1.2.1 and floodlight 1.2.0 on build match 1886347:
 
@@ -76,9 +78,9 @@ Gap check script from the exploration (not shipped here), run with kloppy 3.19.1
 
 ## 6. Football moment (prototype figure, to be replaced in phase 4)
 
-Match 1886347 (Auckland FC 2-0 Newcastle), 6:55. Newcastle lose a throw-in in midfield; Auckland shoot 7.3 s later. All 7 Newcastle players caught upfield could have been goal-side of the ball before the shot. One got there. C. Timmins, who lost the ball, needed under a metre and could have been goal-side in 1.3 s; he never was. M. Natta could have been back in 1.6 s and arrived at 5.1 s. A coach sees the 3.5 s Natta gave away and that the nearest player to the loss never recovered.
+Match 1886347, 6:55. After a loss in midfield the opponent shot 7.3 s later. The prototype counted 7 defenders caught upfield who could have been goal-side before the shot; 1 was.
 
-The prototype figure named Bayliss and Gibson while they were off camera. Phase 4 picks a new moment where every named player is seen ([ADR 0007](adr/0007-seen-or-guessed.md)).
+The prototype figure named two players while they were off camera, so player names are left out here. Phase 4 picks a new moment where every named player is seen ([ADR 0007](adr/0007-seen-or-guessed.md)).
 
 ## 7. Killed ideas (build data, throwaway prototypes, not shipped)
 
@@ -92,15 +94,15 @@ The prototype figure named Bayliss and Gibson while they were off camera. Phase 
 | K6 | Player "tracking back" effort (goal-ward speed, peak speed / psv99, turn time) | Residualised split-half r 0.45 to 0.68, but within-role r 0.29, correlates with HI distance out of possession (0.33) and psv99 (-0.28). | Mostly role and work rate, which SkillCorner already ships. |
 | K7 | Team transition reaction (mean goal-ward speed, time to turn, pressers at 1.5 s) | Team split-half r between -0.03 and 0.23 (12 team-matches). Only state at the loss is stable: players behind the ball r 0.76, loss location r 0.65. | No stable team signal in the response. |
 | K8 | Missed recoveries at 3 s as a danger predictor (outcome after 3 s, 726 losses, 65 positives) | ball 0.730, rival with players goal-side 0.721, +missed 0.717 AUC. | Danger follows the actual state, not the counterfactual. |
-| K9 | Recovery debt as a player rating | split-half r -0.03 [-0.35, 0.34]. | Not stable; kept only as a per-moment readout. |
+| K9 | Recovery debt as a player rating | split-half r -0.03 [-0.35, 0.34]. | No evidence of stability on build (underpowered); reopened as pre-registered question 2. |
 | K10 | Counter-press success classifier | Not built. | Brief trap (xPress on engagements). |
 | K11 | Rest-defence position optimiser | Not built. | Echo of the Cup 1.0 winner. |
 
 ## 8. What this does and does not show
 
-It shows a physically grounded, calibrated and tested lower bound on recovery time that is valid at the same rate as a common-sense rival and about half a second tighter, plus a clear per-moment readout. It does not show that recovery debt predicts danger or ranks players. On this data nothing at the moment of a loss beat "where the ball was lost" for predicting the counter.
+On build data it shows a physically grounded, calibrated and tested lower bound on recovery time, valid at the same rate as a constant-speed rival and tighter than it. On the check matches the rival lost validity (2.4%) while the bound held (0.8%). The size of the gain is not final: part of it is look-ahead that phase 2 removes. It does not show that recovery debt predicts danger or ranks players. On build data, none of the features we tried at the moment of a loss beat "where the ball was lost" for predicting the counter.
 
-## 9. Check-match results (exploration verifier, 14 matches, run once)
+## 9. Check-match results (prior work: exploration verifier, 14 matches, run once; its rival scripts are added to this repo in phase 4)
 
 Frozen command, run once on the 14 check matches: 1,631 achieved recoveries.
 

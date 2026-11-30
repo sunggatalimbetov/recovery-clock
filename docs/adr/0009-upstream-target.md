@@ -1,6 +1,6 @@
 # 0009: Upstream target
 
-Status: accepted, 1 Dec 2026
+Status: accepted, 30 Nov 2026
 
 ## Decision
 
@@ -8,4 +8,4 @@ After submission, open a PR adding the core as a features module to databallpy. 
 
 ## Consequences
 
-The core API stays small and numpy-only so it can move into databallpy unchanged.
+The core API stays small, depends only on numpy and pandas, and can move into databallpy unchanged.

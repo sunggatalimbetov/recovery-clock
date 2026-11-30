@@ -14,6 +14,8 @@ Is player recovery debt stable across matches, beyond role, block depth and poss
 
 To fix before running: unit, minimum events per unit, the controls, the reliability statistic, the data and split, the confidence-interval method, and the pass mark.
 
+Known before writing: on the 14 check matches the prototype's first-half versus second-half reliability was r = 0.42 [0.27, 0.56], and on build r = -0.03. That split has been seen, so it cannot be the test. The test must use a design not yet run, for example match-to-match agreement with the controls above.
+
 ## What happens on a fail
 
 - Question 1 fails: the README calls the tool a hindsight video-room tool, not a danger predictor.

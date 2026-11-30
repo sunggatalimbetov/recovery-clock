@@ -1,6 +1,6 @@
 # 0007: Seen or guessed players
 
-Status: accepted, 1 Dec 2026
+Status: accepted, 30 Nov 2026
 
 ## Context
 
