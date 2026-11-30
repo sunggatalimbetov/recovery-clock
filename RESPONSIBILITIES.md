@@ -57,12 +57,14 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `regain_row_numbers`: rows of the possessions table that are regains.
 - `find_possession_losses`: all possession losses of a match.
 - `possession_loss_moments`: clock time, regaining team and shot flag of each loss.
-- `first_shot_frame`: frame of the first shot in a frame range, or None.
 - `player_short_names`: player id to short name.
 - `team_short_names`: team id to short name.
 - `pitch_half_dimensions`: half pitch length and width.
 - `role_group`: the pre-registered role group of a lineup acronym, or None.
 - `player_role_groups`: role group of every player in one match.
+- `danger_possessions`: the regaining team's possessions that end in a shot or the box within 15 s, before the losing team wins the ball back.
+- `first_danger_frame`: frame when the first of those possessions ends, or None.
+- `first_danger_kind`: whether that first danger is a shot or a box entry.
 - `danger_followed`: whether the regaining team shot or reached the box within 15 s, before the losing team won the ball back.
 - `possession_shares`: each team's share of player possessions in a match.
 - `block_depth_at_loss`: the losing team's last defensive line at the loss, goal-ward.
@@ -140,17 +142,18 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `ordered_records`: defenders sorted by how early they could be back.
 - `label_defenders`: numbers next to the defenders on the pitch.
 - `list_defenders`: the numbered listing panel.
-- `mark_shot`: vertical line at the shot.
+- `mark_danger`: dotted line at the shot or box entry.
 - `draw_clock`: could-be versus actually step curves.
 - `render_moment`: the three-panel figure.
 
 ## src/recovery_clock/figure_cli.py
-- `missed_recoveries_per_loss`: seen defenders who could be back within 3 s but never were, per loss.
-- `pick_moment`: the shot-ending loss with the most missed recoveries.
+- `CounterCandidate`: one loss followed by danger inside the drawn window, with its records and score.
+- `could_have_stopped_count`: defenders seen at both moments who could have been back before the danger but were not.
+- `match_candidates`: every such loss in one match.
 - `moment_title`: the plain-English title.
-- `shot_seconds_after_loss`: seconds from the loss to the first shot, or NaN.
-- `build_view`: loads one match and assembles the moment.
-- `main`: writes the figure.
+- `build_view`: everything the figure needs for one counter.
+- `best_counter`: the counter with the most defenders who could have stopped it.
+- `main`: picks the counter in a data folder (or one match) and writes the PNG.
 
 ## src/recovery_clock/open_questions_cli.py
 - `MatchInputs`: one match's tracking, events, records, attack sides and half length.
@@ -243,6 +246,8 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_danger_ignores_a_shot_after_the_losing_team_wins_the_ball_back`: the regain ends the count.
 - `test_danger_ignores_a_shot_after_fifteen_seconds`: the 15 s horizon.
 - `test_possession_share_is_the_count_of_player_possessions`: share by count.
+- `test_first_danger_frame_is_the_end_of_the_first_dangerous_possession`: the danger moment.
+- `test_there_is_no_danger_frame_after_the_losing_team_wins_the_ball_back`: the regain ends the search.
 
 ## tests/test_team_clock.py
 - `actual_times_after`: actual times that are never earlier than the bounds.

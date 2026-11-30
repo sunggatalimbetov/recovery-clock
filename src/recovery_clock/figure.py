@@ -27,7 +27,8 @@ class MomentView:
     records: pd.DataFrame
     title: str
     player_names: dict[int, str]
-    shot_seconds: float
+    danger_seconds: float
+    danger_label: str
 
 
 def draw_pitch(axis: plt.Axes, half_length: float, half_width: float) -> None:
@@ -120,11 +121,9 @@ def list_defenders(axis: plt.Axes, view: MomentView) -> None:
     axis.text(0.0, 0.5, listing, transform=axis.transAxes, ha="left", va="center", fontsize=8.5)
 
 
-def mark_shot(axis: plt.Axes, shot_seconds: float) -> None:
-    if np.isnan(shot_seconds):
-        return
-    axis.axvline(shot_seconds, color=BALL_COLOUR, linestyle=":", linewidth=1)
-    axis.annotate("shot", (shot_seconds, 0.2), xytext=(3, 0), textcoords="offset points", fontsize=8)
+def mark_danger(axis: plt.Axes, danger_seconds: float, danger_label: str) -> None:
+    axis.axvline(danger_seconds, color=BALL_COLOUR, linestyle=":", linewidth=1)
+    axis.annotate(danger_label, (danger_seconds, 0.2), xytext=(3, 0), textcoords="offset points", fontsize=8)
 
 
 def draw_clock(axis: plt.Axes, view: MomentView) -> None:
@@ -146,7 +145,7 @@ def draw_clock(axis: plt.Axes, view: MomentView) -> None:
     axis.set_ylim(0, len(view.records) + 0.5)
     axis.legend(frameon=False, loc="upper left")
     axis.spines[["top", "right"]].set_visible(False)
-    mark_shot(axis, view.shot_seconds)
+    mark_danger(axis, view.danger_seconds, view.danger_label)
 
 
 def render_moment(view: MomentView, half_length: float, half_width: float) -> plt.Figure:
