@@ -33,7 +33,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `losing_team_outfield_columns`: columns of the losing team's outfield players.
 - `extract_window`: cuts the goal-ward window for one loss.
 - `defender_recovery_record`: actual, envelope and rival goal-side times for one defender, or None when already goal-side.
-- `window_recovery_records`: records for every defender in one window.
+- `window_recovery_records`: records for every defender in one window, each with his own top speed if given, else the shared one.
 - `match_recovery_records`: records for every loss in one match.
 
 ## src/recovery_clock/skillcorner_adapter.py (SkillCorner only)
@@ -60,7 +60,6 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `player_short_names`: player id to short name.
 - `team_short_names`: team id to short name.
 - `pitch_half_dimensions`: half pitch length and width.
-- `read_top_speeds`: each player's season peak sprint speed (psv99) in metres per second.
 
 ## src/recovery_clock/pipeline.py
 - `match_directory_records`: records for one match folder.
@@ -174,6 +173,8 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_required_distance_matches_the_geometry`: required distance equals the hand computation.
 - `match_with_defender_path`: the three-player match with a given defender path.
 - `test_start_speed_uses_only_positions_before_the_loss`: a defender who sprints only after the loss starts at zero speed.
+- `test_without_player_speeds_every_defender_gets_the_shared_top_speed`: the shared default applies.
+- `test_a_player_speed_overrides_the_shared_top_speed`: a caller's per-player value wins.
 
 ## tests/test_skillcorner_adapter.py
 - `player_entry`: one fake lineup entry.
@@ -183,7 +184,6 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `write_match`: writes the tiny fake SkillCorner folder.
 - `test_tracking_is_loaded_on_a_contiguous_frame_grid`: adapter frame grid and columns.
 - `test_losses_are_found_where_the_other_team_regains`: adapter loss detection and window end.
-- `test_top_speed_is_the_season_peak_in_metres_per_second`: adapter speed conversion.
 - `events_with_blank`: fake events with one blank value, read back from CSV.
 - `test_a_blank_attacking_side_stops_with_a_clear_message`: no guessed attack direction.
 - `test_a_blank_first_possession_flag_stops_with_a_clear_message`: no losses invented from a blank flag.

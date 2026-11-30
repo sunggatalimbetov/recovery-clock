@@ -22,7 +22,6 @@ download() {
 download "${raw_base}/matches/${match_id}/${match_id}_match.json" "matches/${match_id}/${match_id}_match.json"
 download "${raw_base}/matches/${match_id}/${match_id}_dynamic_events.csv" "matches/${match_id}/${match_id}_dynamic_events.csv"
 download "${lfs_base}/matches/${match_id}/${match_id}_tracking_extrapolated.jsonl" "matches/${match_id}/${match_id}_tracking_extrapolated.jsonl"
-download "${raw_base}/aggregates/aus1league_physicalaggregates_20242025.csv" "aggregates/aus1league_physicalaggregates_20242025.csv"
 
 uv run recovery-clock-evaluate --data-dir "${cache_directory}" --out "${work_directory}/out" | tail -n 20
 uv run python scripts/check_real_data_output.py "${work_directory}/out/results.json"
