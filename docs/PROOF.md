@@ -129,7 +129,7 @@ Verifier rivals (each calibrated on build by the same 1% rule; "oracle" re-tunes
 | Envelope with past-only start velocity | 0.11 [0.10, 0.12] | 0.17 [0.15, 0.18] |
 | Envelope with one league-median top speed | -0.05 [-0.05, -0.04] | -0.001 [-0.005, 0.004] |
 
-Findings carried into phase 2: about 0.17 s of the tightness comes from the centred smoothing looking 0.25 s ahead; the player's own psv99 adds nothing; the time-level property test misses a 3% under-reach mutant; the bound is 99%-valid, not guaranteed. Player debt split-half reliability was r = 0.42 [0.27, 0.56] on the check matches (n = 138) against -0.03 on build; this was not pre-registered. The pre-registered match-to-match test on all 20 matches gave ICC 0.03 [-0.14, 0.19] (section 10).
+Findings carried into phase 2: about 0.17 s of the tightness comes from the centred smoothing looking 0.25 s ahead; the player's own psv99 adds nothing; the time-level property test misses a 3% under-reach mutant; the bound is 99%-valid, not guaranteed (superseded by the measured rates in section 11). Player debt split-half reliability was r = 0.42 [0.27, 0.56] on the check matches (n = 138) against -0.03 on build; this was not pre-registered. The pre-registered match-to-match test on all 20 matches gave ICC 0.03 [-0.14, 0.19] (section 10).
 
 ## 10. Pre-registered results (1 Dec 2026, run once)
 
@@ -149,7 +149,7 @@ Method: `PREREG.md`, frozen before the run. Script: `recovery-clock-open-questio
 
 - The tool is a hindsight video-room tool: for one lost ball, who could have been back and when. It is not a danger predictor, and the README must not say or imply that debt causes or forecasts chances.
 - Only team clocks are shown. Players are never ranked or scored by debt, in the README, the figures or the video.
-- The physics bound, its 99%-validity on build (0.7%) and its 0.37 s gain over the rival (section 4) are unaffected by these results.
+- The physics bound, its violation rate on build (0.7%) and its 0.37 s gain over the rival (section 4) are unaffected by these results.
 
 ## 11. Locked bound on the check matches (rule written 1 Dec 2026, before the run)
 
@@ -162,8 +162,8 @@ The locked model (ADR 0011: `a = 5.0 m/s^2`, rival `5.5 m/s`, top speed `7.9 m/s
 Result (run once, 1 Dec 2026, commit `e49302e`): **the 1% rule fails narrowly.**
 
 - 14 check matches, 5,001 defender-loss records, 1,626 achieved recoveries.
-- Envelope violations **1.23%** [0.6, 1.9] (deciding value 0.0123, above 0.01). The bound held on 98.8% of recoveries on matches it was never tuned on. The README states this rate, not "99%-valid".
-- Constant-speed rival violations 2.4% [1.3, 3.6]: twice the envelope's rate, while the envelope is still **0.28 s [0.23, 0.34]** tighter. On held-out matches the envelope is both more often right and tighter.
+- Envelope violations **1.23%** [0.6, 1.9] (deciding value 0.0123, above 0.01). The bound held on 98.8% of recoveries on matches it was never tuned on. The README (phase 6) will state this rate, not "99%-valid".
+- Constant-speed rival violations 2.4% [1.3, 3.6], about twice the envelope's rate (the intervals overlap; no test on the difference was registered), and the envelope is **0.28 s [0.23, 0.34]** tighter.
 - Top-speed bound: 0.0% violations; the envelope is 0.75 s [0.70, 0.80] tighter.
 - Seen at both moments: 1.3% envelope violations (1,375); guessed: 0.8% (251).
 - Theorem 2 on data: 0 breaches in 4,153 records. Theorem 3: 0 order-statistic breaches in 749 losses.
