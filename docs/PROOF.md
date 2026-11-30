@@ -1,6 +1,6 @@
 # Proof
 
-**Status: locked 30 Nov 2026 (phase 2).** Sections 2 to 4 describe the phase 2 model and its numbers on the 6 build matches: `a = 5.0 m/s^2`, rival speed `5.5 m/s`, top speed `7.9 m/s` ([ADR 0011](adr/0011-phase-2-lock.md)). These numbers do not change after any check-match result. Sections 5 to 8 and the check-match results in section 9 come from the frozen exploration prototype (freeze `8de6b1c4`) and are kept as history.
+**Status: locked 30 Nov 2026 (phase 2).** Sections 2 to 4 describe the phase 2 model and its numbers on the 6 build matches: `a = 5.0 m/s^2`, rival speed `5.5 m/s`, top speed `7.9 m/s` ([ADR 0011](adr/0011-phase-2-lock.md)). These numbers do not change after any check-match result. Sections 5 to 8 and the check-match results in section 9 come from the frozen exploration prototype (freeze `8de6b1c4`) and are kept as history. Section 10 holds the pre-registered results.
 
 ## 1. The question
 
@@ -73,7 +73,7 @@ Phase 2 model, locked numbers, 30 Nov 2026.
 - Theorem 2 on data: 0 breaches in 1,538 records. Theorem 3 on data: 0 order-statistic breaches in 275 losses.
 - Seen or guessed (ADR 0007): of the achieved recoveries, 501 were seen at the loss and when he got back, with 0.8% envelope violations; 94 were guessed at one of the two moments, with 0.0%. Over all records, 825 of 1,821 are guessed at the loss or at the end, mostly defenders who never got back and were off camera at the window end.
 - Descriptive: of 1,538 recoveries that were physically possible inside the window, 61% [58, 64] never happened; mean debt 2.9 s [2.7, 3.1]. Getting 3 players back took 1.79 s [1.49, 2.06] longer than possible when it happened, and never happened in 66% of those losses.
-- **No evidence of a stable player trait on build:** first-half versus second-half split-half reliability is r = 0.01 [-0.28, 0.35] over 54 player-matches. The interval is wide, so this is underpowered rather than a negative. Phase 3 tests this properly.
+- **No evidence of a stable player trait on build:** first-half versus second-half split-half reliability is r = 0.01 [-0.28, 0.35] over 54 player-matches. The interval is wide, so this is underpowered rather than a negative. The pre-registered match-to-match test found no trait either: ICC 0.03 [-0.14, 0.19] (section 10).
 
 ## 5. The gap (tools tried; prior work, the script is added to this repo in phase 4)
 
@@ -101,17 +101,17 @@ The prototype figure named two players while they were off camera, so player nam
 | K6 | Player "tracking back" effort (goal-ward speed, peak speed / psv99, turn time) | Residualised split-half r 0.45 to 0.68, but within-role r 0.29, correlates with HI distance out of possession (0.33) and psv99 (-0.28). | Mostly role and work rate, which SkillCorner already ships. |
 | K7 | Team transition reaction (mean goal-ward speed, time to turn, pressers at 1.5 s) | Team split-half r between -0.03 and 0.23 (12 team-matches). Only state at the loss is stable: players behind the ball r 0.76, loss location r 0.65. | No stable team signal in the response. |
 | K8 | Missed recoveries at 3 s as a danger predictor (outcome after 3 s, 726 losses, 65 positives) | ball 0.730, rival with players goal-side 0.721, +missed 0.717 AUC. | Danger follows the actual state, not the counterfactual. |
-| K9 | Recovery debt as a player rating | split-half r -0.03 [-0.35, 0.34]. | No evidence of stability on build (underpowered); reopened as pre-registered question 2. |
+| K9 | Recovery debt as a player rating | split-half r -0.03 [-0.35, 0.34]. | No evidence of stability on build (underpowered); reopened as pre-registered question 2, which failed (section 10). |
 | K10 | Counter-press success classifier | Not built. | Brief trap (xPress on engagements). |
 | K11 | Rest-defence position optimiser | Not built. | Echo of the Cup 1.0 winner. |
 
 ## 8. What this does and does not show
 
-On build data it shows a physically grounded, calibrated and tested lower bound on recovery time, valid at the same rate as a constant-speed rival and tighter than it. On the check matches the rival lost validity (2.4%) while the bound held (0.8%). The size of the gain is not final: part of it is look-ahead that phase 2 removes. It does not show that recovery debt predicts danger or ranks players. On build data, none of the features we tried at the moment of a loss beat "where the ball was lost" for predicting the counter.
+On build data it shows a physically grounded, calibrated and tested lower bound on recovery time, valid at the same rate as a constant-speed rival and tighter than it. On the check matches the rival lost validity (2.4%) while the bound held (0.8%). Phase 2 removed the look-ahead; the gain on build is now 0.37 s (section 4). It does not show that recovery debt predicts danger or ranks players, and both pre-registered tests in section 10 failed their pass marks. On build data, none of the features we tried at the moment of a loss beat "where the ball was lost" for predicting the counter.
 
 ## 9. Check-match results (prior work: exploration verifier, 14 matches, run once; its rival scripts are added to this repo in phase 4)
 
-Prototype history: these results used the prototype model with `a = 4.0 m/s^2`, before the phase 2 lock. Phase 3 reruns the check matches once with the locked numbers.
+Prototype history: these results used the prototype model with `a = 4.0 m/s^2`, before the phase 2 lock. The locked bound's validity on the check matches has not been rerun yet.
 
 Frozen command, run once on the 14 check matches: 1,631 achieved recoveries.
 
@@ -129,4 +129,24 @@ Verifier rivals (each calibrated on build by the same 1% rule; "oracle" re-tunes
 | Envelope with past-only start velocity | 0.11 [0.10, 0.12] | 0.17 [0.15, 0.18] |
 | Envelope with one league-median top speed | -0.05 [-0.05, -0.04] | -0.001 [-0.005, 0.004] |
 
-Findings carried into phase 2: about 0.17 s of the tightness comes from the centred smoothing looking 0.25 s ahead; the player's own psv99 adds nothing; the time-level property test misses a 3% under-reach mutant; the bound is 99%-valid, not guaranteed. Player debt split-half reliability was r = 0.42 [0.27, 0.56] on the check matches (n = 138) against -0.03 on build; this was not pre-registered and is tested properly in phase 3.
+Findings carried into phase 2: about 0.17 s of the tightness comes from the centred smoothing looking 0.25 s ahead; the player's own psv99 adds nothing; the time-level property test misses a 3% under-reach mutant; the bound is 99%-valid, not guaranteed. Player debt split-half reliability was r = 0.42 [0.27, 0.56] on the check matches (n = 138) against -0.03 on build; this was not pre-registered. The pre-registered match-to-match test on all 20 matches gave ICC 0.03 [-0.14, 0.19] (section 10).
+
+## 10. Pre-registered results (1 Dec 2026, run once)
+
+Method: `PREREG.md`, frozen before the run. Script: `recovery-clock-open-questions` at commit `9f8c0f8`, recorded in the PREREG addendum before it ran. Locked numbers from ADR 0011. Both questions fail their pass marks.
+
+**Question 1: does recovery debt predict danger? No: pass mark failed.** 14 check matches, 1,867 losses with a window of at least 3 s (189 dropped by the code for a window under 2 s, 152 below 3 s), 200 followed by a shot or box entry within 15 s. 49% of the defender records in these losses are guessed at the loss or at the end.
+
+- Odds ratio per extra missed recovery at 3 s, controlling for where the ball was lost and how many defenders were caught upfield: **0.75 [0.59, 0.91]** (match bootstrap, 0 of 2,000 draws failed). The pass mark needed the odds ratio and the whole interval above 1. The interval lies wholly below 1: more missed recoveries went with less danger.
+- Untested reading, not part of the test: defenders may sprint back hardest when the counter is dangerous, so debt follows danger rather than causing it.
+- Leave-one-match-out, also not part of the test: AUC 0.772 without debt and 0.779 with it; log loss 0.291 and 0.288.
+
+**Question 2: is recovery debt a player trait? No: pass mark failed.** All 20 matches, 3,284 feasible records seen at both moments (none dropped for controls), 186 player-matches from 71 players with at least 2 qualifying matches.
+
+- Match-to-match ICC(1) of controlled debt: **0.03 [-0.14, 0.19]** (player bootstrap, 0 of 2,000 draws failed). The pass mark needed the interval above 0.
+
+**What the claims become** ([ADR 0006](adr/0006-preregistered-questions.md)):
+
+- The tool is a hindsight video-room tool: for one lost ball, who could have been back and when. It is not a danger predictor, and the README must not say or imply that debt causes or forecasts chances.
+- Only team clocks are shown. Players are never ranked or scored by debt, in the README, the figures or the video.
+- The physics bound, its 99%-validity on build (0.7%) and its 0.37 s gain over the rival (section 4) are unaffected by these results.
