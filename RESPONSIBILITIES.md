@@ -128,6 +128,22 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `build_view`: loads one match and assembles the moment.
 - `main`: writes the figure.
 
+## scripts/check_no_data.py
+- `tracked_files`: every path git tracks.
+- `data_files`: the paths that look like data files.
+- `main`: fails when any data file is tracked.
+
+## scripts/check_responsibilities.py
+- `defined_names`: function and class names defined in one file.
+- `source_names`: names defined across src, tests and scripts.
+- `listed_names`: names listed in this file.
+- `main`: fails when a name is missing here or listed here but gone.
+
+## scripts/check_real_data_output.py
+- `read_results`: reads the evaluation results file.
+- `problems_in`: what is wrong with a one-match real-data run.
+- `main`: fails when the real-data run looks wrong.
+
 ## tests
 
 Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
@@ -148,7 +164,11 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_only_the_outfield_defender_upfield_of_the_ball_is_recorded`: goalkeeper and opponents are skipped.
 - `test_a_jogging_defender_is_later_than_the_envelope`: actual after envelope after top-speed bound.
 - `test_required_distance_matches_the_geometry`: required distance equals the hand computation.
-- `test_skillcorner_adapter.player_entry`, `metadata`, `tracking_line`, `possession_rows`, `write_match`: build a tiny fake SkillCorner folder.
+- `test_skillcorner_adapter.player_entry`: one fake lineup entry.
+- `test_skillcorner_adapter.metadata`: fake match metadata.
+- `test_skillcorner_adapter.tracking_line`: one fake tracking frame as a JSON line.
+- `test_skillcorner_adapter.possession_rows`: fake player-possession events.
+- `test_skillcorner_adapter.write_match`: writes the tiny fake SkillCorner folder.
 - `test_tracking_is_loaded_on_a_contiguous_frame_grid`: adapter frame grid and columns.
 - `test_losses_are_found_where_the_other_team_regains`: adapter loss detection and window end.
 - `test_top_speed_is_the_season_peak_in_metres_per_second`: adapter speed conversion.
