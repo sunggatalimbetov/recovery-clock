@@ -29,7 +29,7 @@ class PossessionLoss:
 
 @dataclass(frozen=True)
 class RecoverySettings:
-    max_acceleration: float = 4.0
+    max_acceleration: float = 5.0
     max_speed: float = 7.9
     rival_constant_speed: float = 5.5
     goal_side_margin: float = 1.0
