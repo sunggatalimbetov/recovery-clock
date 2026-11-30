@@ -55,8 +55,10 @@ def loss_unit(inputs: MatchInputs, loss: PossessionLoss, settings: RecoverySetti
     records = inputs.records
     attack_sign = inputs.signs.get((loss.period, loss.losing_team_id))
     frame_range = window_frame_range(match, loss, settings)
-    if attack_sign is None or frame_range is None:
-        return {"status": "dropped by the code"}
+    if attack_sign is None:
+        return {"status": "dropped by the code: no attack side"}
+    if frame_range is None:
+        return {"status": "dropped by the code: window under 2 s"}
     start_index, end_index = frame_range
     window_seconds = (end_index - start_index) / match.frame_rate
     if window_seconds < MINIMUM_UNIT_WINDOW_SECONDS:
@@ -64,7 +66,7 @@ def loss_unit(inputs: MatchInputs, loss: PossessionLoss, settings: RecoverySetti
     ball_x = float(match.ball_x[start_index])
     ball_y = float(match.ball_y[start_index])
     if np.isnan(ball_x) or np.isnan(ball_y):
-        return {"status": "dropped by the code"}
+        return {"status": "dropped by the code: ball missing at the loss"}
     loss_records = records.loc[records["loss_frame"] == loss.frame_number] if len(records) else records
     missed = missed_recoveries(loss_records).get(loss.frame_number, 0) if len(loss_records) else 0
     guessed = int((~seen_at_both(loss_records)).sum()) if len(loss_records) else 0
@@ -125,7 +127,7 @@ def answer_question_one(data_directory: Path, settings: RecoverySettings) -> dic
     units_by_match = {match_id: units.loc[units["match_id"] == match_id] for match_id in match_ids}
     odds_ratio = debt_odds_ratio(units)
     bootstrap = cluster_bootstrap(
-        match_ids, lambda drawn: debt_odds_ratio(pd.concat([units_by_match[m] for m in drawn]))
+        match_ids, lambda drawn: debt_odds_ratio(pd.concat([units_by_match[match_id] for match_id in drawn]))
     )
     interval = (float("nan"), float("nan")) if bootstrap["void"] else percentile_interval(bootstrap["values"])
     passed = not bootstrap["void"] and odds_ratio is not None and odds_ratio > 1 and interval[0] > 1
@@ -175,6 +177,7 @@ def question_two_records(data_directory: Path, settings: RecoverySettings) -> tu
         "records": len(records),
         "feasible_seen_at_both": len(kept),
         "dropped_for_missing_controls": int((~complete).sum()),
+        "dropped_for_excluded_role": int(kept["role_group"].isna().sum()),
     }
     return kept.loc[complete].reset_index(drop=True), counts
 
