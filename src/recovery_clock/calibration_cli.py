@@ -20,7 +20,7 @@ from recovery_clock.skillcorner_adapter import (
 
 ACCELERATION_GRID = np.arange(3.0, 7.01, 0.5)
 RIVAL_SPEED_GRID = np.arange(4.0, 9.01, 0.5)
-REACTION_DELAY_GRID = np.round(np.arange(0.0, 2.01, 0.1), 1)
+REACTION_DELAY_GRID = np.round(np.arange(0.0, 2.01, 0.05), 2)
 TARGET_VIOLATION_RATE = 0.01
 
 
