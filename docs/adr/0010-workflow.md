@@ -9,6 +9,7 @@ Tests attach only here, never below:
 1. The maths: possible time and actual time functions, tested with hypothesis property tests.
 2. One call for the whole job: tracking plus losses in, one row per defender per loss out, tested on small made-up matches with hand-computed answers.
 3. The adapters: SkillCorner files and kloppy datasets, tested on tiny fake files written by the tests.
+4. Calibration (added 30 Nov 2026): the grid sweep and the pick rule, tested on small made-up tables.
 
 Every change is test-first: a failing test, then the smallest code that passes it.
 

@@ -35,7 +35,7 @@ From the exploration verifier, on the 14 held-out matches:
 
 From the review of the imported code (PR #1):
 
-5. Calibration sweeps acceleration and rival speed together (`zip` of two grids), so each is confounded with the other and the last two rival speeds are never tried. It also crashes when no value meets the 1% rule. Must be fixed before recalibrating.
+5. Calibration steps through the acceleration and rival-speed grids in lockstep, so the last two rival speeds are never tried. It also crashes when no value meets the 1% rule. Must be fixed before recalibrating.
 6. Loss detection: the first possession of period 2 can count as a loss, a missing first-in-possession flag counts as true, and a missing attacking side becomes -1.
 7. Windows are not cut at the period end, so defenders near half time are silently dropped.
 8. The team clock counts only defenders caught upfield. The README wording must say so, or the count must change.
