@@ -1,8 +1,10 @@
 import json
 
 import pandas as pd
+import pytest
 
 from recovery_clock.skillcorner_adapter import (
+    UnexpectedEventValueError,
     attack_signs,
     discover_match_directories,
     find_possession_losses,
@@ -97,3 +99,32 @@ def test_top_speed_is_the_season_peak_in_metres_per_second(tmp_path):
     write_match(tmp_path)
     top_speeds = read_top_speeds(tmp_path / "aggregates")
     assert abs(top_speeds[1] - 8.5) < 1e-9
+
+
+def events_with_blank(tmp_path, column: str) -> pd.DataFrame:
+    table = possession_rows()
+    table[column] = table[column].astype(object)
+    table.loc[1, column] = None
+    events_path = tmp_path / "events.csv"
+    table.to_csv(events_path, index=False)
+    return pd.read_csv(events_path)
+
+
+def test_a_blank_attacking_side_stops_with_a_clear_message(tmp_path):
+    events = events_with_blank(tmp_path, "attacking_side")
+    with pytest.raises(UnexpectedEventValueError, match="attacking_side"):
+        attack_signs(events)
+
+
+def test_a_blank_first_possession_flag_stops_with_a_clear_message(tmp_path):
+    events = events_with_blank(tmp_path, "first_player_possession_in_team_possession")
+    with pytest.raises(UnexpectedEventValueError, match="first_player_possession_in_team_possession"):
+        find_possession_losses(events)
+
+
+def test_a_regain_across_half_time_is_not_a_loss():
+    events = possession_rows()
+    events.loc[1, "period"] = 2
+    events.loc[2, "period"] = 2
+    losses = find_possession_losses(events)
+    assert [(loss.frame_number, loss.period) for loss in losses] == [(14, 2)]
