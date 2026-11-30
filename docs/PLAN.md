@@ -30,7 +30,7 @@ From the exploration verifier, on the 14 held-out matches:
 
 1. The centred 0.5 s smoothing uses up to 0.25 s of positions after the loss. About 0.17 s of the claimed tightness comes from that. Fixed in PR #9: start velocity is past-only. The start position still comes from the centred track.
 2. The player's own season top speed (psv99) adds nothing over one league value. Fixed in PR #10: one shared top speed, 7.9 m/s by default.
-3. "Guaranteed" overstates it: the bound held on 99.2% of recoveries. The time-level property test misses a 3% under-reach.
+3. "Guaranteed" overstates it: the bound held on 99.2% of recoveries. The time-level property test misses a 3% under-reach. Fixed in PR #12: docs say "99%-valid bound"; the property tests always include the flat-out run.
 4. Off-camera players are not marked, and the prototype figure names two of them. Fixed in PR #11: records carry seen at the loss and at the end.
 
 From the review of the imported code (PR #1):
