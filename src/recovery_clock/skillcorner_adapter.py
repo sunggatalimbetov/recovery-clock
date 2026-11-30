@@ -260,8 +260,9 @@ def first_danger_frame(events: pd.DataFrame, loss: PossessionLoss, frame_rate: f
 
 
 def first_danger_kind(events: pd.DataFrame, loss: PossessionLoss, frame_rate: float) -> str:
-    dangerous = danger_possessions(events, loss, frame_rate).sort_values("frame_end")
-    return "shoot" if dangerous.iloc[0]["end_type"] == "shot" else "reach the box"
+    dangerous = danger_possessions(events, loss, frame_rate)
+    first_danger = dangerous.loc[dangerous["frame_end"].idxmin()]
+    return "shoot" if first_danger["end_type"] == "shot" else "reach the box"
 
 
 def possession_shares(events: pd.DataFrame) -> dict[int, float]:
