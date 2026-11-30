@@ -53,7 +53,23 @@ root_package = "recovery_clock"
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "Core modules never import an adapter (ADR 0003)"
+name = "Layers: entry points, then SkillCorner wiring, then the provider-free core (ADR 0003)"
+type = "layers"
+containers = ["recovery_clock"]
+exhaustive = true
+layers = [
+    "cli : calibration_cli : figure_cli",
+    "pipeline : figure",
+    "skillcorner_adapter",
+    "evidence",
+    "evaluation",
+    "recovery : statistics : report : team_clock",
+    "envelope : kinematics",
+    "match_model",
+]
+
+[[tool.importlinter.contracts]]
+name = "Core modules never import plotting libraries"
 type = "forbidden"
 source_modules = [
     "recovery_clock.envelope",
@@ -61,8 +77,12 @@ source_modules = [
     "recovery_clock.recovery",
     "recovery_clock.kinematics",
     "recovery_clock.match_model",
+    "recovery_clock.evidence",
+    "recovery_clock.evaluation",
+    "recovery_clock.statistics",
+    "recovery_clock.report",
 ]
-forbidden_modules = ["recovery_clock.skillcorner_adapter", "matplotlib", "mplsoccer"]
+forbidden_modules = ["matplotlib", "mplsoccer"]
 
 [tool.ty.src]
 include = ["src", "tests", "scripts"]
