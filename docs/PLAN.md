@@ -28,7 +28,7 @@ After submission: databallpy PR, PyPI release ([ADR 0009](adr/0009-upstream-targ
 
 From the exploration verifier, on the 14 held-out matches:
 
-1. The centred 0.5 s smoothing uses up to 0.25 s of positions after the loss. About 0.17 s of the claimed tightness comes from that.
+1. The centred 0.5 s smoothing uses up to 0.25 s of positions after the loss. About 0.17 s of the claimed tightness comes from that. Fixed in PR #9: start velocity is past-only. The start position still comes from the centred track.
 2. The player's own season top speed (psv99) adds nothing over one league value.
 3. "Guaranteed" overstates it: the bound held on 99.2% of recoveries. The time-level property test misses a 3% under-reach.
 4. Off-camera players are not marked, and the prototype figure names two of them.
