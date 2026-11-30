@@ -31,7 +31,7 @@ From the exploration verifier, on the 14 held-out matches:
 1. The centred 0.5 s smoothing uses up to 0.25 s of positions after the loss. About 0.17 s of the claimed tightness comes from that. Fixed in PR #9: start velocity is past-only. The start position still comes from the centred track.
 2. The player's own season top speed (psv99) adds nothing over one league value. Fixed in PR #10: one shared top speed, 7.9 m/s by default.
 3. "Guaranteed" overstates it: the bound held on 99.2% of recoveries. The time-level property test misses a 3% under-reach.
-4. Off-camera players are not marked, and the prototype figure names two of them.
+4. Off-camera players are not marked, and the prototype figure names two of them. Fixed in PR #11: records carry seen at the loss and at the end.
 
 From the review of the imported code (PR #1):
 
@@ -40,7 +40,7 @@ From the review of the imported code (PR #1):
 7. Windows are not cut at the period end, so defenders near half time are silently dropped. Skipped by the author's decision (30 Nov): at most 2 of 3050 losses in the 20 open-data matches have a window that crosses half time.
 8. The team clock counts only defenders caught upfield. Decided 30 Nov: the count stays. The README and every figure must say "of the defenders caught upfield", as the glossary does.
 9. The figure tool picks the first shot by either team and can crash when a window is too short. Checked 30 Nov on the 20 matches: no crash, and only the regaining team has the ball inside a window. The real issue: the picked shot is not found in 4 matches and falls after the 8 s window in 6 more. Moved to phase 4: the new moment figure requires the shot inside the window.
-10. Two different "well detected" thresholds (0.5 and 0.8). Replaced by the seen-or-guessed rule ([ADR 0007](adr/0007-seen-or-guessed.md)).
+10. Two different "well detected" thresholds (0.5 and 0.8). Replaced by the seen-or-guessed rule ([ADR 0007](adr/0007-seen-or-guessed.md)). Fixed in PR #11: records carry seen at the loss and at the end.
 11. The aggregates folder layout is hard-coded outside the adapter. Goes away with the shared top speed ([ADR 0004](adr/0004-shared-top-speed.md)). Fixed in PR #10: the aggregates file is no longer read.
 12. `matplotlib.use("Agg")` runs on import and changes the backend for every user. Move it into the figure command. Fixed in PR #7.
 13. The property tests never start a player above his top speed, so that branch of the envelope is untested. Fixed in PR #8.

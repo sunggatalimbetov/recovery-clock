@@ -4,11 +4,12 @@ from recovery_clock.evaluation import (
     MINIMUM_RECORDS_PER_HALF,
     achieved_recoveries,
     add_slack_columns,
-    detection_split,
     dominance_check,
     method_summary,
     paired_tightness,
     recovery_debt,
+    seen_at_both,
+    seen_split,
 )
 from recovery_clock.statistics import match_bootstrap_mean, unit_bootstrap_correlation
 from recovery_clock.team_clock import kth_recovery_time
@@ -61,6 +62,8 @@ def team_clock_summary(records: pd.DataFrame) -> dict:
         "order_statistic_breaches": breaches,
         "mean_gap_seconds_when_reached": match_bootstrap_mean(reached["gap_seconds"], reached["match_id"]),
         "share_never_reached": match_bootstrap_mean(never_reached, feasible["match_id"]),
+        "defender_records": len(records),
+        "guessed_defender_records": int((~seen_at_both(records)).sum()),
     }
 
 
@@ -88,7 +91,7 @@ def build_evidence(records: pd.DataFrame) -> dict:
         "paired_slack_gain_vs_constant_speed": paired_tightness(achieved, "constant_speed"),
         "paired_slack_gain_vs_top_speed_bound": paired_tightness(achieved, "top_speed"),
         "dominance_property_on_data": dominance_check(records),
-        "detection_split": detection_split(achieved),
+        "seen_split": seen_split(achieved),
         "recovery_debt": debt_summary(feasible),
         "team_clock": team_clock_summary(records),
         "player_debt_split_half_reliability": split_half_reliability(feasible),

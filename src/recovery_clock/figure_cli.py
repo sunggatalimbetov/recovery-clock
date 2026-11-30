@@ -4,6 +4,7 @@ from pathlib import Path
 import matplotlib
 import pandas as pd
 
+from recovery_clock.evaluation import seen_at_both
 from recovery_clock.figure import MomentView, render_moment
 from recovery_clock.match_model import RecoverySettings
 from recovery_clock.recovery import match_recovery_records, window_frame_range
@@ -21,14 +22,12 @@ from recovery_clock.skillcorner_adapter import (
 )
 
 EARLY_FEASIBLE_SECONDS = 3.0
-WELL_DETECTED_FRACTION = 0.8
 
 
 def missed_recoveries_per_loss(records: pd.DataFrame) -> pd.Series:
     feasible_early = records["envelope_time"] <= EARLY_FEASIBLE_SECONDS
     never_recovered = records["actual_time"].isna()
-    well_detected = records["detected_fraction"] >= WELL_DETECTED_FRACTION
-    missed = feasible_early & never_recovered & well_detected
+    missed = feasible_early & never_recovered & seen_at_both(records)
     return missed.groupby(records["loss_frame"]).sum()
 
 

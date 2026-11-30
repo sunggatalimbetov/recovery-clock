@@ -47,4 +47,4 @@ class TransitionWindow:
     defender_ids: np.ndarray
     defender_goalward: np.ndarray
     defender_initial_goalward_speed: np.ndarray
-    defender_detected_fraction: np.ndarray
+    defender_seen: np.ndarray

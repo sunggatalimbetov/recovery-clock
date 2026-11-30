@@ -13,9 +13,9 @@ def method_lines(methods: dict) -> list[str]:
     return lines
 
 
-def detection_lines(detection: dict) -> list[str]:
-    lines = ["| Detection group | n | Envelope violations | Constant-speed violations |", "|---|---|---|---|"]
-    for group_name, group in detection.items():
+def seen_lines(seen_groups: dict) -> list[str]:
+    lines = ["| Seen or guessed | n | Envelope violations | Constant-speed violations |", "|---|---|---|---|"]
+    for group_name, group in seen_groups.items():
         envelope_rate = f"{group['envelope_violation_rate']:.3f}"
         rival_rate = f"{group['constant_speed_violation_rate']:.3f}"
         lines.append(f"| {group_name} | {group['n']} | {envelope_rate} | {rival_rate} |")
@@ -59,6 +59,8 @@ def team_clock_lines(evidence: dict) -> list[str]:
         f"Order-statistic breaches (actual k-th before possible k-th): {clock['order_statistic_breaches']}",
         f"Mean extra seconds to get {clock['defender_count']} back, when they got back: {gap_text}",
         f"Share of those losses where {clock['defender_count']} never got back in the window: {never_text}",
+        f"Defender records guessed at the loss or at the end: {clock['guessed_defender_records']} "
+        f"of {clock['defender_records']}",
     ]
 
 
@@ -69,7 +71,7 @@ def evidence_markdown(evidence: dict) -> str:
         ["", "## Bound validity and tightness", ""],
         method_lines(evidence["methods"]),
         ["", "## Extrapolation split", ""],
-        detection_lines(evidence["detection_split"]),
+        seen_lines(evidence["seen_split"]),
         ["", "## Recovery debt (descriptive)", ""],
         debt_lines(evidence),
         ["", "## Team recovery clock", ""],

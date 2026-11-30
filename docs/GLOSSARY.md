@@ -20,7 +20,8 @@ One meaning per word. Code, tests and docs use these words. Entries marked *(pha
 | **start velocity** | The defender's goal-ward speed at the loss. *(phase 2)* Measured from past positions only. |
 | **violation** | A recovery where the actual time is earlier than the possible time. The bound is "99%-valid": violations stay at or under 1%. |
 | **team clock** | For each time in the window, how many of the defenders caught upfield could be back and how many were back. |
-| **seen** | *(phase 2)* The camera detected the player at that frame (`is_detected`). |
+| **seen** | The camera detected the player at that frame (`is_detected`). Each record is marked seen or not at the loss and at the end: the moment he got back, or the window end if he never did. |
+| **seen at both** | Seen at the loss and at the end. Only such players are named in figures or player results ([ADR 0007](adr/0007-seen-or-guessed.md)). |
 | **guessed** | The provider extrapolated the player's position because he was off camera. |
 | **rival** | A simpler method answering the same question: constant speed, top speed only, reaction delay plus top speed (as in unravelsports `time_to_intercept`). |
 | **build matches** | The 6 matches used to set numbers. |

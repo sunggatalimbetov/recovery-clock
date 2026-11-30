@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import numpy as np
 
 from recovery_clock.match_model import MatchTracking, PossessionLoss, RecoverySettings
@@ -80,3 +82,34 @@ def test_a_player_speed_overrides_the_shared_top_speed():
     signs = {(1, 100): 1.0}
     records = match_recovery_records(match, [loss], signs, RecoverySettings(), player_top_speeds={1: 9.0})
     assert records.iloc[0]["top_speed"] == 9.0
+
+
+def record_with_defender_unseen(defender_speed: float, unseen_frames: slice) -> dict:
+    match = synthetic_match(defender_speed)
+    detected = np.ones_like(match.player_detected)
+    detected[unseen_frames, 0] = False
+    unseen_match = replace(match, player_detected=detected)
+    loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=10**9)
+    records = match_recovery_records(unseen_match, [loss], {(1, 100): 1.0}, RecoverySettings())
+    return records.iloc[0].to_dict()
+
+
+def test_a_defender_off_camera_at_the_loss_is_guessed_there():
+    record = record_with_defender_unseen(defender_speed=3.0, unseen_frames=slice(45, 56))
+    assert not np.isnan(record["actual_time"])
+    assert not record["seen_at_loss"]
+    assert record["seen_at_end"]
+
+
+def test_a_defender_off_camera_when_he_got_back_is_guessed_there():
+    record = record_with_defender_unseen(defender_speed=3.0, unseen_frames=slice(60, 80))
+    assert not np.isnan(record["actual_time"])
+    assert record["seen_at_loss"]
+    assert not record["seen_at_end"]
+
+
+def test_a_defender_who_never_got_back_is_judged_at_the_window_end():
+    record = record_with_defender_unseen(defender_speed=0.0, unseen_frames=slice(120, 200))
+    assert np.isnan(record["actual_time"])
+    assert record["seen_at_loss"]
+    assert not record["seen_at_end"]
