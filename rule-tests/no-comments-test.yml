@@ -7,3 +7,4 @@ valid:
 invalid:
   - "# explain the next line"
   - "value = 1  # the answer"
+  - "# pragma: this explains the logic"

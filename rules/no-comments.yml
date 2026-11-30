@@ -5,4 +5,4 @@ message: No comments. Explain with names; record function duties in RESPONSIBILI
 rule:
   kind: comment
   not:
-    regex: '^#(!|\s*(noqa|type:|ty:|pragma|fmt:))'
+    regex: '^#(!|\s*(noqa\b|type: ignore\b|ty: ignore\b|pragma: no cover\b|fmt: (off|on|skip)\b))'

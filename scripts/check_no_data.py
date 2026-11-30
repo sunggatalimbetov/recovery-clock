@@ -1,7 +1,20 @@
 import subprocess
 import sys
 
-DATA_SUFFIXES = (".csv", ".jsonl", ".jsonl.gz", ".parquet", ".feather", ".pickle", ".npz", ".zip")
+DATA_SUFFIXES = (
+    ".csv",
+    ".jsonl",
+    ".gz",
+    ".parquet",
+    ".feather",
+    ".pickle",
+    ".npy",
+    ".npz",
+    ".h5",
+    ".xlsx",
+    ".zip",
+    ".tar",
+)
 
 
 def tracked_files() -> list[str]:
@@ -10,7 +23,7 @@ def tracked_files() -> list[str]:
 
 
 def data_files(paths: list[str]) -> list[str]:
-    return [path for path in paths if path.endswith(DATA_SUFFIXES)]
+    return [path for path in paths if path.lower().endswith(DATA_SUFFIXES)]
 
 
 def main() -> int:
