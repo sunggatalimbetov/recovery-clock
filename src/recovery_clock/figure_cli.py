@@ -1,6 +1,7 @@
 import argparse
 from pathlib import Path
 
+import matplotlib
 import pandas as pd
 
 from recovery_clock.figure import MomentView, render_moment
@@ -98,6 +99,7 @@ def main() -> None:
     parser.add_argument("--match-id", type=str, required=True)
     parser.add_argument("--out", type=Path, required=True)
     arguments = parser.parse_args()
+    matplotlib.use("Agg")
     match_directories = discover_match_directories(arguments.data_dir)
     match_directory = next(path for path in match_directories if path.name == arguments.match_id)
     view = build_view(match_directory, RecoverySettings())

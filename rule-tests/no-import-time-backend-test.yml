@@ -1,0 +1,9 @@
+id: no-import-time-backend
+valid:
+  - |
+    def main():
+        matplotlib.use("Agg")
+  - "style.use('ggplot')"
+invalid:
+  - "mpl.use('Agg')"
+  - "matplotlib.use('Agg')"

@@ -1,0 +1,13 @@
+id: no-import-time-backend
+language: python
+severity: error
+message: Do not switch the matplotlib backend at import time. Switch it inside the command that saves the file.
+rule:
+  pattern: $LIBRARY.use($$$ARGUMENTS)
+  inside:
+    kind: expression_statement
+    inside:
+      kind: module
+constraints:
+  LIBRARY:
+    regex: ^(mpl|matplotlib)$
