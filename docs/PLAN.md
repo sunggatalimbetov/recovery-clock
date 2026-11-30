@@ -36,7 +36,7 @@ From the exploration verifier, on the 14 held-out matches:
 From the review of the imported code (PR #1):
 
 5. Calibration steps through the acceleration and rival-speed grids in lockstep, so the last two rival speeds are never tried. It also crashes when no value meets the 1% rule. Fixed in PR #4.
-6. Loss detection: the first possession of period 2 can count as a loss, a missing first-in-possession flag counts as true, and a missing attacking side becomes -1.
+6. Loss detection: the first possession of period 2 can count as a loss, a missing first-in-possession flag counts as true, and a missing attacking side becomes -1. None of these occurs in the 20 open-data matches; the adapter now stops on blank or unknown values and never pairs possessions across half time. Fixed in PR #5.
 7. Windows are not cut at the period end, so defenders near half time are silently dropped.
 8. The team clock counts only defenders caught upfield. The README wording must say so, or the count must change.
 9. The figure tool picks the first shot by either team and can crash when a window is too short.
