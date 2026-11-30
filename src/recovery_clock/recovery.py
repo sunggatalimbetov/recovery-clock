@@ -1,0 +1,154 @@
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+
+from recovery_clock.envelope import (
+    constant_speed_distance,
+    first_goal_side_time,
+    first_time_reaching,
+    reachable_goalward_distance,
+    required_goalward_distance,
+)
+from recovery_clock.kinematics import backward_velocity, interpolate_gaps, seconds_to_frames, smooth_positions
+from recovery_clock.match_model import MatchTracking, PossessionLoss, RecoverySettings, TransitionWindow
+
+
+@dataclass(frozen=True)
+class SmoothedTracking:
+    match: MatchTracking
+    smoothed_x: np.ndarray
+    velocity_x: np.ndarray
+
+
+def smooth_match(match: MatchTracking, settings: RecoverySettings) -> SmoothedTracking:
+    smoothed_x = smooth_positions(match.player_x, match.frame_rate, settings.smoothing_seconds)
+    velocity_x = backward_velocity(smoothed_x, match.frame_rate, settings.velocity_lag_seconds)
+    return SmoothedTracking(match=match, smoothed_x=smoothed_x, velocity_x=velocity_x)
+
+
+def window_frame_range(
+    match: MatchTracking,
+    loss: PossessionLoss,
+    settings: RecoverySettings,
+) -> tuple[int, int] | None:
+    first_frame = int(match.frame_numbers[0])
+    start_index = loss.frame_number - first_frame
+    horizon_frames = seconds_to_frames(settings.horizon_seconds, match.frame_rate)
+    last_index = len(match.frame_numbers) - 1
+    possession_end_index = loss.window_end_frame - first_frame
+    end_index = min(start_index + horizon_frames, possession_end_index, last_index)
+    minimum_frames = seconds_to_frames(settings.minimum_window_seconds, match.frame_rate)
+    if start_index < 0 or end_index - start_index < minimum_frames:
+        return None
+    return start_index, end_index
+
+
+def losing_team_outfield_columns(match: MatchTracking, losing_team_id: int) -> np.ndarray:
+    is_losing_team = match.player_team_ids == losing_team_id
+    is_outfield = ~match.goalkeeper_mask
+    return np.flatnonzero(is_losing_team & is_outfield)
+
+
+def extract_window(
+    tracking: SmoothedTracking,
+    loss: PossessionLoss,
+    attack_sign: float,
+    settings: RecoverySettings,
+) -> TransitionWindow | None:
+    match = tracking.match
+    frame_range = window_frame_range(match, loss, settings)
+    if frame_range is None:
+        return None
+    start_index, end_index = frame_range
+    window_slice = slice(start_index, end_index + 1)
+    raw_ball_goalward = -attack_sign * match.ball_x[window_slice]
+    if np.isnan(raw_ball_goalward).all():
+        return None
+    columns = losing_team_outfield_columns(match, loss.losing_team_id)
+    defender_goalward = -attack_sign * tracking.smoothed_x[window_slice][:, columns]
+    initial_goalward_speed = -attack_sign * tracking.velocity_x[start_index, columns]
+    detected_fraction = match.player_detected[window_slice][:, columns].mean(axis=0)
+    frame_offsets = np.arange(end_index - start_index + 1)
+    return TransitionWindow(
+        elapsed_seconds=frame_offsets / match.frame_rate,
+        ball_goalward=interpolate_gaps(raw_ball_goalward),
+        defender_ids=match.player_ids[columns],
+        defender_goalward=defender_goalward,
+        defender_initial_goalward_speed=initial_goalward_speed,
+        defender_detected_fraction=detected_fraction,
+    )
+
+
+def defender_recovery_record(
+    window: TransitionWindow,
+    defender_index: int,
+    top_speed: float,
+    settings: RecoverySettings,
+) -> dict | None:
+    track = window.defender_goalward[:, defender_index]
+    initial_speed = float(window.defender_initial_goalward_speed[defender_index])
+    if np.isnan(track).any() or np.isnan(initial_speed):
+        return None
+    elapsed = window.elapsed_seconds
+    required = required_goalward_distance(track[0], window.ball_goalward, settings.goal_side_margin)
+    if required[0] <= settings.minimum_required_distance:
+        return None
+    envelope_distance = reachable_goalward_distance(
+        elapsed, initial_speed, settings.max_acceleration, top_speed
+    )
+    speed_cap = max(top_speed, initial_speed)
+    top_speed_distance = constant_speed_distance(elapsed, speed_cap)
+    rival_distance = constant_speed_distance(elapsed, settings.rival_constant_speed)
+    return {
+        "player_id": int(window.defender_ids[defender_index]),
+        "required_start": float(required[0]),
+        "initial_goalward_speed": initial_speed,
+        "top_speed": top_speed,
+        "window_seconds": float(elapsed[-1]),
+        "detected_fraction": float(window.defender_detected_fraction[defender_index]),
+        "actual_time": first_goal_side_time(elapsed, track, window.ball_goalward, settings.goal_side_margin),
+        "envelope_time": first_time_reaching(elapsed, envelope_distance, required),
+        "top_speed_time": first_time_reaching(elapsed, top_speed_distance, required),
+        "constant_speed_time": first_time_reaching(elapsed, rival_distance, required),
+    }
+
+
+def window_recovery_records(
+    window: TransitionWindow,
+    top_speeds: dict[int, float],
+    fallback_top_speed: float,
+    settings: RecoverySettings,
+) -> list[dict]:
+    records = []
+    for defender_index, defender_id in enumerate(window.defender_ids):
+        top_speed = top_speeds.get(int(defender_id), fallback_top_speed)
+        record = defender_recovery_record(window, defender_index, top_speed, settings)
+        if record is not None:
+            records.append(record)
+    return records
+
+
+def match_recovery_records(
+    match: MatchTracking,
+    losses: list[PossessionLoss],
+    attack_signs: dict[tuple[int, int], float],
+    top_speeds: dict[int, float],
+    settings: RecoverySettings,
+) -> pd.DataFrame:
+    tracking = smooth_match(match, settings)
+    fallback_top_speed = float(np.median(list(top_speeds.values())))
+    all_records = []
+    for loss in losses:
+        attack_sign = attack_signs.get((loss.period, loss.losing_team_id))
+        if attack_sign is None:
+            continue
+        window = extract_window(tracking, loss, attack_sign, settings)
+        if window is None:
+            continue
+        loss_records = window_recovery_records(window, top_speeds, fallback_top_speed, settings)
+        for record in loss_records:
+            record.update(match_id=match.match_id, loss_frame=loss.frame_number, period=loss.period)
+            record.update(team_id=loss.losing_team_id)
+        all_records.extend(loss_records)
+    return pd.DataFrame(all_records)

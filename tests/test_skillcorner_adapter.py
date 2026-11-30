@@ -1,0 +1,99 @@
+import json
+
+import pandas as pd
+
+from recovery_clock.skillcorner_adapter import (
+    attack_signs,
+    discover_match_directories,
+    find_possession_losses,
+    load_match_tracking,
+    read_top_speeds,
+)
+
+
+def player_entry(player_id: int, team_id: int, acronym: str) -> dict:
+    return {
+        "id": player_id,
+        "team_id": team_id,
+        "short_name": f"P{player_id}",
+        "player_role": {"acronym": acronym},
+    }
+
+
+def metadata() -> dict:
+    return {
+        "players": [player_entry(1, 100, "CB"), player_entry(2, 200, "CF"), player_entry(3, 100, "GK")],
+        "match_periods": [
+            {"start_frame": 10, "end_frame": 14, "duration_frames": 5, "duration_minutes": 0.5 / 60}
+        ],
+        "pitch_length": 105,
+        "pitch_width": 68,
+    }
+
+
+def tracking_line(frame_number: int) -> str:
+    players = [{"player_id": 1, "x": 1.0 * frame_number, "y": 0.0, "is_detected": True}]
+    frame = {
+        "frame": frame_number,
+        "period": 1 if frame_number >= 10 else None,
+        "ball_data": {"x": 0.5, "y": None},
+        "player_data": players,
+    }
+    return json.dumps(frame)
+
+
+def possession_rows() -> pd.DataFrame:
+    rows = [
+        (10, 100, "pass_reception", True, "left_to_right"),
+        (12, 200, "recovery", True, "right_to_left"),
+        (14, 100, "pass_interception", True, "left_to_right"),
+    ]
+    columns = [
+        "frame_start",
+        "team_id",
+        "start_type",
+        "first_player_possession_in_team_possession",
+        "attacking_side",
+    ]
+    table = pd.DataFrame(rows, columns=columns)
+    table["event_type"] = "player_possession"
+    table["period"] = 1
+    return table
+
+
+def write_match(directory) -> None:
+    match_directory = directory / "matches" / "77"
+    match_directory.mkdir(parents=True)
+    (match_directory / "77_match.json").write_text(json.dumps(metadata()))
+    lines = [tracking_line(frame_number) for frame_number in range(8, 15)]
+    (match_directory / "77_tracking_extrapolated.jsonl").write_text("\n".join(lines) + "\n")
+    possession_rows().to_csv(match_directory / "77_dynamic_events.csv", index=False)
+    aggregates = directory / "aggregates"
+    aggregates.mkdir()
+    pd.DataFrame({"player_id": [1, 1], "psv99": [28.8, 30.6]}).to_csv(
+        aggregates / "x_physical_y.csv", index=False
+    )
+
+
+def test_tracking_is_loaded_on_a_contiguous_frame_grid(tmp_path):
+    write_match(tmp_path)
+    match = load_match_tracking(discover_match_directories(tmp_path)[0])
+    assert match.frame_numbers.tolist() == [10, 11, 12, 13, 14]
+    assert match.player_x[:, 0].tolist() == [10.0, 11.0, 12.0, 13.0, 14.0]
+    assert match.goalkeeper_mask.tolist() == [False, False, True]
+    assert match.frame_rate == 10.0
+
+
+def test_losses_are_found_where_the_other_team_regains(tmp_path):
+    write_match(tmp_path)
+    events = pd.read_csv(tmp_path / "matches" / "77" / "77_dynamic_events.csv")
+    losses = find_possession_losses(events)
+    assert [(loss.frame_number, loss.losing_team_id) for loss in losses] == [(12, 100), (14, 200)]
+    assert losses[0].window_end_frame == 13
+    assert attack_signs(events)[(1, 200)] == -1.0
+
+
+def test_top_speed_is_the_season_peak_in_metres_per_second(tmp_path):
+    write_match(tmp_path)
+    top_speeds = read_top_speeds(tmp_path / "aggregates")
+    assert abs(top_speeds[1] - 8.5) < 1e-9

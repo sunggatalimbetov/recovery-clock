@@ -1,0 +1,211 @@
+import json
+from collections.abc import Iterator
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from recovery_clock.match_model import MatchTracking, PossessionLoss
+
+REGAIN_START_TYPES = frozenset({"recovery", "pass_interception"})
+KILOMETRES_PER_HOUR_TO_METRES_PER_SECOND = 1 / 3.6
+NO_LATER_POSSESSION_FRAME = 10**9
+
+
+def discover_match_directories(data_directory: Path) -> list[Path]:
+    matches_directory = data_directory / "matches"
+    candidate_directories = sorted(path for path in matches_directory.iterdir() if path.is_dir())
+    return [path for path in candidate_directories if (path / f"{path.name}_match.json").exists()]
+
+
+def read_match_metadata(match_directory: Path) -> dict:
+    metadata_path = match_directory / f"{match_directory.name}_match.json"
+    with metadata_path.open() as metadata_file:
+        return json.load(metadata_file)
+
+
+def read_dynamic_events(match_directory: Path) -> pd.DataFrame:
+    events_path = match_directory / f"{match_directory.name}_dynamic_events.csv"
+    return pd.read_csv(events_path, low_memory=False)
+
+
+def stream_tracking_frames(match_directory: Path) -> Iterator[dict]:
+    tracking_path = match_directory / f"{match_directory.name}_tracking_extrapolated.jsonl"
+    with tracking_path.open() as tracking_file:
+        for line in tracking_file:
+            frame = json.loads(line)
+            if frame["period"] is not None:
+                yield frame
+
+
+def match_frame_span(metadata: dict) -> tuple[int, int]:
+    periods = metadata["match_periods"]
+    first_frame = min(period["start_frame"] for period in periods)
+    last_frame = max(period["end_frame"] for period in periods)
+    return first_frame, last_frame
+
+
+def frame_rate_from_metadata(metadata: dict) -> float:
+    periods = metadata["match_periods"]
+    total_frames = sum(period["duration_frames"] for period in periods)
+    total_seconds = sum(period["duration_minutes"] * 60 for period in periods)
+    rounded_rate = round(total_frames / total_seconds)
+    return float(rounded_rate)
+
+
+def player_columns(metadata: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    players = metadata["players"]
+    player_ids = np.array([player["id"] for player in players])
+    team_ids = np.array([player["team_id"] for player in players])
+    goalkeeper_mask = np.array([player["player_role"]["acronym"] == "GK" for player in players])
+    return player_ids, team_ids, goalkeeper_mask
+
+
+def empty_frame_arrays(frame_count: int, player_count: int) -> dict[str, np.ndarray]:
+    return {
+        "periods": np.zeros(frame_count, dtype=np.int8),
+        "ball_x": np.full(frame_count, np.nan, dtype=np.float32),
+        "ball_y": np.full(frame_count, np.nan, dtype=np.float32),
+        "player_x": np.full((frame_count, player_count), np.nan, dtype=np.float32),
+        "player_y": np.full((frame_count, player_count), np.nan, dtype=np.float32),
+        "player_detected": np.zeros((frame_count, player_count), dtype=bool),
+    }
+
+
+def fill_frame(arrays: dict[str, np.ndarray], row: int, frame: dict, column_of: dict[int, int]) -> None:
+    arrays["periods"][row] = frame["period"]
+    ball = frame["ball_data"]
+    arrays["ball_x"][row] = np.nan if ball["x"] is None else ball["x"]
+    arrays["ball_y"][row] = np.nan if ball["y"] is None else ball["y"]
+    for player in frame["player_data"]:
+        column = column_of.get(player["player_id"])
+        if column is None:
+            continue
+        arrays["player_x"][row, column] = player["x"]
+        arrays["player_y"][row, column] = player["y"]
+        arrays["player_detected"][row, column] = bool(player["is_detected"])
+
+
+def load_match_tracking(match_directory: Path) -> MatchTracking:
+    metadata = read_match_metadata(match_directory)
+    player_ids, team_ids, goalkeeper_mask = player_columns(metadata)
+    column_of = {int(player_id): column for column, player_id in enumerate(player_ids)}
+    first_frame, last_frame = match_frame_span(metadata)
+    frame_count = last_frame - first_frame + 1
+    arrays = empty_frame_arrays(frame_count, len(player_ids))
+    for frame in stream_tracking_frames(match_directory):
+        row = frame["frame"] - first_frame
+        if 0 <= row < frame_count:
+            fill_frame(arrays, row, frame, column_of)
+    return MatchTracking(
+        match_id=match_directory.name,
+        frame_numbers=np.arange(first_frame, first_frame + frame_count),
+        frame_rate=frame_rate_from_metadata(metadata),
+        player_ids=player_ids,
+        player_team_ids=team_ids,
+        goalkeeper_mask=goalkeeper_mask,
+        **arrays,
+    )
+
+
+def player_possessions(events: pd.DataFrame) -> pd.DataFrame:
+    is_possession = events["event_type"] == "player_possession"
+    possessions = events.loc[is_possession]
+    sorted_possessions = possessions.sort_values("frame_start")
+    return sorted_possessions.reset_index(drop=True)
+
+
+def attack_signs(events: pd.DataFrame) -> dict[tuple[int, int], float]:
+    possessions = player_possessions(events)
+    grouped_sides = possessions.groupby(["period", "team_id"])["attacking_side"]
+    dominant_sides = grouped_sides.agg(lambda sides: sides.mode().iloc[0])
+    return {
+        (int(period), int(team_id)): 1.0 if side == "left_to_right" else -1.0
+        for (period, team_id), side in dominant_sides.items()
+    }
+
+
+def is_regain(possession: pd.Series, previous_team_id: int) -> bool:
+    regain_start = possession["start_type"] in REGAIN_START_TYPES
+    first_in_team_possession = bool(possession["first_player_possession_in_team_possession"])
+    team_changed = possession["team_id"] != previous_team_id
+    return regain_start and first_in_team_possession and team_changed
+
+
+def next_possession_frame(possessions: pd.DataFrame, after_frame: int, team_id: int) -> int:
+    is_later = possessions["frame_start"] > after_frame
+    is_team = possessions["team_id"] == team_id
+    later_frames = possessions.loc[is_later & is_team, "frame_start"]
+    if later_frames.empty:
+        return NO_LATER_POSSESSION_FRAME
+    return int(later_frames.min()) - 1
+
+
+def regain_row_numbers(possessions: pd.DataFrame) -> list[int]:
+    team_ids = possessions["team_id"].to_numpy()
+    row_numbers = []
+    for row_number in range(1, len(possessions)):
+        possession = possessions.iloc[row_number]
+        if is_regain(possession, int(team_ids[row_number - 1])):
+            row_numbers.append(row_number)
+    return row_numbers
+
+
+def find_possession_losses(events: pd.DataFrame) -> list[PossessionLoss]:
+    possessions = player_possessions(events)
+    team_ids = possessions["team_id"].to_numpy()
+    losses = []
+    for row_number in regain_row_numbers(possessions):
+        possession = possessions.iloc[row_number]
+        losing_team_id = int(team_ids[row_number - 1])
+        loss_frame = int(possession["frame_start"])
+        window_end_frame = next_possession_frame(possessions, loss_frame, losing_team_id)
+        loss = PossessionLoss(loss_frame, int(possession["period"]), losing_team_id, window_end_frame)
+        losses.append(loss)
+    return losses
+
+
+def possession_loss_moments(events: pd.DataFrame) -> pd.DataFrame:
+    possessions = player_possessions(events)
+    regain_rows = possessions.iloc[regain_row_numbers(possessions)]
+    moment_columns = ["frame_start", "minute_start", "second_start", "team_shortname", "lead_to_shot"]
+    moments = regain_rows[moment_columns]
+    return moments.rename(columns={"frame_start": "loss_frame", "team_shortname": "regaining_team"})
+
+
+def first_shot_frame(events: pd.DataFrame, after_frame: int, until_frame: int) -> int | None:
+    possessions = player_possessions(events)
+    in_window = (possessions["frame_start"] >= after_frame) & (possessions["frame_start"] <= until_frame)
+    is_shot = possessions["end_type"] == "shot"
+    shot_frames = possessions.loc[in_window & is_shot, "frame_end"]
+    if shot_frames.empty:
+        return None
+    return int(shot_frames.min())
+
+
+def player_short_names(match_directory: Path) -> dict[int, str]:
+    metadata = read_match_metadata(match_directory)
+    return {int(player["id"]): player["short_name"] for player in metadata["players"]}
+
+
+def team_short_names(match_directory: Path) -> dict[int, str]:
+    metadata = read_match_metadata(match_directory)
+    teams = (metadata["home_team"], metadata["away_team"])
+    return {int(team["id"]): team["short_name"] for team in teams}
+
+
+def pitch_half_dimensions(match_directory: Path) -> tuple[float, float]:
+    metadata = read_match_metadata(match_directory)
+    half_length = metadata["pitch_length"] / 2
+    half_width = metadata["pitch_width"] / 2
+    return half_length, half_width
+
+
+def read_top_speeds(aggregates_directory: Path) -> dict[int, float]:
+    physical_paths = sorted(aggregates_directory.glob("*physical*.csv"))
+    physical_tables = [pd.read_csv(path) for path in physical_paths]
+    physical = pd.concat(physical_tables, ignore_index=True)
+    peak_speed_kilometres_per_hour = physical.groupby("player_id")["psv99"].max()
+    peak_speed_metres_per_second = peak_speed_kilometres_per_hour * KILOMETRES_PER_HOUR_TO_METRES_PER_SECOND
+    valid_speeds = peak_speed_metres_per_second.dropna()
+    return {int(player_id): float(speed) for player_id, speed in valid_speeds.items()}
