@@ -14,6 +14,7 @@ dependencies = [
 recovery-clock-evaluate = "recovery_clock.cli:main"
 recovery-clock-calibrate = "recovery_clock.calibration_cli:main"
 recovery-clock-figure = "recovery_clock.figure_cli:main"
+recovery-clock-open-questions = "recovery_clock.open_questions_cli:main"
 
 [build-system]
 requires = ["uv_build>=0.10.12,<0.11.0"]
@@ -58,12 +59,12 @@ type = "layers"
 containers = ["recovery_clock"]
 exhaustive = true
 layers = [
-    "cli : calibration_cli : figure_cli",
+    "cli : calibration_cli : figure_cli : open_questions_cli",
     "pipeline : figure",
     "skillcorner_adapter",
     "evidence",
     "evaluation",
-    "recovery : statistics : report : team_clock",
+    "recovery : statistics : report : team_clock : open_questions",
     "envelope : kinematics",
     "match_model",
 ]
@@ -80,6 +81,7 @@ source_modules = [
     "recovery_clock.evidence",
     "recovery_clock.evaluation",
     "recovery_clock.statistics",
+    "recovery_clock.open_questions",
     "recovery_clock.report",
 ]
 forbidden_modules = ["matplotlib", "mplsoccer"]

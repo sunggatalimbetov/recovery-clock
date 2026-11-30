@@ -61,6 +61,11 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `player_short_names`: player id to short name.
 - `team_short_names`: team id to short name.
 - `pitch_half_dimensions`: half pitch length and width.
+- `role_group`: the pre-registered role group of a lineup acronym, or None.
+- `player_role_groups`: role group of every player in one match.
+- `danger_followed`: whether the regaining team shot or reached the box within 15 s, before the losing team won the ball back.
+- `possession_shares`: each team's share of player possessions in a match.
+- `block_depth_at_loss`: the losing team's last defensive line at the loss, goal-ward.
 
 ## src/recovery_clock/pipeline.py
 - `match_directory_records`: records for one match folder.
@@ -89,6 +94,18 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `match_bootstrap_mean`: mean with a 95% interval from resampling whole matches.
 - `pearson_correlation`: Pearson correlation of two arrays.
 - `unit_bootstrap_correlation`: correlation with a 95% interval from resampling units.
+
+## src/recovery_clock/open_questions.py (pre-registered statistics, PREREG.md)
+- `with_intercept`: adds a column of ones.
+- `logistic_probabilities`: predicted probabilities of a logistic model.
+- `fit_logistic`: unpenalised logistic regression by Newton-Raphson, or None if it does not converge.
+- `log_loss`: mean negative log likelihood of binary outcomes.
+- `area_under_curve`: rank-based AUC.
+- `intraclass_correlation`: one-way ICC(1) for unbalanced groups.
+- `cluster_bootstrap`: draws clusters until 2,000 valid values or 2,100 draws, and says whether the test is void.
+- `percentile_interval`: 2.5th to 97.5th percentile.
+- `missed_recoveries`: per loss, defenders who could be back by 3 s but were not.
+- `least_squares_residuals`: residuals of an ordinary least-squares fit with an intercept.
 
 ## src/recovery_clock/report.py
 - `interval_text`: formats an estimate with its interval.
@@ -135,6 +152,21 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `build_view`: loads one match and assembles the moment.
 - `main`: writes the figure.
 
+## src/recovery_clock/open_questions_cli.py
+- `MatchInputs`: one match's tracking, events, records, attack sides and half length.
+- `loss_unit`: the question 1 row for one loss, or why it is excluded.
+- `question_one_units`: question 1 rows for every loss in a data folder.
+- `debt_odds_ratio`: odds ratio per missed recovery, or None for a failed fit.
+- `leave_one_match_out`: pooled AUC and log loss of one model, each match predicted by the others.
+- `answer_question_one`: the question 1 result and pass mark.
+- `match_player_records`: one match's records with role group, block depth and possession share.
+- `question_two_records`: feasible records seen at both moments with every control, plus counts.
+- `controlled_debt`: debt minus what role, distance, block depth and possession explain.
+- `qualifying_player_matches`: player-match means with enough records, for players with enough matches.
+- `bootstrap_correlation`: ICC for one draw of players, keeping each player's matches together.
+- `answer_question_two`: the question 2 result and pass mark, or only counts.
+- `main`: runs one question and writes `question_<n>.json`.
+
 ## scripts/check_no_data.py
 - `tracked_files`: every path git tracks.
 - `data_files`: the paths that look like data files.
@@ -169,6 +201,14 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_goal_side_times_ignore_a_common_shift`: translation invariance.
 - `test_envelope_is_continuous_where_the_speed_cap_is_reached`: closed form has no jump.
 
+## tests/test_open_questions.py
+- `test_intraclass_correlation_matches_a_hand_computed_example`: ICC(1) formula.
+- `test_logistic_fit_recovers_known_coefficients`: the fit on simulated data.
+- `test_logistic_fit_fails_on_separated_data`: separation is a failed fit.
+- `test_bootstrap_keeps_the_registered_number_of_valid_draws`: 2,000 valid draws.
+- `test_bootstrap_is_void_when_every_draw_fails`: stops at 2,100 draws and is void.
+- `test_missed_recoveries_count_only_strictly_after_three_seconds`: the debt measure's edge cases.
+
 ## tests/test_recovery_records.py
 - `synthetic_match`: a three-player match with a defender jogging back.
 - `records_for`: records for the synthetic loss.
@@ -196,6 +236,13 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_a_blank_attacking_side_stops_with_a_clear_message`: no guessed attack direction.
 - `test_a_blank_first_possession_flag_stops_with_a_clear_message`: no losses invented from a blank flag.
 - `test_a_regain_across_half_time_is_not_a_loss`: half time is not a loss.
+
+- `test_role_acronyms_map_to_the_registered_groups`: role map and excluded acronyms.
+- `danger_events`: fake possessions with a shot and a regain by the losing team.
+- `test_danger_counts_a_shot_before_the_losing_team_wins_the_ball_back`: danger inside the rules.
+- `test_danger_ignores_a_shot_after_the_losing_team_wins_the_ball_back`: the regain ends the count.
+- `test_danger_ignores_a_shot_after_fifteen_seconds`: the 15 s horizon.
+- `test_possession_share_is_the_count_of_player_possessions`: share by count.
 
 ## tests/test_team_clock.py
 - `actual_times_after`: actual times that are never earlier than the bounds.
