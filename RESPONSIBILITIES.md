@@ -46,9 +46,11 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `empty_frame_arrays`: allocates the frame arrays.
 - `fill_frame`: writes one tracking frame into the arrays.
 - `load_match_tracking`: builds a `MatchTracking` from the files.
-- `player_possessions`: player-possession events sorted by start frame.
+- `UnexpectedEventValueError`: an event column holds a value the adapter does not know.
+- `check_column_values`: stops with a clear message when a column holds an unknown or blank value.
+- `player_possessions`: player-possession events, checked and sorted by start frame.
 - `attack_signs`: which way each team attacks in each period.
-- `is_regain`: whether a possession is an open-play regain by the other team.
+- `is_regain`: whether a possession is an open-play regain by the other team in the same half.
 - `next_possession_frame`: last frame before the losing team next has the ball.
 - `regain_row_numbers`: rows of the possessions table that are regains.
 - `find_possession_losses`: all possession losses of a match.
@@ -179,6 +181,10 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_tracking_is_loaded_on_a_contiguous_frame_grid`: adapter frame grid and columns.
 - `test_losses_are_found_where_the_other_team_regains`: adapter loss detection and window end.
 - `test_top_speed_is_the_season_peak_in_metres_per_second`: adapter speed conversion.
+- `events_with_blank`: fake events with one blank value, read back from CSV.
+- `test_a_blank_attacking_side_stops_with_a_clear_message`: no guessed attack direction.
+- `test_a_blank_first_possession_flag_stops_with_a_clear_message`: no losses invented from a blank flag.
+- `test_a_regain_across_half_time_is_not_a_loss`: half time is not a loss.
 
 ## tests/test_team_clock.py
 - `actual_times_after`: actual times that are never earlier than the bounds.

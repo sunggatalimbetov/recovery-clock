@@ -10,6 +10,12 @@ from recovery_clock.match_model import MatchTracking, PossessionLoss
 REGAIN_START_TYPES = frozenset({"recovery", "pass_interception"})
 KILOMETRES_PER_HOUR_TO_METRES_PER_SECOND = 1 / 3.6
 NO_LATER_POSSESSION_FRAME = 10**9
+ATTACKING_SIDES = frozenset({"left_to_right", "right_to_left"})
+FIRST_POSSESSION_FLAGS = frozenset({True, False})
+
+
+class UnexpectedEventValueError(ValueError):
+    pass
 
 
 def discover_match_directories(data_directory: Path) -> list[Path]:
@@ -108,9 +114,20 @@ def load_match_tracking(match_directory: Path) -> MatchTracking:
     )
 
 
+def check_column_values(possessions: pd.DataFrame, column: str, allowed_values: frozenset) -> None:
+    unexpected = possessions.loc[~possessions[column].isin(allowed_values), column]
+    if unexpected.empty:
+        return
+    first_value = unexpected.iloc[0]
+    message = f"Unexpected {column} value {first_value!r} in {len(unexpected)} possessions."
+    raise UnexpectedEventValueError(message)
+
+
 def player_possessions(events: pd.DataFrame) -> pd.DataFrame:
     is_possession = events["event_type"] == "player_possession"
     possessions = events.loc[is_possession]
+    check_column_values(possessions, "attacking_side", ATTACKING_SIDES)
+    check_column_values(possessions, "first_player_possession_in_team_possession", FIRST_POSSESSION_FLAGS)
     sorted_possessions = possessions.sort_values("frame_start")
     return sorted_possessions.reset_index(drop=True)
 
@@ -125,11 +142,12 @@ def attack_signs(events: pd.DataFrame) -> dict[tuple[int, int], float]:
     }
 
 
-def is_regain(possession: pd.Series, previous_team_id: int) -> bool:
+def is_regain(possession: pd.Series, previous_possession: pd.Series) -> bool:
     regain_start = possession["start_type"] in REGAIN_START_TYPES
     first_in_team_possession = bool(possession["first_player_possession_in_team_possession"])
-    team_changed = possession["team_id"] != previous_team_id
-    return regain_start and first_in_team_possession and team_changed
+    team_changed = possession["team_id"] != previous_possession["team_id"]
+    same_period = possession["period"] == previous_possession["period"]
+    return regain_start and first_in_team_possession and team_changed and same_period
 
 
 def next_possession_frame(possessions: pd.DataFrame, after_frame: int, team_id: int) -> int:
@@ -142,11 +160,10 @@ def next_possession_frame(possessions: pd.DataFrame, after_frame: int, team_id: 
 
 
 def regain_row_numbers(possessions: pd.DataFrame) -> list[int]:
-    team_ids = possessions["team_id"].to_numpy()
     row_numbers = []
     for row_number in range(1, len(possessions)):
         possession = possessions.iloc[row_number]
-        if is_regain(possession, int(team_ids[row_number - 1])):
+        if is_regain(possession, possessions.iloc[row_number - 1]):
             row_numbers.append(row_number)
     return row_numbers
 
