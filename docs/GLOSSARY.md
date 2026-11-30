@@ -18,7 +18,7 @@ One meaning per word. Code, tests and docs use these words. Entries marked *(pha
 | **acceleration limit** | Maximum goal-ward acceleration, `a`. Calibrated, then locked. |
 | **top speed** | Maximum goal-ward speed. *(phase 2)* One shared default; callers may pass one per player. |
 | **start velocity** | The defender's goal-ward speed at the loss. *(phase 2)* Measured from past positions only. |
-| **violation** | A recovery where the actual time is earlier than the possible time. The bound is "99%-valid": violations stay at or under 1%. |
+| **violation** | A recovery where the actual time is earlier than the possible time. Calibration keeps violations at or under 1% on build (0.7%); on the held-out check matches they were 1.2%. Say "holds on about 99% of recoveries", never "guaranteed". |
 | **team clock** | For each time in the window, how many of the defenders caught upfield could be back and how many were back. |
 | **seen** | The camera detected the player at that frame (`is_detected`). Each record is marked seen or not at the loss and at the end: the moment he got back, or the window end if he never did. |
 | **seen at both** | Seen at the loss and at the end. Only such players are named in figures or player results ([ADR 0007](adr/0007-seen-or-guessed.md)). |

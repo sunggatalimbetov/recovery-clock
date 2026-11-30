@@ -29,7 +29,7 @@ D_i(t) = integral_0^t min(u_i + a s, w_i) ds
 
 Possible time `T*_i = min { t : D_i(t) >= R_i(t) }`. Actual time `T_i = min { t : g_i(t) >= b(t) + m }`, censored at the window end `H` (8 s, or earlier when the losing team wins the ball back). Recovery debt `delta_i = min(T_i, H) - T*_i`.
 
-Properties (they hold whenever A1 and A2 hold; on real data A1 or A2 failed in about 1% of recoveries, so in practice this is a 99%-valid bound, not a guarantee):
+Properties (they hold whenever A1 and A2 hold; on real data A1 or A2 failed on 0.7% of build recoveries and 1.2% of check-match recoveries, so in practice the bound holds on about 99% of recoveries, not always):
 
 - **Theorem 1 (bound).** Under A1 and A2, `T_i >= T*_i`. Proof: A1 and A2 give `g_i'(s) <= min(u_i + a s, w_i)`. Integrating gives `g_i(t) - g_i(0) <= D_i(t)`. At `t = T_i`, `g_i(t) - g_i(0) >= R_i(t)`, so `D_i(T_i) >= R_i(T_i)` and `T*_i <= T_i`. The proof holds on any sample grid because `T*` and `T` are evaluated on the same grid.
 - **Theorem 2 (never looser than the textbook bound).** `D_i(t) <= w_i t`, so `T*_i >= T^top_i`, the "distance over top speed" time.
@@ -107,11 +107,11 @@ The prototype figure named two players while they were off camera, so player nam
 
 ## 8. What this does and does not show
 
-On build data it shows a physically grounded, calibrated and tested lower bound on recovery time, valid at the same rate as a constant-speed rival and tighter than it. On the check matches the rival lost validity (2.4%) while the bound held (0.8%). Phase 2 removed the look-ahead; the gain on build is now 0.37 s (section 4). It does not show that recovery debt predicts danger or ranks players, and both pre-registered tests in section 10 failed their pass marks. On build data, none of the features we tried at the moment of a loss beat "where the ball was lost" for predicting the counter.
+On build data it shows a physically grounded, calibrated and tested lower bound on recovery time, valid at the same rate as a constant-speed rival and tighter than it. On the check matches the rival lost validity (2.4%) while the bound held (0.8%). Phase 2 removed the look-ahead; the gain on build is now 0.37 s (section 4), and 0.28 s on the check matches, where the bound broke on 1.2% of recoveries against the rival's 2.4% (section 11). It does not show that recovery debt predicts danger or ranks players, and both pre-registered tests in section 10 failed their pass marks. On build data, none of the features we tried at the moment of a loss beat "where the ball was lost" for predicting the counter.
 
 ## 9. Check-match results (prior work: exploration verifier, 14 matches, run once; its rival scripts are added to this repo in phase 4)
 
-Prototype history: these results used the prototype model with `a = 4.0 m/s^2`, before the phase 2 lock. The locked bound's validity on the check matches has not been rerun yet.
+Prototype history: these results used the prototype model with `a = 4.0 m/s^2`, before the phase 2 lock. The locked bound's validity on the check matches is in section 11.
 
 Frozen command, run once on the 14 check matches: 1,631 achieved recoveries.
 
@@ -159,4 +159,12 @@ The locked model (ADR 0011: `a = 5.0 m/s^2`, rival `5.5 m/s`, top speed `7.9 m/s
 - **Above 0.01:** the "99%-valid" claim fails on the check matches, and the README states the measured rate instead. No recalibration, per ADR 0005.
 - Also reported, with match-bootstrap intervals: the constant-speed rival's violation rate, the paired gain over the rival and over the top-speed bound, and the seen-versus-guessed split.
 
-Result: not yet run.
+Result (run once, 1 Dec 2026, commit `e49302e`): **the 1% rule fails narrowly.**
+
+- 14 check matches, 5,001 defender-loss records, 1,626 achieved recoveries.
+- Envelope violations **1.23%** [0.6, 1.9] (deciding value 0.0123, above 0.01). The bound held on 98.8% of recoveries on matches it was never tuned on. The README states this rate, not "99%-valid".
+- Constant-speed rival violations 2.4% [1.3, 3.6]: twice the envelope's rate, while the envelope is still **0.28 s [0.23, 0.34]** tighter. On held-out matches the envelope is both more often right and tighter.
+- Top-speed bound: 0.0% violations; the envelope is 0.75 s [0.70, 0.80] tighter.
+- Seen at both moments: 1.3% envelope violations (1,375); guessed: 0.8% (251).
+- Theorem 2 on data: 0 breaches in 4,153 records. Theorem 3: 0 order-statistic breaches in 749 losses.
+- The evaluation report also prints a within-match split-half player reliability (r = 0.37). It is not pre-registered and is superseded by the registered match-to-match test in section 10 (ICC 0.03).
