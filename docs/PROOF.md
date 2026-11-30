@@ -169,4 +169,5 @@ Result (run once, 1 Dec 2026, commit `e49302e`): **the 1% rule fails narrowly.**
 - Top-speed bound: 0.0% violations; the envelope is 0.75 s [0.70, 0.80] tighter.
 - Seen at both moments: 1.3% envelope violations (1,375); guessed: 0.8% (251).
 - Theorem 2 on data: 0 breaches in 4,153 records. Theorem 3: 0 order-statistic breaches in 749 losses.
+- Reaction-delay rival (ADR 0012, locked on build before this measurement, run once at commit `0bca2ef`): violations 0.4% [0.2, 0.7], mean slack 2.08 s [1.97, 2.20]. The envelope is 0.59 s [0.54, 0.63] tighter but breaks about three times as often (1.2%). Neither method is better on both counts; the envelope trades a little validity for a much tighter bound. The proof figure (`uv run recovery-clock-proof-figure --results <results.json>`) shows all four methods.
 - The evaluation report also prints a within-match split-half player reliability (r = 0.37). It is not pre-registered and is superseded by the registered match-to-match test in section 10 (ICC 0.03).

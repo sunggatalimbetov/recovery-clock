@@ -170,6 +170,15 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `answer_question_two`: the question 2 result and pass mark, or only counts.
 - `main`: runs one question and writes `question_<n>.json`.
 
+## src/recovery_clock/proof_figure_cli.py
+- `method_styles`: label, colour and marker for each method, in fixed order.
+- `interval_arms`: lower and upper error-bar lengths from a bootstrap summary.
+- `draw_method`: one method's point, intervals and direct label.
+- `draw_target`: the dashed 1% violation line.
+- `style_axis`: axis labels, title and quiet grid.
+- `render_proof`: the proof figure from an evaluation `results.json`.
+- `main`: reads the results file and writes the PNG.
+
 ## scripts/check_no_data.py
 - `tracked_files`: every path git tracks.
 - `data_files`: the paths that look like data files.

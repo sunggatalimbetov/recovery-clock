@@ -15,6 +15,7 @@ recovery-clock-evaluate = "recovery_clock.cli:main"
 recovery-clock-calibrate = "recovery_clock.calibration_cli:main"
 recovery-clock-figure = "recovery_clock.figure_cli:main"
 recovery-clock-open-questions = "recovery_clock.open_questions_cli:main"
+recovery-clock-proof-figure = "recovery_clock.proof_figure_cli:main"
 
 [build-system]
 requires = ["uv_build>=0.10.12,<0.11.0"]
@@ -59,7 +60,7 @@ type = "layers"
 containers = ["recovery_clock"]
 exhaustive = true
 layers = [
-    "cli : calibration_cli : figure_cli : open_questions_cli",
+    "cli : calibration_cli : figure_cli : open_questions_cli : proof_figure_cli",
     "pipeline : figure",
     "skillcorner_adapter",
     "evidence",
