@@ -57,7 +57,7 @@ Calibration grids (build, 595 achieved recoveries, 30 Nov 2026):
 | rival speed (m/s) | rival violations | rival mean slack (s) |
 |---|---|---|
 | 4.5 | 0.030 | 1.57 |
-| 5.0 | 0.017 | 1.75 |
+| 5.0 | 0.017 | 1.74 |
 | **5.5** | **0.007** | **1.88** |
 | 6.0 | 0.000 | 1.99 |
 
@@ -110,6 +110,8 @@ The prototype figure named two players while they were off camera, so player nam
 On build data it shows a physically grounded, calibrated and tested lower bound on recovery time, valid at the same rate as a constant-speed rival and tighter than it. On the check matches the rival lost validity (2.4%) while the bound held (0.8%). The size of the gain is not final: part of it is look-ahead that phase 2 removes. It does not show that recovery debt predicts danger or ranks players. On build data, none of the features we tried at the moment of a loss beat "where the ball was lost" for predicting the counter.
 
 ## 9. Check-match results (prior work: exploration verifier, 14 matches, run once; its rival scripts are added to this repo in phase 4)
+
+Prototype history: these results used the prototype model with `a = 4.0 m/s^2`, before the phase 2 lock. Phase 3 reruns the check matches once with the locked numbers.
 
 Frozen command, run once on the 14 check matches: 1,631 achieved recoveries.
 
