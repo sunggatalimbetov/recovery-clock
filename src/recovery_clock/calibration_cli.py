@@ -1,5 +1,6 @@
 import argparse
 import json
+import sys
 from dataclasses import replace
 from pathlib import Path
 
@@ -23,29 +24,39 @@ RIVAL_SPEED_GRID = np.arange(4.0, 9.01, 0.5)
 TARGET_VIOLATION_RATE = 0.01
 
 
-def grid_settings() -> list[RecoverySettings]:
+class NoValidParameterError(ValueError):
+    pass
+
+
+def grid_settings() -> dict[str, list[RecoverySettings]]:
     base_settings = RecoverySettings()
-    paired_values = zip(ACCELERATION_GRID, RIVAL_SPEED_GRID, strict=False)
-    return [
-        replace(base_settings, max_acceleration=float(acceleration), rival_constant_speed=float(speed))
-        for acceleration, speed in paired_values
-    ]
+    return {
+        "max_acceleration": [
+            replace(base_settings, max_acceleration=float(acceleration)) for acceleration in ACCELERATION_GRID
+        ],
+        "rival_constant_speed": [
+            replace(base_settings, rival_constant_speed=float(speed)) for speed in RIVAL_SPEED_GRID
+        ],
+    }
 
 
-def grid_records(data_directory: Path) -> pd.DataFrame:
+def grid_records(data_directory: Path) -> dict[str, pd.DataFrame]:
     top_speeds = read_top_speeds(data_directory / "aggregates")
-    tables = []
+    tables = {parameter_column: [] for parameter_column in grid_settings()}
     for match_directory in discover_match_directories(data_directory):
         match = load_match_tracking(match_directory)
         events = read_dynamic_events(match_directory)
         losses = find_possession_losses(events)
         signs = attack_signs(events)
-        for settings in grid_settings():
-            records = match_recovery_records(match, losses, signs, top_speeds, settings)
-            records["max_acceleration"] = settings.max_acceleration
-            records["rival_constant_speed"] = settings.rival_constant_speed
-            tables.append(records)
-    return pd.concat(tables, ignore_index=True)
+        for parameter_column, settings_list in grid_settings().items():
+            for settings in settings_list:
+                records = match_recovery_records(match, losses, signs, top_speeds, settings)
+                records[parameter_column] = getattr(settings, parameter_column)
+                tables[parameter_column].append(records)
+    return {
+        parameter_column: pd.concat(table_list, ignore_index=True)
+        for parameter_column, table_list in tables.items()
+    }
 
 
 def grid_table(records: pd.DataFrame, method_name: str, parameter_column: str) -> pd.DataFrame:
@@ -60,8 +71,12 @@ def grid_table(records: pd.DataFrame, method_name: str, parameter_column: str) -
     return pd.DataFrame(rows)
 
 
-def tightest_valid_parameter(table: pd.DataFrame) -> float:
+def tightest_valid_parameter(table: pd.DataFrame, parameter_column: str) -> float:
     valid_rows = table.loc[table["violation_rate"] <= TARGET_VIOLATION_RATE]
+    if valid_rows.empty:
+        target = f"{TARGET_VIOLATION_RATE:.0%}"
+        message = f"No {parameter_column} grid value keeps the violation rate at or under {target}."
+        raise NoValidParameterError(message)
     tightest_row = valid_rows.loc[valid_rows["mean_slack"].idxmin()]
     return float(tightest_row["parameter"])
 
@@ -72,12 +87,17 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True)
     arguments = parser.parse_args()
     records = grid_records(arguments.data_dir)
-    envelope_table = grid_table(records, "envelope", "max_acceleration")
-    rival_table = grid_table(records, "constant_speed", "rival_constant_speed")
+    envelope_table = grid_table(records["max_acceleration"], "envelope", "max_acceleration")
+    rival_table = grid_table(records["rival_constant_speed"], "constant_speed", "rival_constant_speed")
+    try:
+        max_acceleration = tightest_valid_parameter(envelope_table, "max_acceleration")
+        rival_constant_speed = tightest_valid_parameter(rival_table, "rival_constant_speed")
+    except NoValidParameterError as error:
+        sys.exit(str(error))
     calibration = {
         "target_violation_rate": TARGET_VIOLATION_RATE,
-        "max_acceleration": tightest_valid_parameter(envelope_table),
-        "rival_constant_speed": tightest_valid_parameter(rival_table),
+        "max_acceleration": max_acceleration,
+        "rival_constant_speed": rival_constant_speed,
         "envelope_grid": envelope_table.to_dict(orient="records"),
         "rival_grid": rival_table.to_dict(orient="records"),
     }
