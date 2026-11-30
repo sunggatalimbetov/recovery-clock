@@ -39,10 +39,10 @@ From the review of the imported code (PR #1):
 6. Loss detection: the first possession of period 2 can count as a loss, a missing first-in-possession flag counts as true, and a missing attacking side becomes -1. None of these occurs in the 20 open-data matches; the adapter now stops on blank or unknown values and never pairs possessions across half time. Fixed in PR #5.
 7. Windows are not cut at the period end, so defenders near half time are silently dropped. Skipped by the author's decision (30 Nov): at most 2 of 3050 losses in the 20 open-data matches have a window that crosses half time.
 8. The team clock counts only defenders caught upfield. Decided 30 Nov: the count stays. The README and every figure must say "of the defenders caught upfield", as the glossary does.
-9. The figure tool picks the first shot by either team and can crash when a window is too short.
+9. The figure tool picks the first shot by either team and can crash when a window is too short. Checked 30 Nov on the 20 matches: no crash, and only the regaining team has the ball inside a window. The real issue: the picked shot is not found in 4 matches and falls after the 8 s window in 6 more. Moved to phase 4: the new moment figure requires the shot inside the window.
 10. Two different "well detected" thresholds (0.5 and 0.8). Replaced by the seen-or-guessed rule ([ADR 0007](adr/0007-seen-or-guessed.md)).
 11. The aggregates folder layout is hard-coded outside the adapter. Goes away with the shared top speed ([ADR 0004](adr/0004-shared-top-speed.md)).
-12. `matplotlib.use("Agg")` runs on import and changes the backend for every user. Move it into the figure command.
+12. `matplotlib.use("Agg")` runs on import and changes the backend for every user. Move it into the figure command. Fixed in PR #7.
 13. The property tests never start a player above his top speed, so that branch of the envelope is untested.
 
 ## Out of scope
