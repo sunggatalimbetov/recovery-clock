@@ -1,6 +1,6 @@
 # Proof
 
-**Status: locked 30 Nov 2026 (phase 2).** Sections 2 to 4 describe the phase 2 model and its numbers on the 6 build matches: `a = 5.0 m/s^2`, rival speed `5.5 m/s`, top speed `7.9 m/s` ([ADR 0011](adr/0011-phase-2-lock.md)). These numbers do not change after any check-match result. Sections 5 to 8 and the check-match results in section 9 come from the frozen exploration prototype (freeze `8de6b1c4`) and are kept as history.
+**Status: locked 30 Nov 2026 (phase 2).** Sections 2 to 4 describe the phase 2 model and its numbers on the 6 build matches: `a = 5.0 m/s^2`, rival speed `5.5 m/s`, top speed `7.9 m/s` ([ADR 0011](adr/0011-phase-2-lock.md)). These numbers do not change after any check-match result. Sections 5 to 8 and the check-match results in section 9 come from the frozen exploration prototype (freeze `8de6b1c4`) and are kept as history. Section 10 holds the pre-registered results.
 
 ## 1. The question
 
@@ -107,7 +107,7 @@ The prototype figure named two players while they were off camera, so player nam
 
 ## 8. What this does and does not show
 
-On build data it shows a physically grounded, calibrated and tested lower bound on recovery time, valid at the same rate as a constant-speed rival and tighter than it. On the check matches the rival lost validity (2.4%) while the bound held (0.8%). The size of the gain is not final: part of it is look-ahead that phase 2 removes. It does not show that recovery debt predicts danger or ranks players. On build data, none of the features we tried at the moment of a loss beat "where the ball was lost" for predicting the counter.
+On build data it shows a physically grounded, calibrated and tested lower bound on recovery time, valid at the same rate as a constant-speed rival and tighter than it. On the check matches the rival lost validity (2.4%) while the bound held (0.8%). Phase 2 removed the look-ahead; the gain on build is now 0.37 s (section 4). It does not show that recovery debt predicts danger or ranks players, and the pre-registered tests in section 10 found neither. On build data, none of the features we tried at the moment of a loss beat "where the ball was lost" for predicting the counter.
 
 ## 9. Check-match results (prior work: exploration verifier, 14 matches, run once; its rival scripts are added to this repo in phase 4)
 
@@ -130,3 +130,23 @@ Verifier rivals (each calibrated on build by the same 1% rule; "oracle" re-tunes
 | Envelope with one league-median top speed | -0.05 [-0.05, -0.04] | -0.001 [-0.005, 0.004] |
 
 Findings carried into phase 2: about 0.17 s of the tightness comes from the centred smoothing looking 0.25 s ahead; the player's own psv99 adds nothing; the time-level property test misses a 3% under-reach mutant; the bound is 99%-valid, not guaranteed. Player debt split-half reliability was r = 0.42 [0.27, 0.56] on the check matches (n = 138) against -0.03 on build; this was not pre-registered and is tested properly in phase 3.
+
+## 10. Pre-registered results (1 Dec 2026, run once)
+
+Method: `PREREG.md`, frozen before the run. Script: `recovery-clock-open-questions` at commit `9f8c0f8`, recorded in the PREREG addendum before it ran. Locked numbers from ADR 0011. Both questions fail their pass marks.
+
+**Question 1: does recovery debt predict danger? No.** 14 check matches, 1,867 losses with a window of at least 3 s (189 dropped by the code for a window under 2 s, 152 below 3 s), 200 followed by a shot or box entry within 15 s. 49% of the defender records in these losses are guessed at the loss or at the end.
+
+- Odds ratio per extra missed recovery at 3 s, controlling for where the ball was lost and how many defenders were caught upfield: **0.75 [0.59, 0.91]** (match bootstrap, 2,000 valid draws, 0 failed). The pass mark needed the whole interval above 1.
+- The association runs the other way: more missed recoveries went with less danger. Not part of the test; our untested reading is that defenders sprint back hardest when the counter is dangerous, so debt follows danger rather than causing it.
+- Leave-one-match-out, also not part of the test: AUC 0.772 without debt and 0.779 with it; log loss 0.291 and 0.288.
+
+**Question 2: is recovery debt a player trait? No.** All 20 matches, 3,284 feasible records seen at both moments (none dropped for controls), 186 player-matches from 71 players with at least 2 qualifying matches.
+
+- Match-to-match ICC(1) of controlled debt: **0.03 [-0.14, 0.19]** (player bootstrap, 2,000 valid draws, 0 failed). The pass mark needed the interval above 0.
+
+**What the claims become** ([ADR 0006](adr/0006-preregistered-questions.md)):
+
+- The tool is a hindsight video-room tool: for one lost ball, who could have been back and when. It is not a danger predictor, and the README must not say or imply that debt causes or forecasts chances.
+- Only team clocks are shown. Players are never ranked or scored by debt, in the README, the figures or the video.
+- The physics bound, its 99%-validity on build (0.7%) and its 0.37 s gain over the rival (section 4) are unaffected by these results.
