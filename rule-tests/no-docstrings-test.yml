@@ -1,0 +1,10 @@
+id: no-docstrings
+valid:
+  - "name = 'text'"
+  - "print('text')"
+invalid:
+  - |
+    def run():
+        """Run it."""
+        return 1
+  - "'stray string'"

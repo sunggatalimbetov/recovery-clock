@@ -128,27 +128,53 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `build_view`: loads one match and assembles the moment.
 - `main`: writes the figure.
 
-## tests
+## scripts/check_no_data.py
+- `tracked_files`: every path git tracks.
+- `data_files`: the paths that look like data files.
+- `main`: fails when any data file is tracked.
+
+## scripts/check_responsibilities.py
+- `defined_names`: (file, name) pairs for the functions and classes defined in one file.
+- `source_names`: (file, name) pairs across src, tests and scripts.
+- `listed_names`: (file, name) pairs listed in this file, read from each `##` file heading.
+- `report`: prints each mismatched pair.
+- `main`: fails when a name is missing here or listed here but gone.
+
+## scripts/check_real_data_output.py
+- `read_results`: reads the evaluation results file.
+- `problems_in`: what is wrong with a one-match real-data run.
+- `main`: fails when the real-data run looks wrong.
 
 Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 
-- `test_envelope_properties.feasible_displacement`: simulates a random run that respects the speed and acceleration limits.
+## tests/test_envelope_properties.py
+- `feasible_displacement`: simulates a random run that respects the speed and acceleration limits.
 - `test_no_feasible_run_beats_the_envelope`: Theorem 1 at the distance level.
 - `test_actual_goal_side_time_never_precedes_envelope_time`: Theorem 1 at the time level, for any ball path.
 - `test_envelope_is_never_looser_than_top_speed_bound`: Theorem 2.
 - `test_envelope_grows_with_acceleration_and_speed`: monotonicity.
 - `test_goal_side_times_ignore_a_common_shift`: translation invariance.
 - `test_envelope_is_continuous_where_the_speed_cap_is_reached`: closed form has no jump.
-- `test_team_clock.actual_times_after`: actual times that are never earlier than the bounds.
-- `test_actual_count_never_exceeds_possible_count`: Theorem 3 for counts.
-- `test_kth_actual_recovery_never_precedes_kth_possible`: Theorem 3 for order statistics.
-- `test_counts_step_up_at_each_reach_time`: worked example of the counts.
-- `test_recovery_records.synthetic_match`: a three-player match with a defender jogging back.
-- `test_recovery_records.records_for`: records for the synthetic loss.
+
+## tests/test_recovery_records.py
+- `synthetic_match`: a three-player match with a defender jogging back.
+- `records_for`: records for the synthetic loss.
 - `test_only_the_outfield_defender_upfield_of_the_ball_is_recorded`: goalkeeper and opponents are skipped.
 - `test_a_jogging_defender_is_later_than_the_envelope`: actual after envelope after top-speed bound.
 - `test_required_distance_matches_the_geometry`: required distance equals the hand computation.
-- `test_skillcorner_adapter.player_entry`, `metadata`, `tracking_line`, `possession_rows`, `write_match`: build a tiny fake SkillCorner folder.
+
+## tests/test_skillcorner_adapter.py
+- `player_entry`: one fake lineup entry.
+- `metadata`: fake match metadata.
+- `tracking_line`: one fake tracking frame as a JSON line.
+- `possession_rows`: fake player-possession events.
+- `write_match`: writes the tiny fake SkillCorner folder.
 - `test_tracking_is_loaded_on_a_contiguous_frame_grid`: adapter frame grid and columns.
 - `test_losses_are_found_where_the_other_team_regains`: adapter loss detection and window end.
 - `test_top_speed_is_the_season_peak_in_metres_per_second`: adapter speed conversion.
+
+## tests/test_team_clock.py
+- `actual_times_after`: actual times that are never earlier than the bounds.
+- `test_actual_count_never_exceeds_possible_count`: Theorem 3 for counts.
+- `test_kth_actual_recovery_never_precedes_kth_possible`: Theorem 3 for order statistics.
+- `test_counts_step_up_at_each_reach_time`: worked example of the counts.

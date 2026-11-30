@@ -1,0 +1,10 @@
+id: no-docstrings
+language: python
+severity: error
+message: No docstrings or bare string statements. Record function duties in RESPONSIBILITIES.md.
+rule:
+  kind: expression_statement
+  has:
+    any:
+      - kind: string
+      - kind: concatenated_string

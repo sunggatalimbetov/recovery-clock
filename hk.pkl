@@ -1,0 +1,49 @@
+amends "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Builtins.pkl"
+
+local fast_steps = new Mapping<String, Step> {
+    ["ruff"] {
+        glob = List("*.py")
+        check = "uv run ruff check {{files}}"
+        fix = "uv run ruff check --fix {{files}}"
+    }
+    ["ruff_format"] {
+        glob = List("*.py")
+        check = "uv run ruff format --check {{files}}"
+        fix = "uv run ruff format {{files}}"
+    }
+    ["typos"] = Builtins.typos
+    ["ast-grep"] {
+        glob = List("*.py")
+        check = "ast-grep scan --error {{files}}"
+    }
+    ["data-files"] {
+        check = "uv run python scripts/check_no_data.py"
+    }
+}
+
+hooks {
+    ["pre-commit"] {
+        fix = true
+        stash = "git"
+        steps = (fast_steps) {
+            ["gitleaks"] {
+                check = "gitleaks git --pre-commit --staged --redact --no-banner"
+            }
+        }
+    }
+    ["pre-push"] {
+        steps {
+            ["check"] {
+                check = "mise run check"
+            }
+        }
+    }
+    ["check"] {
+        steps = fast_steps
+    }
+    ["fix"] {
+        fix = true
+        steps = fast_steps
+    }
+}

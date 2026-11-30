@@ -1,0 +1,62 @@
+[tools]
+uv = "0.13.10"
+hk = "2.14.0"
+pkl = "0.33.1"
+gitleaks = "8.30.1"
+osv-scanner = "2.7.1"
+"aqua:jdx/jactionlint" = "2.7.0"
+ast-grep = "0.51.3"
+typos = "1.52.2"
+
+[env]
+HK_MISE = "1"
+
+[tasks.setup]
+description = "Install dependencies and the git hooks"
+run = ["uv sync", "hk install"]
+
+[tasks.lint]
+run = ["uv run ruff check .", "uv run ruff format --check ."]
+
+[tasks.types]
+run = "uv run ty check src tests scripts"
+
+[tasks.imports]
+run = "uv run lint-imports"
+
+[tasks.dependencies]
+run = "uv run deptry src scripts"
+
+[tasks.rules]
+run = ["ast-grep test --skip-snapshot-tests", "ast-grep scan --error"]
+
+[tasks.spelling]
+run = "typos"
+
+[tasks.secrets]
+run = "gitleaks git --redact --no-banner"
+
+[tasks.data-files]
+run = "uv run python scripts/check_no_data.py"
+
+[tasks.responsibilities]
+run = "uv run python scripts/check_responsibilities.py"
+
+[tasks.workflows]
+run = "jactionlint"
+
+[tasks.tests]
+run = "uv run pytest -q"
+
+[tasks.check]
+depends = ["lint", "types", "imports", "dependencies", "rules", "spelling", "secrets", "data-files", "responsibilities", "workflows", "tests"]
+
+[tasks.fix]
+run = ["uv run ruff check --fix .", "uv run ruff format ."]
+
+[tasks.real-data]
+description = "Download one public SkillCorner match and run the tool end to end"
+run = "bash scripts/real_data_run.sh"
+
+[tasks.vulnerabilities]
+run = "osv-scanner scan source --lockfile uv.lock"

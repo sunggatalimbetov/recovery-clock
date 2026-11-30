@@ -21,9 +21,12 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "deptry==0.25.1",
     "hypothesis>=6.170.24",
+    "import-linter==2.17",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
+    "ty==0.0.114",
 ]
 
 [tool.ruff]
@@ -44,3 +47,53 @@ max-args = 6
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.importlinter]
+root_package = "recovery_clock"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Layers: entry points, then SkillCorner wiring, then the provider-free core (ADR 0003)"
+type = "layers"
+containers = ["recovery_clock"]
+exhaustive = true
+layers = [
+    "cli : calibration_cli : figure_cli",
+    "pipeline : figure",
+    "skillcorner_adapter",
+    "evidence",
+    "evaluation",
+    "recovery : statistics : report : team_clock",
+    "envelope : kinematics",
+    "match_model",
+]
+
+[[tool.importlinter.contracts]]
+name = "Core modules never import plotting libraries"
+type = "forbidden"
+source_modules = [
+    "recovery_clock.envelope",
+    "recovery_clock.team_clock",
+    "recovery_clock.recovery",
+    "recovery_clock.kinematics",
+    "recovery_clock.match_model",
+    "recovery_clock.evidence",
+    "recovery_clock.evaluation",
+    "recovery_clock.statistics",
+    "recovery_clock.report",
+]
+forbidden_modules = ["matplotlib", "mplsoccer"]
+
+[tool.ty.src]
+include = ["src", "tests", "scripts"]
+
+# Baseline from the prototype import, 30 Nov 2026. figure.py is rewritten in phase 4.
+[[tool.ty.overrides]]
+include = ["src/recovery_clock/figure.py"]
+rules = { missing-attribute = "ignore" }
+
+# Baseline: window_frame_range may return None here; fixed in phase 2 (docs/PLAN.md item 9).
+# skillcorner_adapter: pandas groupby keys typed as Hashable; fixed with the phase 2 loss-detection work (item 6).
+[[tool.ty.overrides]]
+include = ["src/recovery_clock/figure_cli.py", "src/recovery_clock/skillcorner_adapter.py"]
+rules = { not-iterable = "ignore" }

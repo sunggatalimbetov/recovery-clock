@@ -1,0 +1,10 @@
+id: no-comments
+valid:
+  - "value = 1"
+  - "import os  # noqa: F401"
+  - "#!/usr/bin/env python"
+  - "items = load()  # ty: ignore[not-iterable]"
+invalid:
+  - "# explain the next line"
+  - "value = 1  # the answer"
+  - "# pragma: this explains the logic"
