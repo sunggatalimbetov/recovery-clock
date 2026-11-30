@@ -100,10 +100,11 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `main`: runs the evaluation and writes `results.json` and `results.md`.
 
 ## src/recovery_clock/calibration_cli.py
-- `grid_settings`: settings for each grid value of acceleration and rival speed.
-- `grid_records`: records for every grid setting on a data folder.
+- `NoValidParameterError`: no grid value meets the violation target.
+- `grid_settings`: one settings list per parameter, each value tried with the other parameter at its default.
+- `grid_records`: records for every grid setting on a data folder, one table per parameter.
 - `grid_table`: violation rate and slack per parameter value.
-- `tightest_valid_parameter`: tightest parameter whose violation rate stays at or under 1%.
+- `tightest_valid_parameter`: tightest parameter whose violation rate stays at or under 1%, or a clear error.
 - `main`: runs the calibration and writes `calibration.json`.
 
 ## src/recovery_clock/figure.py
@@ -146,6 +147,12 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `main`: fails when the real-data run looks wrong.
 
 Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
+
+## tests/test_calibration.py
+- `test_every_acceleration_is_tried_with_the_default_rival_speed`: the whole acceleration grid is swept.
+- `test_every_rival_speed_is_tried_with_the_default_acceleration`: the whole rival-speed grid is swept.
+- `test_the_tightest_value_within_the_violation_target_is_picked`: the pick rule.
+- `test_a_grid_with_no_valid_value_stops_with_a_clear_message`: no crash when nothing meets the target.
 
 ## tests/test_envelope_properties.py
 - `feasible_displacement`: simulates a random run that respects the speed and acceleration limits.
