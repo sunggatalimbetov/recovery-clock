@@ -116,6 +116,8 @@ def defender_recovery_record(
     seen_track = window.defender_seen[:, defender_index]
     top_speed_distance = constant_speed_distance(elapsed, speed_cap)
     rival_distance = constant_speed_distance(elapsed, settings.rival_constant_speed)
+    moving_seconds = np.clip(elapsed - settings.rival_reaction_delay, 0.0, None)
+    reaction_distance = constant_speed_distance(moving_seconds, speed_cap)
     return {
         "player_id": int(window.defender_ids[defender_index]),
         "required_start": float(required[0]),
@@ -128,6 +130,7 @@ def defender_recovery_record(
         "envelope_time": first_time_reaching(elapsed, envelope_distance, required),
         "top_speed_time": first_time_reaching(elapsed, top_speed_distance, required),
         "constant_speed_time": first_time_reaching(elapsed, rival_distance, required),
+        "reaction_delay_time": first_time_reaching(elapsed, reaction_distance, required),
     }
 
 

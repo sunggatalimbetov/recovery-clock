@@ -3,6 +3,7 @@ import pytest
 
 from recovery_clock.calibration_cli import (
     ACCELERATION_GRID,
+    REACTION_DELAY_GRID,
     RIVAL_SPEED_GRID,
     NoValidParameterError,
     grid_settings,
@@ -42,3 +43,11 @@ def test_a_grid_with_no_valid_value_stops_with_a_clear_message():
     table = pd.DataFrame({"parameter": [4.0, 4.5], "violation_rate": [0.2, 0.1], "mean_slack": [0.3, 0.5]})
     with pytest.raises(NoValidParameterError, match="rival_constant_speed"):
         tightest_valid_parameter(table, "rival_constant_speed")
+
+
+def test_every_reaction_delay_is_tried_with_the_other_defaults():
+    delay_settings = grid_settings()["rival_reaction_delay"]
+    delays = [settings.rival_reaction_delay for settings in delay_settings]
+    accelerations = {settings.max_acceleration for settings in delay_settings}
+    assert delays == list(REACTION_DELAY_GRID)
+    assert accelerations == {RecoverySettings().max_acceleration}

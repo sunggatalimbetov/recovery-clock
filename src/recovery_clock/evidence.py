@@ -90,6 +90,7 @@ def build_evidence(records: pd.DataFrame) -> dict:
         "methods": method_summary(achieved),
         "paired_slack_gain_vs_constant_speed": paired_tightness(achieved, "constant_speed"),
         "paired_slack_gain_vs_top_speed_bound": paired_tightness(achieved, "top_speed"),
+        "paired_slack_gain_vs_reaction_delay": paired_tightness(achieved, "reaction_delay"),
         "dominance_property_on_data": dominance_check(records),
         "seen_split": seen_split(achieved),
         "recovery_debt": debt_summary(feasible),
