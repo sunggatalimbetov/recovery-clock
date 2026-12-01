@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [ "$#" -lt 1 ] || [ "$#" -gt 2 ] || [ -z "$1" ]; then
-    echo "usage: mise run compare-outputs <build data folder> [base ref, default origin/main]" >&2
+    echo "usage: mise run compare-outputs <build data folder, absolute or relative to the repo root> [base ref, default origin/main]" >&2
     exit 2
 fi
 
@@ -34,6 +34,7 @@ write_outputs() {
     )
 }
 
+git -C "${head_directory}" fetch -q origin
 git -C "${head_directory}" worktree add -q --detach "${base_directory}" "${base_ref}"
 echo "writing outputs at ${base_ref}"
 write_outputs "${base_directory}"
@@ -45,11 +46,11 @@ mv "${work_directory}/run" "${work_directory}/head"
 differences=0
 while IFS= read -r file; do
     relative="${file#"${work_directory}/base/"}"
-    if cmp -s "${file}" "${work_directory}/head/${relative}"; then
+    if [ -f "${file}" ] && cmp -s "${file}" "${work_directory}/head/${relative}"; then
         echo "same  ${relative}"
     else
         echo "DIFF  ${relative}"
         differences=1
     fi
-done < <(find "${work_directory}/base" -type f | sort)
+done < <(cd "${work_directory}" && find base head -type f | cut -d/ -f2- | sort -u | sed "s|^|${work_directory}/base/|")
 exit "${differences}"

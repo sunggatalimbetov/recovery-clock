@@ -11,7 +11,7 @@ What a read-only review checks, beyond what `mise run check` already enforces. T
 ## Claims (docs, README, PR bodies, figure text)
 
 - Every number and factual claim traces to a test, a property check, a pre-registered result or the code. The reviewer finds the source line, not just a plausible one.
-- Only `a` (5.0 m/s^2) and the rival speed (5.5 m/s) are calibrated (PROOF section 3). Top speed (7.9 m/s) is a documented default ([ADR 0004](adr/0004-shared-top-speed.md)). Calling any other number "calibrated" or "tuned" is wrong.
+- Only `a` (5.0 m/s^2), the rival speed (5.5 m/s) and the rival reaction time (0 s, failing the 1% rule) are calibrated (PROOF section 3, [ADR 0013](adr/0013-time-to-intercept-rival-lock.md)). Top speed (7.9 m/s) is a documented default ([ADR 0004](adr/0004-shared-top-speed.md)). Calling any other number "calibrated" or "tuned" is wrong.
 - The bound "holds on about 99%" of recoveries. Never "99%-valid" or "always".
 - Team clock counts say "of the defenders caught upfield" (PLAN known problem 8).
 - Recovery debt never "causes" or "predicts" chances ([ADR 0006](adr/0006-preregistered-questions.md), `PREREG.md`).
@@ -28,5 +28,5 @@ What a read-only review checks, beyond what `mise run check` already enforces. T
 
 ## README
 
-- At most 1,000 words counting code, at most two figures, and clean-environment steps that were run ([ADR 0001](adr/0001-scope-and-done.md)).
+- At most 1,000 words, at most two figures, and clean-environment steps that were run ([ADR 0001](adr/0001-scope-and-done.md)).
 - A coach can follow it: each term is defined before its first use, and the plain idea comes before the formula.
