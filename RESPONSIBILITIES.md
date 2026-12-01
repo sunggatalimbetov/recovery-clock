@@ -158,14 +158,28 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `draw_clock`: could-be versus actually step curves.
 - `render_moment`: the three-panel figure.
 
-## src/recovery_clock/figure_cli.py
+## src/recovery_clock/counter_moment.py
 - `CounterCandidate`: one loss followed by danger inside the drawn window, with its records and score.
 - `could_have_stopped_count`: defenders seen at both moments who could have been back before the danger but were not.
 - `match_candidates`: every such loss in one match.
 - `moment_title`: the plain-English title.
-- `build_view`: everything the figure needs for one counter.
 - `best_counter`: the counter with the most defenders who could have stopped it.
+
+## src/recovery_clock/figure_cli.py
+- `build_view`: everything the moment figure needs for one counter.
 - `main`: picks the counter in a data folder (or one match) and writes the PNG.
+
+## src/recovery_clock/replay_cli.py
+- `ReplayScene`: one counter with its upfield defenders, their times, names, the danger label and a one-line headline.
+- `build_scene`: the scene for a counter; guessed defenders get no name.
+- `frame_positions`: player positions in one frame, flipped so the losing team defends the left goal.
+- `team_masks`: which players belong to the losing and the regaining team.
+- `status_text`: elapsed time and the could-be-back and actually-back counts.
+- `draw_frame`: draws one frame of the replay.
+- `draw_upfield_defenders`: marks, rings and names of the defenders caught upfield.
+- `animation_writer`: an MP4 or GIF writer chosen by the file name.
+- `render_replay`: animates the window plus a 2 s hold and saves it.
+- `main`: picks the counter and writes the replay.
 
 ## src/recovery_clock/open_questions_cli.py
 - `MatchInputs`: one match's tracking, events, records, attack sides and half length.
