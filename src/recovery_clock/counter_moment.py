@@ -18,6 +18,8 @@ from recovery_clock.skillcorner_adapter import (
     team_short_names,
 )
 
+DANGER_VERBS = {"shot": "shoot", "box entry": "reach the box"}
+
 
 @dataclass(frozen=True)
 class CounterCandidate:
@@ -92,6 +94,7 @@ def moment_title(candidate: CounterCandidate) -> str:
     moments = possession_loss_moments(candidate.timeline).set_index("loss_frame")
     moment = moments.loc[candidate.loss.frame_number]
     clock_text = f"{int(moment['minute_start'])}:{int(moment['second_start']):02d}"
+    danger_verb = DANGER_VERBS[candidate.danger_kind]
     losing_team = team_short_names(candidate.match_directory)[candidate.loss.losing_team_id]
     records = candidate.records
     possible_count = int((records["envelope_time"] <= candidate.danger_seconds).sum())
@@ -99,7 +102,7 @@ def moment_title(candidate: CounterCandidate) -> str:
     guessed_count = int((~seen_at_both(records)).sum())
     return (
         f"Match {candidate.match.match_id}. {losing_team} lose the ball at {clock_text}; "
-        f"{moment['regaining_team']} {candidate.danger_kind} {candidate.danger_seconds:.1f} s later.\n"
+        f"{moment['regaining_team']} {danger_verb} {candidate.danger_seconds:.1f} s later.\n"
         f"{possible_count} of the {len(records)} {losing_team} players caught upfield could have been back "
         f"goal-side of the ball by then ({guessed_count} off camera). {actual_count} got there."
     )

@@ -148,11 +148,11 @@ def test_role_acronyms_map_to_the_registered_groups():
     assert role_group("GK") is None
 
 
-def danger_events(shot_frame: int, losing_team_regain_frame: int, end_type: str = "shot") -> pd.DataFrame:
+def danger_events(danger_frame: int, losing_team_regain_frame: int, end_type: str = "shot") -> pd.DataFrame:
     rows = [
         (100, 200, "pass", False, "right_to_left"),
         (losing_team_regain_frame, 100, "pass", False, "left_to_right"),
-        (shot_frame, 200, end_type, end_type != "shot", "right_to_left"),
+        (danger_frame, 200, end_type, end_type != "shot", "right_to_left"),
     ]
     columns = ["frame_start", "team_id", "end_type", "penalty_area_end", "attacking_side"]
     table = pd.DataFrame(rows, columns=columns)
@@ -165,47 +165,47 @@ def danger_events(shot_frame: int, losing_team_regain_frame: int, end_type: str 
 
 def test_danger_counts_a_shot_before_the_losing_team_wins_the_ball_back():
     loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=None)
-    events = danger_events(shot_frame=180, losing_team_regain_frame=240)
+    events = danger_events(danger_frame=180, losing_team_regain_frame=240)
     timeline = possession_timeline(events)
     assert first_danger(timeline, loss, frame_rate=10.0) is not None
 
 
 def test_danger_ignores_a_shot_after_the_losing_team_wins_the_ball_back():
     loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=None)
-    events = danger_events(shot_frame=180, losing_team_regain_frame=150)
+    events = danger_events(danger_frame=180, losing_team_regain_frame=150)
     timeline = possession_timeline(events)
     assert first_danger(timeline, loss, frame_rate=10.0) is None
 
 
 def test_danger_ignores_a_shot_after_fifteen_seconds():
     loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=None)
-    events = danger_events(shot_frame=251, losing_team_regain_frame=400)
+    events = danger_events(danger_frame=251, losing_team_regain_frame=400)
     timeline = possession_timeline(events)
     assert first_danger(timeline, loss, frame_rate=10.0) is None
 
 
 def test_possession_share_is_the_count_of_player_possessions():
-    events = danger_events(shot_frame=180, losing_team_regain_frame=240)
+    events = danger_events(danger_frame=180, losing_team_regain_frame=240)
     timeline = possession_timeline(events)
     assert possession_shares(timeline) == {100: 1 / 3, 200: 2 / 3}
 
 
 def test_the_first_danger_is_the_end_frame_and_kind_of_the_first_dangerous_possession():
     loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=None)
-    events = danger_events(shot_frame=180, losing_team_regain_frame=240)
+    events = danger_events(danger_frame=180, losing_team_regain_frame=240)
     timeline = possession_timeline(events)
-    assert first_danger(timeline, loss, frame_rate=10.0) == Danger(frame=185, kind="shoot")
+    assert first_danger(timeline, loss, frame_rate=10.0) == Danger(frame=185, kind="shot")
 
 
 def test_a_box_entry_is_a_danger_of_its_own_kind():
     loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=None)
-    events = danger_events(shot_frame=180, losing_team_regain_frame=240, end_type="pass")
+    events = danger_events(danger_frame=180, losing_team_regain_frame=240, end_type="pass")
     timeline = possession_timeline(events)
-    assert first_danger(timeline, loss, frame_rate=10.0) == Danger(frame=185, kind="reach the box")
+    assert first_danger(timeline, loss, frame_rate=10.0) == Danger(frame=185, kind="box entry")
 
 
 def test_a_danger_with_no_later_regain_by_the_losing_team_still_counts():
     loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=None)
-    events = danger_events(shot_frame=180, losing_team_regain_frame=90)
+    events = danger_events(danger_frame=180, losing_team_regain_frame=90)
     timeline = possession_timeline(events)
-    assert first_danger(timeline, loss, frame_rate=10.0) == Danger(frame=185, kind="shoot")
+    assert first_danger(timeline, loss, frame_rate=10.0) == Danger(frame=185, kind="shot")

@@ -281,7 +281,7 @@ def first_danger(timeline: PossessionTimeline, loss: PossessionLoss, frame_rate:
     if dangerous.empty:
         return None
     first_possession = dangerous.loc[dangerous["frame_end"].idxmin()]
-    kind = "shoot" if first_possession["end_type"] == "shot" else "reach the box"
+    kind = "shot" if first_possession["end_type"] == "shot" else "box entry"
     return Danger(frame=int(first_possession["frame_end"]), kind=kind)
 
 

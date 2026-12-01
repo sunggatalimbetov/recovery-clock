@@ -52,6 +52,7 @@ def build_scene(candidate: CounterCandidate, player_names: dict[int, str]) -> Re
         player_names.get(int(player_id), str(player_id)) if is_seen else ""
         for player_id, is_seen in zip(records["player_id"], seen, strict=True)
     ]
+    title_lines = moment_title(candidate).splitlines()
     return ReplayScene(
         candidate=candidate,
         plot_sign=candidate.signs[(loss.period, loss.losing_team_id)],
@@ -60,8 +61,8 @@ def build_scene(candidate: CounterCandidate, player_names: dict[int, str]) -> Re
         possible_times=records["envelope_time"].to_numpy(dtype=float),
         actual_times=records["actual_time"].to_numpy(dtype=float),
         names=names,
-        danger_label="shot" if candidate.danger_kind == "shoot" else "box entry",
-        headline=moment_title(candidate).splitlines()[0],
+        danger_label=candidate.danger_kind,
+        headline=title_lines[0],
     )
 
 
