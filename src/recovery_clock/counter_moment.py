@@ -46,6 +46,7 @@ class CounterMoment:
     window: tuple[int, int]
     records: pd.DataFrame
     defender_columns: np.ndarray
+    listing_order: np.ndarray
     attack_direction: AttackDirection
     danger_seconds: float
     danger_kind: str
@@ -118,13 +119,21 @@ def moment_title_lines(candidate: CounterCandidate) -> list[str]:
 
 def defender_columns(tracking: MatchTracking, records: pd.DataFrame) -> np.ndarray:
     column_of = {int(player_id): column for column, player_id in enumerate(tracking.player_ids)}
-    return np.array([column_of[int(player_id)] for player_id in records["player_id"]])
+    columns = [column_of[int(player_id)] for player_id in records["player_id"]]
+    return np.array(columns)
+
+
+def listing_order(records: pd.DataFrame) -> np.ndarray:
+    positions = records.reset_index(drop=True)
+    listed = positions.sort_values("envelope_time", na_position="last")
+    return listed.index.to_numpy()
 
 
 def counter_moment(candidate: CounterCandidate) -> CounterMoment:
     session = candidate.session
-    drawn_records = candidate.records.sort_values("envelope_time", na_position="last")
-    columns = defender_columns(session.tracking, drawn_records)
+    records = candidate.records
+    columns = defender_columns(session.tracking, records)
+    order = listing_order(records)
     title_lines = moment_title_lines(candidate)
     player_names = player_short_names(session)
     half_dimensions = pitch_half_dimensions(session)
@@ -132,8 +141,9 @@ def counter_moment(candidate: CounterCandidate) -> CounterMoment:
         tracking=session.tracking,
         loss=candidate.loss,
         window=candidate.window,
-        records=drawn_records,
+        records=records,
         defender_columns=columns,
+        listing_order=order,
         attack_direction=candidate.attack_direction,
         danger_seconds=candidate.danger_seconds,
         danger_kind=candidate.danger_kind,

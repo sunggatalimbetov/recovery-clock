@@ -26,6 +26,7 @@ class MomentView:
     losing_team_id: int
     records: pd.DataFrame
     defender_columns: np.ndarray
+    listing_order: np.ndarray
     title: str
     player_names: dict[int, str]
     danger_seconds: float
@@ -100,7 +101,8 @@ def defender_line(number: int, record: pd.Series, seen: bool, view: MomentView) 
 
 def label_defenders(axis: plt.Axes, view: MomentView) -> None:
     match = view.match
-    for number, column in enumerate(view.defender_columns, start=1):
+    listed_columns = view.defender_columns[view.listing_order]
+    for number, column in enumerate(listed_columns, start=1):
         raw_start_x = match.player_x[view.start_index, column]
         raw_start_y = match.player_y[view.start_index, column]
         start_x, start_y = view.attack_direction.display(raw_start_x, raw_start_y)
@@ -108,7 +110,7 @@ def label_defenders(axis: plt.Axes, view: MomentView) -> None:
 
 
 def list_defenders(axis: plt.Axes, view: MomentView) -> None:
-    records = view.records
+    records = view.records.iloc[view.listing_order]
     seen = seen_at_both(records)
     lines = [
         defender_line(number, record, seen[label], view)

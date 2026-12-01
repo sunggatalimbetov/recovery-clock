@@ -19,6 +19,7 @@ def build_view(moment: CounterMoment) -> MomentView:
         losing_team_id=moment.loss.losing_team_id,
         records=moment.records,
         defender_columns=moment.defender_columns,
+        listing_order=moment.listing_order,
         title=title,
         player_names=moment.player_names,
         danger_seconds=moment.danger_seconds,

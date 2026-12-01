@@ -183,7 +183,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `main`: runs the calibration.
 
 ## src/recovery_clock/figure.py
-- `MomentView`: everything needed to draw one moment, with the records in drawn order and their tracking columns.
+- `MomentView`: everything needed to draw one moment: records in record order, their tracking columns and the order the figure lists them in.
 - `draw_pitch`: pitch outline and boxes.
 - `team_columns`: columns of one team or of the other team.
 - `draw_players`: paths and start positions of all players and the ball.
@@ -199,12 +199,13 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 
 ## src/recovery_clock/counter_moment.py
 - `CounterCandidate`: one loss followed by danger inside the drawn window, with its match session, records, attack direction, danger kind and score.
-- `CounterMoment`: the picked counter, complete for drawing: tracking, window, records sorted by how early they could be back, their tracking columns, attack direction, danger, title lines, score, player names and pitch size.
+- `CounterMoment`: the picked counter, complete for drawing: tracking, window, records in record order, their tracking columns, the listing order by possible time, attack direction, danger, title lines, score, player names and pitch size.
 - `could_have_stopped_count`: defenders seen at both moments who could have been back before the danger but were not.
 - `candidate_for_loss`: the counter candidate for one loss outcome, or None when it has no records, no attack direction or no danger inside the window.
 - `match_candidates`: every such loss in one match.
 - `moment_title_lines`: the plain-English title, as a headline and a count line.
 - `defender_columns`: the tracking column of each record's player, built from one lookup.
+- `listing_order`: positions of the moment's records sorted by possible time, for the figure's numbered list.
 - `counter_moment`: completes a candidate into the moment the figure and the replay draw.
 - `best_counter`: the moment with the most defenders who could have stopped it.
 
