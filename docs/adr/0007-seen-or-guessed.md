@@ -1,6 +1,6 @@
 # 0007: Seen or guessed players
 
-Status: accepted, 30 Nov 2026
+Status: accepted, 30 Nov 2026. Consequences amended 1 Dec 2026 for kloppy input, see the note below.
 
 ## Context
 
@@ -12,7 +12,7 @@ Every record carries whether the defender was seen at the loss and at the moment
 
 ## Consequences
 
-The SkillCorner adapter must keep `is_detected`. kloppy users get "unknown" until kloppy keeps the flag.
+The SkillCorner adapter must keep `is_detected`. kloppy users get "unknown" until kloppy keeps the flag. (Amended: see the note below.)
 
 ## Note, 1 Dec 2026: kloppy input
 
