@@ -14,10 +14,10 @@ Expand `recovery-clock` into a unified, provider-free physical reachability libr
 
 1. **Architecture (Ports & Adapters + Shared Kernel + Independent Feature Slices)**:
    - **Shared Kernel**: `match_model`, `kinematics`, `statistics`.
-   - **Feature Slice 1 (Transitions)**: existing 1D goal-ward modules (`envelope`, `team_clock`, `record_measures`, `attack_direction`, `recovery`, `report`, `open_questions`, `evaluation`, `evidence`, `counter_moment`).
-   - **Feature Slice 2 (Off-Ball Runs)**: self-contained `recovery_clock.runreach` subpackage providing the 2D reachable lens, exact distance to the lens, bisected reaction budget, run verdicts, and off-ball run rivals and calibration.
-   - **Adapters (outer shell)**: `skillcorner_adapter` and `kloppy_adapter`.
-   - **Enforcement**: `import-linter` contracts in `pyproject.toml` forbid Slice 1 and Slice 2 from importing each other, forbid both from importing any adapter, and forbid core modules from importing plotting libraries.
+   - **Feature Slice 1 (Transitions — provider-free core)**: existing 1D goal-ward core modules (`envelope`, `team_clock`, `record_measures`, `attack_direction`, `recovery`, `report`, `open_questions`, `evaluation`, `evidence`).
+   - **Feature Slice 2 (Off-Ball Runs — provider-free core)**: self-contained `recovery_clock.runreach` subpackage providing the 2D reachable lens, exact distance to the lens, bisected reaction budget, run verdicts, and off-ball run rivals and calibration.
+   - **Adapters and wiring (outer shell)**: `skillcorner_adapter`, `kloppy_adapter`, `pipeline`, `figure`, `counter_moment` (SkillCorner-wired counter-moment picker), and CLI entry points.
+   - **Enforcement**: `import-linter` contracts in `pyproject.toml` forbid Slice 1 and Slice 2 from importing each other, forbid both slices from importing any adapter, and forbid core modules from importing plotting libraries.
 2. **Governance for Slice 2**: calibrate off-ball run reachability parameters strictly on the 6 build matches, lock them in a new ADR (ADR 0016) before running the single 14-match check evaluation, and record full results in `docs/PROOF.md` ([ADR 0005](0005-calibrate-then-lock.md)).
 3. **Single-match analyst debrief and public API**: expose both slices independently at the top-level `recovery_clock` package and ship `recovery-clock-debrief` producing a structured shortlist and Sportscode/Metrica-compatible CSV timeline without cross-moment player ratings or rankings ([ADR 0014](0014-players-in-one-moment.md)).
 4. **Pre-submission OSS release**: publish `recovery-clock` to PyPI and open focused upstream PRs to `kloppy` (preserving SkillCorner `is_detected`) and `databallpy` (contributing the pure-`numpy`/`pandas` core) before the 17 Dec 2026 submission. Submission deliverables stay unchanged: public MIT repo, README of at most 1,000 words with at most two figures, and a video of at most 3 minutes voiced by the author.
