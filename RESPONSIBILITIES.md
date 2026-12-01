@@ -217,6 +217,17 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `report`: prints each mismatched pair.
 - `main`: fails when a name is missing here or listed here but gone.
 
+## scripts/gap_check.py
+- `is_function_or_class`: whether a module member is a function or class.
+- `module_names`: public functions and classes of one module, or why it failed to import.
+- `public_names`: public functions and classes of a whole package.
+- `matching_names`: names that contain a recovery-related search word.
+- `report_kloppy`: whether kloppy reads a SkillCorner match and which player fields it keeps.
+- `labelled_values`: values in one SkillCorner CSV that mention transition or counter-press, by column.
+- `report_skillcorner_labels`: SkillCorner's own transition and counter-press labels for one match.
+- `report_package`: one package's version and matching names.
+- `main`: runs the gap check on one match folder.
+
 ## scripts/check_kloppy_parity.py
 - `kloppy_tracking`: one SkillCorner match read through kloppy with kloppy's default coordinates.
 - `common_rows`: rows of two trackings that share a frame number.
