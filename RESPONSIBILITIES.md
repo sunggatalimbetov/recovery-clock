@@ -32,10 +32,15 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `smooth_match`: smooths positions once per match; start velocities use only earlier frames.
 - `window_frame_range`: start and end rows of the window after a loss, or None when too short.
 - `losing_team_outfield_columns`: columns of the losing team's outfield players.
+- `window_from_frames`: the transition window's goal-ward tracks, start velocities and seen flags over a found frame range.
 - `extract_window`: cuts the goal-ward window for one loss.
 - `seen_at_end`: whether the defender was seen when he got back, or at the window end if he never did.
+- `seen_flags`: two flags: whether the defender was seen at the loss and when he got back.
+- `bound_times`: when each bound (envelope, top speed, constant speed, time to intercept) first covers the required distance.
 - `defender_recovery_record`: actual, envelope and rival goal-side times for one defender, or None when already goal-side.
 - `window_recovery_records`: records for every defender in one window, each with his own top speed if given, else the shared one.
+- `tag_loss_records`: stamps match, loss frame, period and team onto the records of one loss, in place.
+- `loss_recovery_records`: records for one loss, or an empty list when its attack direction or window is missing.
 - `match_recovery_records`: records for every loss in one match.
 
 ## src/recovery_clock/skillcorner_adapter.py (SkillCorner only)
@@ -63,6 +68,8 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `pitch_half_dimensions`: half pitch length and width.
 - `role_group`: the pre-registered role group of a lineup acronym, or None.
 - `player_role_groups`: role group of every player in one match.
+- `losing_team_regain_frame`: first frame the losing team has the ball again in the period, or infinity.
+- `shot_or_box_possessions`: the possessions that end in a shot or in the box.
 - `danger_possessions`: the regaining team's possessions that end in a shot or the box within 15 s, before the losing team wins the ball back.
 - `first_danger_frame`: frame when the first of those possessions ends, or None.
 - `first_danger_kind`: whether that first danger is a shot or a box entry.
@@ -77,6 +84,8 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `is_goalkeeper`: whether a kloppy player starts in goal.
 - `empty_arrays`: empty period, ball and player arrays for a frame grid.
 - `fill_kloppy_frame`: copies one kloppy frame into the arrays.
+- `required_frame_rate`: the dataset frame rate, or a clear error when it has none.
+- `dataset_frame_span`: first frame id and number of frames of a dataset.
 - `match_tracking_from_kloppy`: any kloppy tracking dataset as match tracking; every player is marked not seen, since kloppy drops the flag.
 - `attack_signs_from_goalkeepers`: attack side of each team in each period, from where its goalkeeper stands.
 - `loss_from_row`: one loss from a row of the loss table.
@@ -94,6 +103,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `paired_tightness`: mean paired slack gain of the envelope over one rival.
 - `dominance_check`: counts records where the envelope is earlier than the top-speed bound (must be zero).
 - `seen_at_both`: whether each record was seen at the loss and at the end.
+- `mean_or_nan`: mean of a series, or NaN when it is empty.
 - `seen_split`: violation rates for seen versus guessed defenders.
 - `recovery_debt`: seconds each feasible recovery was late, censored at the window end.
 
@@ -118,6 +128,8 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `area_under_curve`: rank-based AUC.
 - `intraclass_correlation`: one-way ICC(1) for unbalanced groups.
 - `cluster_bootstrap`: draws clusters until 2,000 valid values or 2,100 draws, and says whether the test is void.
+- `draw_clusters`: one resample of the clusters, with replacement.
+- `bootstrap_report`: the bootstrap values with draw counts and the void flag.
 - `percentile_interval`: 2.5th to 97.5th percentile.
 - `missed_recoveries`: per loss, defenders who could be back by 3 s but were not.
 - `least_squares_residuals`: residuals of an ordinary least-squares fit with an intercept.

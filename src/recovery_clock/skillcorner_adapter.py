@@ -230,22 +230,31 @@ def player_role_groups(match_directory: Path) -> dict[int, str | None]:
     return {int(player["id"]): role_group(player["player_role"]["acronym"]) for player in metadata["players"]}
 
 
+def losing_team_regain_frame(possessions: pd.DataFrame, loss: PossessionLoss) -> float:
+    same_period = possessions["period"] == loss.period
+    is_losing_team = possessions["team_id"] == loss.losing_team_id
+    later = possessions["frame_start"] > loss.frame_number
+    losing_team_later = possessions.loc[same_period & is_losing_team & later, "frame_start"]
+    return losing_team_later.min() if not losing_team_later.empty else np.inf
+
+
+def shot_or_box_possessions(candidates: pd.DataFrame) -> pd.DataFrame:
+    is_shot = candidates["end_type"] == "shot"
+    in_box = candidates["penalty_area_end"].eq(True)
+    return candidates.loc[is_shot | in_box]
+
+
 def danger_possessions(events: pd.DataFrame, loss: PossessionLoss, frame_rate: float) -> pd.DataFrame:
     possessions = player_possessions(events)
     same_period = possessions["period"] == loss.period
     after_loss = possessions["frame_start"] >= loss.frame_number
     is_losing_team = possessions["team_id"] == loss.losing_team_id
-    losing_team_later = possessions.loc[
-        same_period & is_losing_team & (possessions["frame_start"] > loss.frame_number), "frame_start"
-    ]
-    regain_back_frame = losing_team_later.min() if not losing_team_later.empty else np.inf
+    regain_back_frame = losing_team_regain_frame(possessions, loss)
     horizon_frame = loss.frame_number + DANGER_HORIZON_SECONDS * frame_rate
     in_play = same_period & after_loss & ~is_losing_team
     in_time = (possessions["frame_start"] <= horizon_frame) & (possessions["frame_start"] < regain_back_frame)
     candidates = possessions.loc[in_play & in_time]
-    is_shot = candidates["end_type"] == "shot"
-    in_box = candidates["penalty_area_end"].eq(True)
-    return candidates.loc[is_shot | in_box]
+    return shot_or_box_possessions(candidates)
 
 
 def danger_followed(events: pd.DataFrame, loss: PossessionLoss, frame_rate: float) -> bool:
