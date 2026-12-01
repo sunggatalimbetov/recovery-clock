@@ -5,7 +5,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from recovery_clock.evaluation import seen_at_both
 from recovery_clock.match_model import MatchTracking, RecoverySettings
 from recovery_clock.open_questions import (
     MINIMUM_MATCHES_PER_PLAYER,
@@ -20,6 +19,7 @@ from recovery_clock.open_questions import (
     missed_recoveries,
     percentile_interval,
 )
+from recovery_clock.record_measures import recovery_debt, seen_at_both
 from recovery_clock.recovery import (
     NO_ATTACK_DIRECTION,
     LossOutcome,
@@ -175,10 +175,9 @@ def match_player_records(match_directory: Path, settings: RecoverySettings) -> p
 def question_two_records(data_directory: Path, settings: RecoverySettings) -> tuple[pd.DataFrame, dict]:
     tables = [match_player_records(path, settings) for path in discover_match_directories(data_directory)]
     records = pd.concat(tables, ignore_index=True)
-    feasible = records["envelope_time"].notna() & (records["envelope_time"] <= records["window_seconds"])
+    feasible = records["envelope_time"].notna()
     kept = records.loc[feasible & seen_at_both(records)].copy()
-    actual_or_end = kept["actual_time"].fillna(kept["window_seconds"])
-    kept["debt"] = np.minimum(actual_or_end, kept["window_seconds"]) - kept["envelope_time"]
+    kept["debt"] = recovery_debt(kept)
     control_columns = ["role_group", "required_start", "block_depth", "possession_share"]
     complete = kept[control_columns].notna().all(axis=1)
     counts = {

@@ -3,6 +3,8 @@ from collections.abc import Callable, Sequence
 import numpy as np
 import pandas as pd
 
+from recovery_clock.record_measures import could_be_back_by, was_back_by
+
 PREREGISTERED_SEED = 20261201
 BOOTSTRAP_VALID_TARGET = 2000
 BOOTSTRAP_DRAW_CAP = 2100
@@ -108,9 +110,9 @@ def percentile_interval(values: Sequence[float]) -> tuple[float, float]:
 
 
 def missed_recoveries(records: pd.DataFrame) -> pd.Series:
-    could_be_back_early = records["envelope_time"] <= EARLY_SECONDS
-    not_back_early = ~(records["actual_time"] <= EARLY_SECONDS)
-    missed = could_be_back_early & not_back_early
+    could_be_back_early = could_be_back_by(records, EARLY_SECONDS)
+    was_back_early = was_back_by(records, EARLY_SECONDS)
+    missed = could_be_back_early & ~was_back_early
     return missed.groupby(records["loss_frame"]).sum().astype(int)
 
 

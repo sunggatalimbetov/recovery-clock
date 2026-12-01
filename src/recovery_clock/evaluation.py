@@ -1,5 +1,6 @@
 import pandas as pd
 
+from recovery_clock.record_measures import recovery_debt, seen_at_both
 from recovery_clock.statistics import match_bootstrap_mean
 
 BOUND_COLUMNS = {
@@ -57,10 +58,6 @@ def dominance_check(records: pd.DataFrame) -> dict[str, int]:
     }
 
 
-def seen_at_both(records: pd.DataFrame) -> pd.Series:
-    return records["seen_at_loss"].astype(bool) & records["seen_at_end"].astype(bool)
-
-
 def mean_or_nan(values: pd.Series) -> float:
     return float(values.mean()) if len(values) else float("nan")
 
@@ -78,10 +75,9 @@ def seen_split(achieved: pd.DataFrame) -> dict[str, dict]:
     return split
 
 
-def recovery_debt(records: pd.DataFrame) -> pd.DataFrame:
+def feasible_recoveries(records: pd.DataFrame) -> pd.DataFrame:
     is_feasible = records["envelope_time"].notna()
     feasible = records.loc[is_feasible].copy()
-    reached_or_window = feasible["actual_time"].fillna(feasible["window_seconds"])
-    feasible["debt_seconds"] = reached_or_window - feasible["envelope_time"]
+    feasible["debt_seconds"] = recovery_debt(feasible)
     feasible["never_recovered"] = feasible["actual_time"].isna()
     return feasible

@@ -9,8 +9,14 @@ from matplotlib.animation import FFMpegWriter, FuncAnimation, PillowWriter
 from mplsoccer import Pitch
 
 from recovery_clock.counter_moment import CounterCandidate, best_counter, moment_title
-from recovery_clock.evaluation import seen_at_both
 from recovery_clock.match_model import RecoverySettings
+from recovery_clock.record_measures import (
+    could_be_back_by,
+    could_be_back_count,
+    seen_at_both,
+    was_back_by,
+    was_back_count,
+)
 from recovery_clock.skillcorner_adapter import (
     discover_match_directories,
     pitch_half_dimensions,
@@ -35,8 +41,6 @@ class ReplayScene:
     plot_sign: float
     upfield_columns: np.ndarray
     upfield_seen: np.ndarray
-    possible_times: np.ndarray
-    actual_times: np.ndarray
     names: list[str]
     danger_label: str
     headline: str
@@ -58,8 +62,6 @@ def build_scene(candidate: CounterCandidate, player_names: dict[int, str]) -> Re
         plot_sign=candidate.session.attack_signs[(loss.period, loss.losing_team_id)],
         upfield_columns=np.array([column_of[int(player_id)] for player_id in records["player_id"]]),
         upfield_seen=seen,
-        possible_times=records["envelope_time"].to_numpy(dtype=float),
-        actual_times=records["actual_time"].to_numpy(dtype=float),
         names=names,
         danger_label=candidate.danger_kind,
         headline=title_lines[0],
@@ -78,8 +80,9 @@ def team_masks(scene: ReplayScene) -> tuple[np.ndarray, np.ndarray]:
 
 
 def status_text(scene: ReplayScene, elapsed_seconds: float) -> str:
-    could_count = int(np.sum(scene.possible_times <= elapsed_seconds))
-    did_count = int(np.sum(scene.actual_times <= elapsed_seconds))
+    records = scene.candidate.records
+    could_count = could_be_back_count(records, elapsed_seconds)
+    did_count = was_back_count(records, elapsed_seconds)
     danger_note = f"   {scene.danger_label}" if elapsed_seconds >= scene.candidate.danger_seconds else ""
     return (
         f"{elapsed_seconds:4.1f} s after the loss   could be back: {could_count}   "
@@ -108,15 +111,18 @@ def draw_frame(axis: plt.Axes, pitch: Pitch, scene: ReplayScene, offset: int) ->
 def draw_upfield_defenders(
     axis: plt.Axes, scene: ReplayScene, player_x: np.ndarray, player_y: np.ndarray, elapsed_seconds: float
 ) -> None:
+    records = scene.candidate.records
+    could_be_back = could_be_back_by(records, elapsed_seconds).to_numpy()
+    was_back = was_back_by(records, elapsed_seconds).to_numpy()
     for index, column in enumerate(scene.upfield_columns):
         colour = DEFENDING_COLOUR if scene.upfield_seen[index] else GUESSED_COLOUR
         x_value, y_value = player_x[column], player_y[column]
         axis.scatter([x_value], [y_value], s=70, color=colour, zorder=4)
-        if scene.possible_times[index] <= elapsed_seconds:
+        if could_be_back[index]:
             axis.scatter(
                 [x_value], [y_value], s=260, facecolors="none", edgecolors=colour, linewidths=2, zorder=4
             )
-        if scene.actual_times[index] <= elapsed_seconds:
+        if was_back[index]:
             axis.scatter([x_value], [y_value], s=260, color=colour, alpha=0.35, zorder=3)
         if scene.names[index]:
             axis.annotate(
