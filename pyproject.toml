@@ -81,12 +81,48 @@ layers = [
     "cli : calibration_cli : figure_cli : open_questions_cli : proof_figure_cli : replay_cli",
     "pipeline : figure : counter_moment",
     "skillcorner_adapter : kloppy_adapter",
-    "evidence",
+    "evidence : runreach",
     "evaluation",
     "recovery : statistics : report : open_questions",
     "record_measures : attack_direction",
     "envelope : kinematics : team_clock",
     "match_model",
+]
+
+[[tool.importlinter.contracts]]
+name = "Transition slice never imports off-ball run slice (ADR 0015)"
+type = "forbidden"
+source_modules = [
+    "recovery_clock.envelope",
+    "recovery_clock.team_clock",
+    "recovery_clock.record_measures",
+    "recovery_clock.attack_direction",
+    "recovery_clock.recovery",
+    "recovery_clock.report",
+    "recovery_clock.open_questions",
+    "recovery_clock.evaluation",
+    "recovery_clock.evidence",
+    "recovery_clock.counter_moment",
+]
+forbidden_modules = ["recovery_clock.runreach"]
+
+[[tool.importlinter.contracts]]
+name = "Off-ball run slice never imports transition slice or adapters (ADR 0015)"
+type = "forbidden"
+source_modules = ["recovery_clock.runreach"]
+forbidden_modules = [
+    "recovery_clock.envelope",
+    "recovery_clock.team_clock",
+    "recovery_clock.record_measures",
+    "recovery_clock.attack_direction",
+    "recovery_clock.recovery",
+    "recovery_clock.report",
+    "recovery_clock.open_questions",
+    "recovery_clock.evaluation",
+    "recovery_clock.evidence",
+    "recovery_clock.counter_moment",
+    "recovery_clock.skillcorner_adapter",
+    "recovery_clock.kloppy_adapter",
 ]
 
 [[tool.importlinter.contracts]]
@@ -105,6 +141,7 @@ source_modules = [
     "recovery_clock.report",
     "recovery_clock.record_measures",
     "recovery_clock.attack_direction",
+    "recovery_clock.runreach",
 ]
 forbidden_modules = ["matplotlib", "mplsoccer"]
 

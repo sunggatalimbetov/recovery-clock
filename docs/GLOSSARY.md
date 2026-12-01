@@ -31,6 +31,12 @@ One meaning per word. Code, tests and docs use these words. Entries marked *(pha
 | **build matches** | The 6 matches used to set numbers. |
 | **check matches** | The other 14 matches. Never used to set a number. |
 | **lock** | Fix a number in code and docs before any test that uses it. Never changed after seeing a result. |
+| **reachable lens** | The 2D set of pitch positions a defender can reach within a run's horizon under the acceleration limit, top speed and coasting reaction delay: the intersection of the drift disc and the sprint disc. |
+| **reaction budget** | The latest coasting reaction delay (in seconds, within the run's horizon) from which a defender's reachable lens still reaches the runner within the reach distance (3.0 m by default). |
+| **tracked** | An off-ball run verdict where the nearest actual defender at the critical frame is within the reach distance (3.0 m by default) of the runner. |
+| **unreachable** | An off-ball run verdict where the run is not tracked and no defender's reachable lens reaches within the reach distance of the runner at the critical frame (a proven shape problem). |
+| **coachable** | An off-ball run verdict where the run is not tracked and at least one defender's reachable lens reaches within the reach distance of the runner at the critical frame, naming the deterministically chosen best-placed seen defender and his reaction budget. |
+| **minimum horizon** | The shortest allowed duration (0.5 s by default) between a run's start frame and critical frame; shorter runs are dropped with an explicit drop reason. |
 
 ## Names in code and outputs
 

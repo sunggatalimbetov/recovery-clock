@@ -2,7 +2,7 @@
 
 ## Destination
 
-By **17 Dec 2026**, submit `recovery-clock` to the SkillCorner x PySport Analytics Cup 2.0. That means a public repo with an MIT licence that installs and runs on SkillCorner's open data in a clean environment, a README of at most 1,000 words with at most two figures, and a video of at most 3 minutes voiced by the author. The upstream PR to databallpy and the PyPI release come after submission ([ADR 0001](adr/0001-scope-and-done.md)).
+By **17 Dec 2026**, submit `recovery-clock` to the SkillCorner x PySport Analytics Cup 2.0. That means a public repo with an MIT licence that installs and runs on SkillCorner's open data in a clean environment, a README of at most 1,000 words with at most two figures, and a video of at most 3 minutes voiced by the author ([ADR 0001](adr/0001-scope-and-done.md)). Under [ADR 0015](adr/0015-unified-reachability-and-slices.md), the submission also includes the independent off-ball run reachability slice (`runreach`), the single-match analyst debrief workflow, a live PyPI release, and upstream PRs to `kloppy` and `databallpy` before submission.
 
 ## How we work
 
@@ -22,7 +22,7 @@ By **17 Dec 2026**, submit `recovery-clock` to the SkillCorner x PySport Analyti
 | 5 | Review | 11 to 12 Dec | Independent review agent on the whole repo, clean install from scratch, coding-rules sweep. | No open must-fix findings. |
 | 6 | Ship | 13 to 17 Dec | README, video recorded by the author, repo made public, submission. | Submitted. |
 
-After submission: databallpy PR, PyPI release ([ADR 0009](adr/0009-upstream-target.md)).
+Timing of PyPI release and upstream PRs moved ahead of submission by [ADR 0015](adr/0015-unified-reachability-and-slices.md) (superseding [ADR 0009](adr/0009-upstream-target.md) timing).
 
 ## Known problems carried into phase 2
 
@@ -64,11 +64,26 @@ Coding-rules sweep (1 Dec 2026): two read-only agents checked the code against t
 
 Phase 6 README (1 Dec 2026, PR #42): 993 words with both figures under `docs/figures/`; every command checked in a clean environment.
 
+## Unified reachability expansion ([ADR 0015](adr/0015-unified-reachability-and-slices.md), issue #52)
+
+Execution order, one small test-first PR per ticket with read-only review:
+
+1. Governance and slice isolation (#53): [ADR 0015](adr/0015-unified-reachability-and-slices.md), [ADR 0010](adr/0010-workflow.md) new test points (`match_run_verdicts`, `match_debrief`), updated plan and glossary, and `import-linter` mutual slice isolation between the transition slice and `runreach`.
+2. Rebase and land PR #44 (#54): 3-state transition replay picker (`time-given-away`, `got-back`, `too-fast`).
+3. Off-ball run reachability core slice (#56): 2D reachable lens, exact distance, bisected reaction budget, and `match_run_verdicts` with Hypothesis property tests and hand-computed small-match tests.
+4. SkillCorner off-ball runs, rivals, calibration and holdout proof (#57): SkillCorner `off_ball_run` / `passing_option` loading, four honest rivals, build-only calibration locked in ADR 0016, single 14-match check run, and `docs/PROOF.md` update.
+5. Public top-level API and `kloppy` parity (#58): package-root exports for both slices, `kloppy` loss derivation from `ball_owning_team`, and `kloppy` runs-table loader.
+6. Single-match analyst debrief (#59): `match_debrief` and `recovery-clock-debrief` CLI writing a structured shortlist and Sportscode/Metrica-compatible CSV timeline without player rankings ([ADR 0014](adr/0014-players-in-one-moment.md)).
+7. Two-panel README figures and final README (#60): upgraded two-panel figures and final README of at most 1,000 words with at most two figures.
+8. Live open-source release (#55, #61): upstream `kloppy` PR preserving `is_detected`, PyPI publication of `recovery-clock`, and upstream `databallpy` PR.
+9. Final submission (#62): 3-minute author-voiced video, clean-environment pre-flight check, public repo, submission.
+
 ## Out of scope
 
-- Off-ball run blame (exploration entry D). It shares the reach maths and may become a later PR.
-- Any predictive claim not in `PREREG.md`.
-- Body pose, broadcast video, any data beyond SkillCorner's open data.
+- Any predictive claim not in `PREREG.md` ([ADR 0006](adr/0006-preregistered-questions.md)).
+- Cross-moment or cross-match player ratings, leaderboards or rankings ([ADR 0014](adr/0014-players-in-one-moment.md)).
+- Recalibrating or modifying any locked Recovery Clock parameter (`a = 5.0 m/s^2`, rival `5.5 m/s`, rival reaction time `0 s`, top speed `7.9 m/s`) or editing `PREREG.md` outside dated addenda.
+- Aerial control, interception tubes, body pose, broadcast video, or any data beyond SkillCorner's open data.
 
 ## Risks
 
