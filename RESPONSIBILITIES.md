@@ -24,6 +24,12 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `could_be_back_counts`: how many records could be back by each of several times.
 - `was_back_counts`: how many records were back by each of several times.
 
+## src/recovery_clock/attack_direction.py
+- `AttackDirection`: which way the losing team attacks in one period, as a sign on x.
+- `goalward`: turns raw x into distance towards the losing team's own goal.
+- `display`: flips raw x and y together so the losing team defends the left goal in drawings.
+- `loss_attack_direction`: looks up the attack direction of a loss by its period and losing team.
+
 ## src/recovery_clock/kinematics.py
 - `seconds_to_frames`: converts a duration in seconds to a whole number of frames (at least one).
 - `smooth_positions`: centred moving average of positions over a window given in seconds.
@@ -356,6 +362,8 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_a_loss_whose_window_is_under_two_seconds_is_dropped_for_that_reason`: window too short, no window, no records.
 - `test_a_loss_with_the_ball_missing_for_the_whole_window_is_dropped_with_its_window`: the window is kept, the records are empty.
 - `test_a_kept_loss_carries_its_window_and_records`: no drop reason, the window rows and the tagged records.
+- `match_with_teams_switching_ends_at_half_time`: the synthetic match followed by a second half with every position mirrored.
+- `test_a_match_whose_teams_switch_ends_at_half_time_gives_the_same_records_in_both_halves`: a mirrored loss in the second half, attacking the other way, gives the same record.
 
 ## tests/test_skillcorner_adapter.py
 - `player_entry`: one fake lineup entry.

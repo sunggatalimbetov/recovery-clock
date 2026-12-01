@@ -4,6 +4,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from recovery_clock.attack_direction import AttackDirection
 from recovery_clock.match_model import MatchTracking
 from recovery_clock.record_measures import could_be_back_counts, seen_at_both, was_back_counts
 
@@ -21,7 +22,7 @@ class MomentView:
     match: MatchTracking
     start_index: int
     end_index: int
-    plot_sign: float
+    attack_direction: AttackDirection
     losing_team_id: int
     records: pd.DataFrame
     title: str
@@ -58,12 +59,12 @@ def draw_players(axis: plt.Axes, view: MomentView) -> None:
     window = slice(view.start_index, view.end_index + 1)
     for same_team, colour in ((True, DEFENDING_COLOUR), (False, ATTACKING_COLOUR)):
         columns = team_columns(match, view.losing_team_id, same_team)
-        path_x = view.plot_sign * match.player_x[window][:, columns]
-        path_y = view.plot_sign * match.player_y[window][:, columns]
+        raw_path_x = match.player_x[window][:, columns]
+        raw_path_y = match.player_y[window][:, columns]
+        path_x, path_y = view.attack_direction.display(raw_path_x, raw_path_y)
         axis.plot(path_x, path_y, color=colour, linewidth=0.8, alpha=0.45)
         axis.scatter(path_x[0], path_y[0], s=40, color=colour, edgecolor="white", zorder=3)
-    ball_x = view.plot_sign * match.ball_x[window]
-    ball_y = view.plot_sign * match.ball_y[window]
+    ball_x, ball_y = view.attack_direction.display(match.ball_x[window], match.ball_y[window])
     axis.plot(ball_x, ball_y, color=BALL_COLOUR, linestyle="--", linewidth=1.2)
     axis.scatter(ball_x[:1], ball_y[:1], s=30, color=BALL_COLOUR, zorder=4)
 
@@ -77,8 +78,9 @@ def guessed_defender_columns(view: MomentView) -> list[int]:
 def draw_guessed_defenders(axis: plt.Axes, view: MomentView) -> None:
     window = slice(view.start_index, view.end_index + 1)
     columns = guessed_defender_columns(view)
-    path_x = view.plot_sign * view.match.player_x[window][:, columns]
-    path_y = view.plot_sign * view.match.player_y[window][:, columns]
+    raw_path_x = view.match.player_x[window][:, columns]
+    raw_path_y = view.match.player_y[window][:, columns]
+    path_x, path_y = view.attack_direction.display(raw_path_x, raw_path_y)
     axis.plot(path_x, path_y, color=GUESSED_COLOUR, linewidth=0.8, zorder=2)
     axis.scatter(path_x[0], path_y[0], s=40, color=GUESSED_COLOUR, edgecolor="white", zorder=3.5)
 
@@ -105,8 +107,9 @@ def label_defenders(axis: plt.Axes, view: MomentView) -> None:
     column_of = {int(player_id): column for column, player_id in enumerate(match.player_ids)}
     for number, (_, record) in enumerate(ordered_records(view).iterrows(), start=1):
         column = column_of[int(record["player_id"])]
-        start_x = view.plot_sign * match.player_x[view.start_index, column]
-        start_y = view.plot_sign * match.player_y[view.start_index, column]
+        raw_start_x = match.player_x[view.start_index, column]
+        raw_start_y = match.player_y[view.start_index, column]
+        start_x, start_y = view.attack_direction.display(raw_start_x, raw_start_y)
         axis.annotate(str(number), (start_x, start_y), xytext=(4, 4), textcoords="offset points", fontsize=9)
 
 
