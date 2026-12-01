@@ -98,7 +98,7 @@ def test_a_match_session_answers_losses_sides_names_and_pitch_from_one_folder(tm
     match_directory = discover_match_directories(tmp_path)[0]
     session = open_match_session(match_directory)
     assert [loss.frame_number for loss in session.losses] == [12, 14]
-    assert session.signs[(1, 200)] == -1.0
+    assert session.attack_signs[(1, 200)] == -1.0
     assert player_short_names(session) == {1: "P1", 2: "P2", 3: "P3"}
     assert team_short_names(session) == {100: "Home", 200: "Away"}
     assert pitch_half_dimensions(session) == (52.5, 34.0)

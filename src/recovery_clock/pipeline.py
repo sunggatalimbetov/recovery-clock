@@ -12,7 +12,7 @@ def match_directory_records(
     settings: RecoverySettings,
 ) -> pd.DataFrame:
     session = open_match_session(match_directory)
-    return match_recovery_records(session.tracking, session.losses, session.signs, settings)
+    return match_recovery_records(session.tracking, session.losses, session.attack_signs, settings)
 
 
 def data_directory_records(data_directory: Path, settings: RecoverySettings) -> pd.DataFrame:

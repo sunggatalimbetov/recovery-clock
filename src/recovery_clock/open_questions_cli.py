@@ -76,7 +76,7 @@ def unit_row(
 def loss_unit(
     session: MatchSession, records: pd.DataFrame, loss: PossessionLoss, settings: RecoverySettings
 ) -> dict:
-    attack_sign = session.signs.get((loss.period, loss.losing_team_id))
+    attack_sign = session.attack_signs.get((loss.period, loss.losing_team_id))
     frame_range = window_frame_range(session.tracking, loss, settings)
     if attack_sign is None:
         return {"status": "dropped by the code: no attack side"}
@@ -92,7 +92,7 @@ def question_one_units(data_directory: Path, settings: RecoverySettings) -> pd.D
     rows = []
     for match_directory in discover_match_directories(data_directory):
         session = open_match_session(match_directory)
-        records = match_recovery_records(session.tracking, session.losses, session.signs, settings)
+        records = match_recovery_records(session.tracking, session.losses, session.attack_signs, settings)
         rows.extend(loss_unit(session, records, loss, settings) for loss in session.losses)
     return pd.DataFrame(rows)
 
@@ -158,7 +158,7 @@ def answer_question_one(data_directory: Path, settings: RecoverySettings) -> dic
 
 def match_player_records(match_directory: Path, settings: RecoverySettings) -> pd.DataFrame:
     session = open_match_session(match_directory)
-    records = match_recovery_records(session.tracking, session.losses, session.signs, settings)
+    records = match_recovery_records(session.tracking, session.losses, session.attack_signs, settings)
     if records.empty:
         return records
     depths = {loss.frame_number: block_depth_at_loss(session.timeline, loss) for loss in session.losses}

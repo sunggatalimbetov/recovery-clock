@@ -22,7 +22,7 @@ def build_view(candidate: CounterCandidate) -> MomentView:
         match=session.tracking,
         start_index=candidate.window[0],
         end_index=candidate.window[1],
-        plot_sign=session.signs[(loss.period, loss.losing_team_id)],
+        plot_sign=session.attack_signs[(loss.period, loss.losing_team_id)],
         losing_team_id=loss.losing_team_id,
         records=candidate.records,
         title=title,

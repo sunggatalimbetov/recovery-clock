@@ -45,7 +45,9 @@ def grid_records(data_directory: Path) -> dict[str, pd.DataFrame]:
         session = open_match_session(match_directory)
         for parameter_column, settings_list in settings_by_parameter.items():
             for settings in settings_list:
-                records = match_recovery_records(session.tracking, session.losses, session.signs, settings)
+                records = match_recovery_records(
+                    session.tracking, session.losses, session.attack_signs, settings
+                )
                 records[parameter_column] = getattr(settings, parameter_column)
                 tables[parameter_column].append(records)
     return {

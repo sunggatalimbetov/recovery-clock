@@ -55,7 +55,7 @@ def build_scene(candidate: CounterCandidate, player_names: dict[int, str]) -> Re
     title_lines = moment_title(candidate).splitlines()
     return ReplayScene(
         candidate=candidate,
-        plot_sign=candidate.session.signs[(loss.period, loss.losing_team_id)],
+        plot_sign=candidate.session.attack_signs[(loss.period, loss.losing_team_id)],
         upfield_columns=np.array([column_of[int(player_id)] for player_id in records["player_id"]]),
         upfield_seen=seen,
         possible_times=records["envelope_time"].to_numpy(dtype=float),

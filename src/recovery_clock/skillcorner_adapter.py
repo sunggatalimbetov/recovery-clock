@@ -41,12 +41,11 @@ class Danger:
 
 @dataclass(frozen=True)
 class MatchSession:
-    directory: Path
     metadata: dict
     tracking: MatchTracking
     timeline: PossessionTimeline
     losses: list[PossessionLoss]
-    signs: dict[tuple[int, int], float]
+    attack_signs: dict[tuple[int, int], float]
 
 
 def discover_match_directories(data_directory: Path) -> list[Path]:
@@ -317,4 +316,4 @@ def open_match_session(match_directory: Path) -> MatchSession:
     timeline = possession_timeline(events)
     losses = find_possession_losses(timeline)
     signs = attack_signs(timeline)
-    return MatchSession(match_directory, metadata, tracking, timeline, losses, signs)
+    return MatchSession(metadata, tracking, timeline, losses, signs)

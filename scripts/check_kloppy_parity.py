@@ -98,7 +98,7 @@ def parity_problems(match_directory: Path) -> tuple[list[str], str]:
     losses = session.losses
     skillcorner_tracking = session.tracking
     kloppy_match = kloppy_tracking(match_directory)
-    event_signs = session.signs
+    event_signs = session.attack_signs
     goalkeeper_signs = attack_signs_from_goalkeepers(kloppy_match)
     problems = position_problems(skillcorner_tracking, kloppy_match)
     if goalkeeper_signs != event_signs:

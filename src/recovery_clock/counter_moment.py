@@ -61,7 +61,7 @@ def candidate_for_loss(
 
 def match_candidates(match_directory: Path, settings: RecoverySettings) -> list[CounterCandidate]:
     session = open_match_session(match_directory)
-    records = match_recovery_records(session.tracking, session.losses, session.signs, settings)
+    records = match_recovery_records(session.tracking, session.losses, session.attack_signs, settings)
     candidates = [candidate_for_loss(session, records, loss, settings) for loss in session.losses]
     return [candidate for candidate in candidates if candidate is not None]
 
