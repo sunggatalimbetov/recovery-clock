@@ -5,14 +5,15 @@ import pytest
 
 from recovery_clock.match_model import PossessionLoss
 from recovery_clock.skillcorner_adapter import (
+    Danger,
     UnexpectedEventValueError,
     attack_signs,
-    danger_followed,
     discover_match_directories,
     find_possession_losses,
-    first_danger_frame,
+    first_danger,
     load_match_tracking,
     possession_shares,
+    possession_timeline,
     role_group,
 )
 
@@ -88,15 +89,25 @@ def test_tracking_is_loaded_on_a_contiguous_frame_grid(tmp_path):
 def test_losses_are_found_where_the_other_team_regains(tmp_path):
     write_match(tmp_path)
     events = pd.read_csv(tmp_path / "matches" / "77" / "77_dynamic_events.csv")
-    losses = find_possession_losses(events)
+    timeline = possession_timeline(events)
+    losses = find_possession_losses(timeline)
     assert [(loss.frame_number, loss.losing_team_id) for loss in losses] == [(12, 100), (14, 200)]
     assert losses[0].window_end_frame == 13
+
+
+def test_a_loss_with_no_later_possession_has_no_window_end(tmp_path):
+    write_match(tmp_path)
+    events = pd.read_csv(tmp_path / "matches" / "77" / "77_dynamic_events.csv")
+    timeline = possession_timeline(events)
+    losses = find_possession_losses(timeline)
+    assert losses[1].window_end_frame is None
 
 
 def test_the_attack_sign_of_a_team_follows_its_attacking_side_in_the_events(tmp_path):
     write_match(tmp_path)
     events = pd.read_csv(tmp_path / "matches" / "77" / "77_dynamic_events.csv")
-    assert attack_signs(events)[(1, 200)] == -1.0
+    timeline = possession_timeline(events)
+    assert attack_signs(timeline)[(1, 200)] == -1.0
 
 
 def events_with_blank(tmp_path, column: str) -> pd.DataFrame:
@@ -111,20 +122,21 @@ def events_with_blank(tmp_path, column: str) -> pd.DataFrame:
 def test_a_blank_attacking_side_stops_with_a_clear_message(tmp_path):
     events = events_with_blank(tmp_path, "attacking_side")
     with pytest.raises(UnexpectedEventValueError, match="attacking_side"):
-        attack_signs(events)
+        possession_timeline(events)
 
 
 def test_a_blank_first_possession_flag_stops_with_a_clear_message(tmp_path):
     events = events_with_blank(tmp_path, "first_player_possession_in_team_possession")
     with pytest.raises(UnexpectedEventValueError, match="first_player_possession_in_team_possession"):
-        find_possession_losses(events)
+        possession_timeline(events)
 
 
 def test_a_regain_across_half_time_is_not_a_loss():
     events = possession_rows()
     events.loc[1, "period"] = 2
     events.loc[2, "period"] = 2
-    losses = find_possession_losses(events)
+    timeline = possession_timeline(events)
+    losses = find_possession_losses(timeline)
     assert [(loss.frame_number, loss.period) for loss in losses] == [(14, 2)]
 
 
@@ -136,11 +148,11 @@ def test_role_acronyms_map_to_the_registered_groups():
     assert role_group("GK") is None
 
 
-def danger_events(shot_frame: int, losing_team_regain_frame: int) -> pd.DataFrame:
+def danger_events(danger_frame: int, losing_team_regain_frame: int, end_type: str = "shot") -> pd.DataFrame:
     rows = [
         (100, 200, "pass", False, "right_to_left"),
         (losing_team_regain_frame, 100, "pass", False, "left_to_right"),
-        (shot_frame, 200, "shot", False, "right_to_left"),
+        (danger_frame, 200, end_type, end_type != "shot", "right_to_left"),
     ]
     columns = ["frame_start", "team_id", "end_type", "penalty_area_end", "attacking_side"]
     table = pd.DataFrame(rows, columns=columns)
@@ -152,35 +164,48 @@ def danger_events(shot_frame: int, losing_team_regain_frame: int) -> pd.DataFram
 
 
 def test_danger_counts_a_shot_before_the_losing_team_wins_the_ball_back():
-    loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=10**9)
-    events = danger_events(shot_frame=180, losing_team_regain_frame=240)
-    assert danger_followed(events, loss, frame_rate=10.0)
+    loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=None)
+    events = danger_events(danger_frame=180, losing_team_regain_frame=240)
+    timeline = possession_timeline(events)
+    assert first_danger(timeline, loss, frame_rate=10.0) is not None
 
 
 def test_danger_ignores_a_shot_after_the_losing_team_wins_the_ball_back():
-    loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=10**9)
-    events = danger_events(shot_frame=180, losing_team_regain_frame=150)
-    assert not danger_followed(events, loss, frame_rate=10.0)
+    loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=None)
+    events = danger_events(danger_frame=180, losing_team_regain_frame=150)
+    timeline = possession_timeline(events)
+    assert first_danger(timeline, loss, frame_rate=10.0) is None
 
 
 def test_danger_ignores_a_shot_after_fifteen_seconds():
-    loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=10**9)
-    events = danger_events(shot_frame=251, losing_team_regain_frame=400)
-    assert not danger_followed(events, loss, frame_rate=10.0)
+    loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=None)
+    events = danger_events(danger_frame=251, losing_team_regain_frame=400)
+    timeline = possession_timeline(events)
+    assert first_danger(timeline, loss, frame_rate=10.0) is None
 
 
 def test_possession_share_is_the_count_of_player_possessions():
-    events = danger_events(shot_frame=180, losing_team_regain_frame=240)
-    assert possession_shares(events) == {100: 1 / 3, 200: 2 / 3}
+    events = danger_events(danger_frame=180, losing_team_regain_frame=240)
+    timeline = possession_timeline(events)
+    assert possession_shares(timeline) == {100: 1 / 3, 200: 2 / 3}
 
 
-def test_first_danger_frame_is_the_end_of_the_first_dangerous_possession():
-    loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=10**9)
-    events = danger_events(shot_frame=180, losing_team_regain_frame=240)
-    assert first_danger_frame(events, loss, frame_rate=10.0) == 185
+def test_the_first_danger_is_the_end_frame_and_kind_of_the_first_dangerous_possession():
+    loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=None)
+    events = danger_events(danger_frame=180, losing_team_regain_frame=240)
+    timeline = possession_timeline(events)
+    assert first_danger(timeline, loss, frame_rate=10.0) == Danger(frame=185, kind="shot")
 
 
-def test_there_is_no_danger_frame_after_the_losing_team_wins_the_ball_back():
-    loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=10**9)
-    events = danger_events(shot_frame=180, losing_team_regain_frame=150)
-    assert first_danger_frame(events, loss, frame_rate=10.0) is None
+def test_a_box_entry_is_a_danger_of_its_own_kind():
+    loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=None)
+    events = danger_events(danger_frame=180, losing_team_regain_frame=240, end_type="pass")
+    timeline = possession_timeline(events)
+    assert first_danger(timeline, loss, frame_rate=10.0) == Danger(frame=185, kind="box entry")
+
+
+def test_a_danger_with_no_later_regain_by_the_losing_team_still_counts():
+    loss = PossessionLoss(frame_number=100, period=1, losing_team_id=100, window_end_frame=None)
+    events = danger_events(danger_frame=180, losing_team_regain_frame=90)
+    timeline = possession_timeline(events)
+    assert first_danger(timeline, loss, frame_rate=10.0) == Danger(frame=185, kind="shot")

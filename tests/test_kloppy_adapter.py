@@ -43,4 +43,4 @@ def test_losses_come_from_a_table_of_frames_and_teams():
     )
     losses = losses_from_table(table)
     assert losses[0] == PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=79)
-    assert losses[1].window_end_frame > 10**8
+    assert losses[1].window_end_frame is None

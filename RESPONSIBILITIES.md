@@ -55,11 +55,13 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `fill_frame`: writes one tracking frame into the arrays.
 - `load_match_tracking`: builds a `MatchTracking` from the files.
 - `UnexpectedEventValueError`: an event column holds a value the adapter does not know.
+- `PossessionTimeline`: one match's player possessions, checked and sorted once.
+- `Danger`: the frame a danger ends and whether it was a shot or a box entry.
 - `check_column_values`: stops with a clear message when a column holds an unknown or blank value.
-- `player_possessions`: player-possession events, checked and sorted by start frame.
+- `possession_timeline`: the possession timeline of a match: player-possession events, checked and sorted by start frame.
 - `attack_signs`: which way each team attacks in each period.
 - `is_regain`: whether a possession is an open-play regain by the other team in the same half.
-- `next_possession_frame`: last frame before the losing team next has the ball.
+- `next_possession_frame`: last frame before the losing team next has the ball, or None when it never does.
 - `regain_row_numbers`: rows of the possessions table that are regains.
 - `find_possession_losses`: all possession losses of a match.
 - `possession_loss_moments`: clock time, regaining team and shot flag of each loss.
@@ -68,12 +70,11 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `pitch_half_dimensions`: half pitch length and width.
 - `role_group`: the pre-registered role group of a lineup acronym, or None.
 - `player_role_groups`: role group of every player in one match.
-- `losing_team_regain_frame`: first frame the losing team has the ball again in the period, or infinity.
+- `losing_team_regain_frame`: first frame the losing team has the ball again in the period, or None.
+- `starts_before`: which possessions start before a frame; all of them when there is no frame.
 - `shot_or_box_possessions`: the possessions that end in a shot or in the box.
 - `danger_possessions`: the regaining team's possessions that end in a shot or the box within 15 s, before the losing team wins the ball back.
-- `first_danger_frame`: frame when the first of those possessions ends, or None.
-- `first_danger_kind`: whether that first danger is a shot or a box entry.
-- `danger_followed`: whether the regaining team shot or reached the box within 15 s, before the losing team won the ball back.
+- `first_danger`: when the first of those possessions ends and whether it was a shot or a box entry, or None.
 - `possession_shares`: each team's share of player possessions in a match.
 - `block_depth_at_loss`: the losing team's last defensive line at the loss, goal-ward.
 
@@ -177,8 +178,8 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `render_moment`: the three-panel figure.
 
 ## src/recovery_clock/counter_moment.py
-- `CounterCandidate`: one loss followed by danger inside the drawn window, with its records and score.
-- `MatchContext`: one match's folder, tracking, events, attack sides and recovery records.
+- `CounterCandidate`: one loss followed by danger inside the drawn window, with its records, danger kind and score.
+- `MatchContext`: one match's folder, tracking, possession timeline, attack sides and recovery records.
 - `could_have_stopped_count`: defenders seen at both moments who could have been back before the danger but were not.
 - `candidate_for_loss`: the counter candidate for one loss, or None when it has no danger inside the window.
 - `match_candidates`: every such loss in one match.
@@ -202,7 +203,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `main`: picks the counter and writes the replay.
 
 ## src/recovery_clock/open_questions_cli.py
-- `MatchInputs`: one match's tracking, events, records, attack sides and half length.
+- `MatchInputs`: one match's tracking, possession timeline, records, attack sides and half length.
 - `window_exclusion_reason`: why a loss with a window is excluded from question 1 (window under 3 s, ball missing), or None.
 - `unit_row`: the question 1 row of one loss that is kept.
 - `loss_unit`: the question 1 row for one loss, or why it is excluded.
@@ -340,6 +341,7 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `write_match`: writes the tiny fake SkillCorner folder.
 - `test_tracking_is_loaded_on_a_contiguous_frame_grid`: adapter frame grid and columns.
 - `test_losses_are_found_where_the_other_team_regains`: adapter loss detection and window end.
+- `test_a_loss_with_no_later_possession_has_no_window_end`: no fake frame number when the losing team never has the ball again.
 - `test_the_attack_sign_of_a_team_follows_its_attacking_side_in_the_events`: attack sign from the events.
 - `events_with_blank`: fake events with one blank value, read back from CSV.
 - `test_a_blank_attacking_side_stops_with_a_clear_message`: no guessed attack direction.
@@ -347,13 +349,14 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_a_regain_across_half_time_is_not_a_loss`: half time is not a loss.
 
 - `test_role_acronyms_map_to_the_registered_groups`: role map and excluded acronyms.
-- `danger_events`: fake possessions with a shot and a regain by the losing team.
+- `danger_events`: fake possessions with a shot or a box entry and a regain by the losing team.
 - `test_danger_counts_a_shot_before_the_losing_team_wins_the_ball_back`: danger inside the rules.
 - `test_danger_ignores_a_shot_after_the_losing_team_wins_the_ball_back`: the regain ends the count.
 - `test_danger_ignores_a_shot_after_fifteen_seconds`: the 15 s horizon.
 - `test_possession_share_is_the_count_of_player_possessions`: share by count.
-- `test_first_danger_frame_is_the_end_of_the_first_dangerous_possession`: the danger moment.
-- `test_there_is_no_danger_frame_after_the_losing_team_wins_the_ball_back`: the regain ends the search.
+- `test_the_first_danger_is_the_end_frame_and_kind_of_the_first_dangerous_possession`: the danger moment and its kind.
+- `test_a_box_entry_is_a_danger_of_its_own_kind`: a box entry is reported as one.
+- `test_a_danger_with_no_later_regain_by_the_losing_team_still_counts`: no regain means no cut-off.
 
 ## tests/test_team_clock.py
 - `actual_times_after`: actual times that are never earlier than the bounds.

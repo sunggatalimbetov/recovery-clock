@@ -8,7 +8,6 @@ from recovery_clock.figure import MomentView, render_moment
 from recovery_clock.match_model import RecoverySettings
 from recovery_clock.skillcorner_adapter import (
     discover_match_directories,
-    first_danger_kind,
     pitch_half_dimensions,
     player_short_names,
 )
@@ -16,7 +15,7 @@ from recovery_clock.skillcorner_adapter import (
 
 def build_view(candidate: CounterCandidate) -> MomentView:
     loss = candidate.loss
-    danger_kind = first_danger_kind(candidate.events, loss, candidate.match.frame_rate)
+    title = moment_title(candidate)
     return MomentView(
         match=candidate.match,
         start_index=candidate.window[0],
@@ -24,10 +23,10 @@ def build_view(candidate: CounterCandidate) -> MomentView:
         plot_sign=candidate.signs[(loss.period, loss.losing_team_id)],
         losing_team_id=loss.losing_team_id,
         records=candidate.records,
-        title=moment_title(candidate, danger_kind),
+        title=title,
         player_names=player_short_names(candidate.match_directory),
         danger_seconds=candidate.danger_seconds,
-        danger_label="shot" if danger_kind == "shoot" else "box entry",
+        danger_label=candidate.danger_kind,
     )
 
 
