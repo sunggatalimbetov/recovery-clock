@@ -2,6 +2,8 @@
 
 **Status: locked 30 Nov 2026 (phase 2).** Sections 2 to 4 describe the phase 2 model and its numbers on the 6 build matches: `a = 5.0 m/s^2`, rival speed `5.5 m/s`, top speed `7.9 m/s` ([ADR 0011](adr/0011-phase-2-lock.md)). These numbers do not change after any check-match result. Sections 5 and 6 were rerun in this repo in phase 4, section 6 with the locked numbers. Sections 7 and 9 come from the frozen exploration prototype (freeze `8de6b1c4`) and are kept as history. Section 8 sums up what the evidence shows and does not show. Section 10 holds the pre-registered results and section 11 the locked bound on the check matches.
 
+**Data:** SkillCorner open data at commit `4340d274572876239c154c90bc507a9b3250a656`. `mise run fetch-data <folder>` downloads the 20 matches into `<folder>/build` (the 6 build matches) and `<folder>/check` (the 14 check matches), split as in [ADR 0005](adr/0005-calibrate-then-lock.md). In the commands below, `<build-data>` is `<folder>/build` and `<the 14 check matches>` is `<folder>/check`.
+
 ## 1. The question
 
 When a team loses the ball, which of its players caught upfield could have been back goal-side of the ball in time, and how many seconds did each one give away? This is the video-room question after a counter. No open tool answers it from tracking data (section 5).
@@ -42,7 +44,7 @@ Limits: the model is one-dimensional along the goal axis. Lateral motion can onl
 
 ## 3. Calibration and the honest rival
 
-The rival is the simplest common-sense method: "a player gets back at a constant speed". Its one parameter (the speed) and the envelope's one parameter (`a`) are set on build data by the same rule: the tightest value whose violation rate (`T_i < bound`) stays at or under 1% (`uv run recovery-clock-calibrate --data-dir <build-data>`). Each grid is swept on its own, the other parameter at its default. That gives `a = 5.0 m/s^2` and rival speed `5.5 m/s`. A second rival, distance over top speed, needs no calibration and is always valid, but it is loose.
+The rival is the simplest common-sense method: "a player gets back at a constant speed". Its one parameter (the speed) and the envelope's one parameter (`a`) are set on build data by the same rule: the tightest value whose violation rate (`T_i < bound`) stays at or under 1% (`uv run recovery-clock-calibrate --data-dir <build-data> --out out/calibration`). Each grid is swept on its own, the other parameter at its default. That gives `a = 5.0 m/s^2` and rival speed `5.5 m/s`. A second rival, distance over top speed, needs no calibration and is always valid, but it is loose.
 
 Calibration grids (build, 595 achieved recoveries, 30 Nov 2026):
 
@@ -95,6 +97,8 @@ Chosen on the build matches by rule: among losses followed by a shot or box entr
 
 ## 7. Killed ideas (build data, throwaway prototypes, not shipped)
 
+Exploration history: these prototypes are not in this repo, so no command here reruns them.
+
 | # | Idea | Evidence | Why it died |
 |---|---|---|---|
 | K1 | Rest-defence "race" model (arrival-time margins of defenders and attackers along the ball-goal line) predicting box entry or shot within 10 s of a regain | 842 regains, 73 positives. Leave-one-match-out logistic: ball position only AUC 0.798 / PR-AUC 0.387; rival (ball + players behind / ahead of the ball) 0.822 / 0.363; race variants 0.797 to 0.823 / 0.346 to 0.372; adding line height, space behind, central cover 0.819 / 0.391. SkillCorner EPV at the regain: 0.797 / 0.317, below raw distance to goal (0.803 / 0.415). | The state at the loss adds nothing beyond where the ball is lost. |
@@ -115,7 +119,7 @@ On build data it shows a physically grounded, calibrated and tested lower bound 
 
 ## 9. Check-match results (prior work: exploration verifier, 14 matches, run once; its rival scripts are added to this repo in phase 4)
 
-Prototype history: these results used the prototype model with `a = 4.0 m/s^2`, before the phase 2 lock. The locked bound's validity on the check matches is in section 11.
+Exploration history: these results used the prototype model with `a = 4.0 m/s^2`, before the phase 2 lock, and no command in this repo reruns them. The locked bound's validity on the check matches is in section 11.
 
 Frozen command, run once on the 14 check matches: 1,631 achieved recoveries.
 
@@ -158,7 +162,7 @@ Method: `PREREG.md`, frozen before the run. Script: `recovery-clock-open-questio
 
 ## 11. Locked bound on the check matches (rule written 1 Dec 2026, before the run)
 
-The locked model (ADR 0011: `a = 5.0 m/s^2`, rival `5.5 m/s`, top speed `7.9 m/s`) runs once on the 14 check matches with `uv run recovery-clock-evaluate --data-dir <the 14 check matches>`, from the commit that adds this rule. Nothing is tuned.
+The locked model (ADR 0011: `a = 5.0 m/s^2`, rival `5.5 m/s`, top speed `7.9 m/s`) runs once on the 14 check matches with `uv run recovery-clock-evaluate --data-dir <the 14 check matches> --out out/check`, from the commit that adds this rule. Nothing is tuned.
 
 - **Holds** if the envelope's violation rate is at most 0.01, unrounded: the share of achieved recoveries whose actual time is before the possible time, as `recovery-clock-evaluate` reports it (`methods.envelope.violation_rate.mean`). An achieved recovery with no possible time inside the window counts as a violation. The interval is reported and does not decide.
 - **Above 0.01:** the "99%-valid" claim fails on the check matches, and the README states the measured rate instead. No recalibration, per ADR 0005.
