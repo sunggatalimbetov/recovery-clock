@@ -2,7 +2,7 @@
 
 **Status: locked 30 Nov 2026 (phase 2).** Sections 2 to 4 describe the phase 2 model and its numbers on the 6 build matches: `a = 5.0 m/s^2`, rival speed `5.5 m/s`, top speed `7.9 m/s` ([ADR 0011](adr/0011-phase-2-lock.md)). These numbers do not change after any check-match result. Sections 5 and 6 were rerun in this repo in phase 4, section 6 with the locked numbers. Sections 7 and 9 come from the frozen exploration prototype (freeze `8de6b1c4`) and are kept as history. Section 8 sums up what the evidence shows and does not show. Section 10 holds the pre-registered results and section 11 the locked bound on the check matches.
 
-**Data:** SkillCorner open data at commit `4340d274572876239c154c90bc507a9b3250a656`. `mise run fetch-data <folder>` downloads the 20 matches into `<folder>/build` (the 6 build matches) and `<folder>/check` (the 14 check matches), split as in [ADR 0005](adr/0005-calibrate-then-lock.md). In the commands below, `<build-data>` is `<folder>/build` and `<the 14 check matches>` is `<folder>/check`.
+**Data:** SkillCorner open data at commit `4340d274572876239c154c90bc507a9b3250a656`. `mise run fetch-data <folder>` downloads the 20 matches into `<folder>/build` (the 6 build matches) and `<folder>/check` (the other 14 of SkillCorner's 20 open matches), split as in [ADR 0005](adr/0005-calibrate-then-lock.md). In the commands below, `<build-data>` is `<folder>/build` and `<the 14 check matches>` is `<folder>/check`.
 
 ## 1. The question
 
@@ -117,7 +117,7 @@ Exploration history: these prototypes are not in this repo, so no command here r
 
 On build data it shows a physically grounded, calibrated and tested lower bound on recovery time, valid at the same rate as a constant-speed rival and tighter than it. On the check matches the locked bound's violation rate was 1.23%, narrowly failing the 1% rule, against the constant-speed rival's 2.4%, and was 0.28 s tighter (section 11). Phase 2 removed the look-ahead from the start velocity; the gain on build is 0.37 s (section 4). The prototype's earlier check-match rate of 0.8% (section 9) is superseded. It does not show that recovery debt predicts danger or ranks players, and both pre-registered tests in section 10 failed their pass marks. On build data, none of the features we tried at the moment of a loss beat "where the ball was lost" for predicting the counter.
 
-## 9. Check-match results (prior work: exploration verifier, 14 matches, run once; its rival scripts are added to this repo in phase 4)
+## 9. Check-match results (prior work: exploration verifier, 14 matches, run once; the locked model and its rivals are rerun on these matches in section 11)
 
 Exploration history: these results used the prototype model with `a = 4.0 m/s^2`, before the phase 2 lock, and no command in this repo reruns them. The locked bound's validity on the check matches is in section 11.
 
