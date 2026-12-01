@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from recovery_clock.match_model import MatchTracking, PossessionLoss
+from recovery_clock.match_model import MatchTracking, PossessionLoss, blank_tracking_arrays
 
 REGAIN_START_TYPES = frozenset({"recovery", "pass_interception"})
 ATTACKING_SIDES = frozenset({"left_to_right", "right_to_left"})
@@ -97,17 +97,6 @@ def player_columns(metadata: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return player_ids, team_ids, goalkeeper_mask
 
 
-def empty_frame_arrays(frame_count: int, player_count: int) -> dict[str, np.ndarray]:
-    return {
-        "periods": np.zeros(frame_count, dtype=np.int8),
-        "ball_x": np.full(frame_count, np.nan, dtype=np.float32),
-        "ball_y": np.full(frame_count, np.nan, dtype=np.float32),
-        "player_x": np.full((frame_count, player_count), np.nan, dtype=np.float32),
-        "player_y": np.full((frame_count, player_count), np.nan, dtype=np.float32),
-        "player_detected": np.zeros((frame_count, player_count), dtype=bool),
-    }
-
-
 def fill_frame(arrays: dict[str, np.ndarray], row: int, frame: dict, column_of: dict[int, int]) -> None:
     arrays["periods"][row] = frame["period"]
     ball = frame["ball_data"]
@@ -127,14 +116,13 @@ def load_match_tracking(match_directory: Path, metadata: dict) -> MatchTracking:
     column_of = {int(player_id): column for column, player_id in enumerate(player_ids)}
     first_frame, last_frame = match_frame_span(metadata)
     frame_count = last_frame - first_frame + 1
-    arrays = empty_frame_arrays(frame_count, len(player_ids))
+    arrays = blank_tracking_arrays(first_frame, frame_count, len(player_ids))
     for frame in stream_tracking_frames(match_directory):
         row = frame["frame"] - first_frame
         if 0 <= row < frame_count:
             fill_frame(arrays, row, frame, column_of)
     return MatchTracking(
         match_id=match_directory.name,
-        frame_numbers=np.arange(first_frame, first_frame + frame_count),
         frame_rate=frame_rate_from_metadata(metadata),
         player_ids=player_ids,
         player_team_ids=team_ids,
