@@ -141,6 +141,8 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `grid_records`: records for every grid setting on a data folder, one table per parameter.
 - `grid_table`: violation rate and slack per parameter value.
 - `tightest_valid_parameter`: tightest parameter whose violation rate stays at or under 1%, or a clear error.
+- `least_violated_parameter`: parameter with the lowest violation rate, the smaller slack breaking ties.
+- `reaction_time_choice`: the tightest valid reaction time, else the least violated one, and whether it met the target.
 - `main`: runs the calibration and writes `calibration.json`.
 
 ## src/recovery_clock/figure.py
@@ -249,6 +251,8 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_every_reaction_time_is_tried_with_the_other_defaults`: the whole reaction-time grid is swept.
 - `test_the_tightest_value_within_the_violation_target_is_picked`: the pick rule.
 - `test_a_grid_with_no_valid_value_stops_with_a_clear_message`: no crash when nothing meets the target.
+- `test_a_reaction_time_within_the_violation_target_meets_the_rule`: the 1% rule applies to the rival's reaction time.
+- `test_with_no_valid_reaction_time_the_least_violated_one_is_used_and_flagged`: a rival that never meets the target is still locked, and flagged.
 
 ## tests/test_envelope_properties.py
 - `feasible_displacement`: simulates a run that respects the speed and acceleration limits; the runs always include the flat-out one.

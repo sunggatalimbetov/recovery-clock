@@ -32,7 +32,7 @@ class RecoverySettings:
     max_acceleration: float = 5.0
     max_speed: float = 7.9
     rival_constant_speed: float = 5.5
-    rival_reaction_time: float = 0.15
+    rival_reaction_time: float = 0.0
     goal_side_margin: float = 1.0
     horizon_seconds: float = 8.0
     minimum_window_seconds: float = 2.0
