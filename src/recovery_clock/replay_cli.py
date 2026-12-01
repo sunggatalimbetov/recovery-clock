@@ -148,7 +148,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="recovery-clock-replay")
     parser.add_argument("--data-dir", type=Path, required=True)
     parser.add_argument("--match-id", type=str)
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True, help="a .gif, or a .mp4 (needs ffmpeg installed)")
     arguments = parser.parse_args()
     matplotlib.use("Agg")
     match_directories = discover_match_directories(arguments.data_dir)
