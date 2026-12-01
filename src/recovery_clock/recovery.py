@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from recovery_clock.attack_direction import AttackDirection, loss_attack_direction
 from recovery_clock.envelope import (
     constant_speed_distance,
     first_goal_side_time,
@@ -74,7 +75,7 @@ def losing_team_outfield_columns(match: MatchTracking, losing_team_id: int) -> n
 def window_from_frames(
     tracking: SmoothedTracking,
     loss: PossessionLoss,
-    attack_sign: float,
+    attack_direction: AttackDirection,
     frame_range: tuple[int, int],
     raw_ball_goalward: np.ndarray,
 ) -> TransitionWindow:
@@ -82,8 +83,10 @@ def window_from_frames(
     start_index, end_index = frame_range
     window_slice = slice(start_index, end_index + 1)
     columns = losing_team_outfield_columns(match, loss.losing_team_id)
-    defender_goalward = -attack_sign * tracking.smoothed_x[window_slice][:, columns]
-    initial_goalward_speed = -attack_sign * tracking.velocity_x[start_index, columns]
+    defender_x = tracking.smoothed_x[window_slice][:, columns]
+    defender_goalward = attack_direction.goalward(defender_x)
+    initial_velocity_x = tracking.velocity_x[start_index, columns]
+    initial_goalward_speed = attack_direction.goalward(initial_velocity_x)
     defender_seen = match.player_detected[window_slice][:, columns]
     frame_offsets = np.arange(end_index - start_index + 1)
     return TransitionWindow(
@@ -189,7 +192,7 @@ def tag_loss_records(records: list[dict], match_id: str, loss: PossessionLoss) -
 def window_outcome(
     tracking: SmoothedTracking,
     loss: PossessionLoss,
-    attack_sign: float,
+    attack_direction: AttackDirection,
     frame_range: tuple[int, int],
     player_top_speeds: dict[int, float],
     settings: RecoverySettings,
@@ -197,7 +200,7 @@ def window_outcome(
     match = tracking.match
     start_index, end_index = frame_range
     window_slice = slice(start_index, end_index + 1)
-    raw_ball_goalward = -attack_sign * match.ball_x[window_slice]
+    raw_ball_goalward = attack_direction.goalward(match.ball_x[window_slice])
     if np.isnan(raw_ball_goalward).all():
         return LossOutcome(
             loss=loss,
@@ -205,7 +208,7 @@ def window_outcome(
             records=[],
             drop_reason=BALL_MISSING_FOR_THE_WHOLE_WINDOW,
         )
-    window = window_from_frames(tracking, loss, attack_sign, frame_range, raw_ball_goalward)
+    window = window_from_frames(tracking, loss, attack_direction, frame_range, raw_ball_goalward)
     records = window_recovery_records(window, player_top_speeds, settings)
     tag_loss_records(records, match.match_id, loss)
     return LossOutcome(loss=loss, window_frame_range=frame_range, records=records, drop_reason=None)
@@ -218,13 +221,13 @@ def loss_outcome(
     player_top_speeds: dict[int, float],
     settings: RecoverySettings,
 ) -> LossOutcome:
-    attack_sign = attack_signs.get((loss.period, loss.losing_team_id))
-    if attack_sign is None:
+    attack_direction = loss_attack_direction(attack_signs, loss)
+    if attack_direction is None:
         return LossOutcome(loss=loss, window_frame_range=None, records=[], drop_reason=NO_ATTACK_DIRECTION)
     frame_range = window_frame_range(tracking.match, loss, settings)
     if frame_range is None:
         return LossOutcome(loss=loss, window_frame_range=None, records=[], drop_reason=WINDOW_TOO_SHORT)
-    return window_outcome(tracking, loss, attack_sign, frame_range, player_top_speeds, settings)
+    return window_outcome(tracking, loss, attack_direction, frame_range, player_top_speeds, settings)
 
 
 def match_loss_outcomes(

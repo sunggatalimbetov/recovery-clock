@@ -3,6 +3,7 @@ from pathlib import Path
 
 import matplotlib
 
+from recovery_clock.attack_direction import known_attack_direction
 from recovery_clock.counter_moment import CounterCandidate, best_counter, moment_title
 from recovery_clock.figure import MomentView, render_moment
 from recovery_clock.match_model import RecoverySettings
@@ -18,11 +19,12 @@ def build_view(candidate: CounterCandidate) -> MomentView:
     session = candidate.session
     title = moment_title(candidate)
     player_names = player_short_names(session)
+    attack_direction = known_attack_direction(session.attack_signs, loss)
     return MomentView(
         match=session.tracking,
         start_index=candidate.window[0],
         end_index=candidate.window[1],
-        plot_sign=session.attack_signs[(loss.period, loss.losing_team_id)],
+        attack_direction=attack_direction,
         losing_team_id=loss.losing_team_id,
         records=candidate.records,
         title=title,

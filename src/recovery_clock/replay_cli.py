@@ -8,6 +8,7 @@ import numpy as np
 from matplotlib.animation import FFMpegWriter, FuncAnimation, PillowWriter
 from mplsoccer import Pitch
 
+from recovery_clock.attack_direction import AttackDirection, known_attack_direction
 from recovery_clock.counter_moment import CounterCandidate, best_counter, moment_title
 from recovery_clock.match_model import RecoverySettings
 from recovery_clock.record_measures import (
@@ -38,7 +39,7 @@ KEY_TEXT = (
 @dataclass(frozen=True)
 class ReplayScene:
     candidate: CounterCandidate
-    plot_sign: float
+    attack_direction: AttackDirection
     upfield_columns: np.ndarray
     upfield_seen: np.ndarray
     names: list[str]
@@ -57,9 +58,10 @@ def build_scene(candidate: CounterCandidate, player_names: dict[int, str]) -> Re
         for player_id, is_seen in zip(records["player_id"], seen, strict=True)
     ]
     title_lines = moment_title(candidate).splitlines()
+    attack_direction = known_attack_direction(candidate.session.attack_signs, loss)
     return ReplayScene(
         candidate=candidate,
-        plot_sign=candidate.session.attack_signs[(loss.period, loss.losing_team_id)],
+        attack_direction=attack_direction,
         upfield_columns=np.array([column_of[int(player_id)] for player_id in records["player_id"]]),
         upfield_seen=seen,
         names=names,
@@ -70,7 +72,7 @@ def build_scene(candidate: CounterCandidate, player_names: dict[int, str]) -> Re
 
 def frame_positions(scene: ReplayScene, row: int) -> tuple[np.ndarray, np.ndarray]:
     match = scene.candidate.session.tracking
-    return scene.plot_sign * match.player_x[row], scene.plot_sign * match.player_y[row]
+    return scene.attack_direction.display(match.player_x[row], match.player_y[row])
 
 
 def team_masks(scene: ReplayScene) -> tuple[np.ndarray, np.ndarray]:
@@ -102,8 +104,7 @@ def draw_frame(axis: plt.Axes, pitch: Pitch, scene: ReplayScene, offset: int) ->
     axis.scatter(player_x[attacking], player_y[attacking], s=70, color=ATTACKING_COLOUR, zorder=3)
     axis.scatter(player_x[defending], player_y[defending], s=70, color=DEFENDING_COLOUR, zorder=3)
     draw_upfield_defenders(axis, scene, player_x, player_y, elapsed_seconds)
-    ball_x = scene.plot_sign * match.ball_x[row]
-    ball_y = scene.plot_sign * match.ball_y[row]
+    ball_x, ball_y = scene.attack_direction.display(match.ball_x[row], match.ball_y[row])
     axis.scatter([ball_x], [ball_y], s=30, color=BALL_COLOUR, zorder=5)
     axis.set_title(status_text(scene, elapsed_seconds), fontsize=11, color=TEXT_COLOUR)
 

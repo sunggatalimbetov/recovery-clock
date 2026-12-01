@@ -84,7 +84,7 @@ layers = [
     "evidence",
     "evaluation",
     "recovery : statistics : report : open_questions",
-    "record_measures",
+    "record_measures : attack_direction",
     "envelope : kinematics : team_clock",
     "match_model",
 ]
@@ -104,6 +104,7 @@ source_modules = [
     "recovery_clock.open_questions",
     "recovery_clock.report",
     "recovery_clock.record_measures",
+    "recovery_clock.attack_direction",
 ]
 forbidden_modules = ["matplotlib", "mplsoccer"]
 

@@ -1,6 +1,7 @@
 from dataclasses import replace
 
 import numpy as np
+import pandas as pd
 
 from recovery_clock.match_model import MatchTracking, PossessionLoss, RecoverySettings
 from recovery_clock.recovery import (
@@ -195,3 +196,39 @@ def test_a_kept_loss_carries_its_window_and_records():
     assert [record["player_id"] for record in outcome.records] == [1]
     assert outcome.records[0]["loss_frame"] == 50
     assert outcome.records[0]["window_seconds"] == 5.0
+
+
+def match_with_teams_switching_ends_at_half_time() -> MatchTracking:
+    first_half = synthetic_match(defender_speed=3.0)
+    player_x = np.concatenate([first_half.player_x, -first_half.player_x])
+    player_y = np.concatenate([first_half.player_y, -first_half.player_y])
+    ball_x = np.concatenate([first_half.ball_x, -first_half.ball_x])
+    ball_y = np.concatenate([first_half.ball_y, -first_half.ball_y])
+    player_detected = np.concatenate([first_half.player_detected, first_half.player_detected])
+    halves = np.array([1, 2], dtype=np.int8)
+    periods = np.repeat(halves, FRAME_COUNT)
+    frame_numbers = np.arange(2 * FRAME_COUNT)
+    return replace(
+        first_half,
+        frame_numbers=frame_numbers,
+        periods=periods,
+        ball_x=ball_x,
+        ball_y=ball_y,
+        player_x=player_x,
+        player_y=player_y,
+        player_detected=player_detected,
+    )
+
+
+def test_a_match_whose_teams_switch_ends_at_half_time_gives_the_same_records_in_both_halves():
+    match = match_with_teams_switching_ends_at_half_time()
+    first_half_loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=None)
+    second_half_loss = PossessionLoss(frame_number=250, period=2, losing_team_id=100, window_end_frame=None)
+    losses = [first_half_loss, second_half_loss]
+    attack_signs = {(1, 100): 1.0, (2, 100): -1.0}
+    records = match_recovery_records(match, losses, attack_signs, RecoverySettings())
+    records_without_the_loss = records.drop(columns=["loss_frame", "period"])
+    assert len(records) == 2
+    pd.testing.assert_series_equal(
+        records_without_the_loss.iloc[0], records_without_the_loss.iloc[1], check_names=False
+    )

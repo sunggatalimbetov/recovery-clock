@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from recovery_clock.attack_direction import known_attack_direction
 from recovery_clock.match_model import MatchTracking, RecoverySettings
 from recovery_clock.open_questions import (
     MINIMUM_MATCHES_PER_PLAYER,
@@ -58,7 +59,7 @@ def window_exclusion_reason(match: MatchTracking, frame_range: tuple[int, int]) 
 def unit_row(session: MatchSession, outcome: LossOutcome, start_index: int) -> dict:
     match = session.tracking
     loss = outcome.loss
-    attack_sign = session.attack_signs[(loss.period, loss.losing_team_id)]
+    attack_direction = known_attack_direction(session.attack_signs, loss)
     half_length, _ = pitch_half_dimensions(session)
     ball_x = float(match.ball_x[start_index])
     ball_y = float(match.ball_y[start_index])
@@ -69,7 +70,7 @@ def unit_row(session: MatchSession, outcome: LossOutcome, start_index: int) -> d
     return {
         "status": "unit",
         "match_id": match.match_id,
-        "distance_to_goal_line": half_length - (-attack_sign * ball_x),
+        "distance_to_goal_line": half_length - attack_direction.goalward(ball_x),
         "lateral_position": abs(ball_y),
         "upfield_count": len(outcome.records),
         "missed_recoveries": int(missed),
