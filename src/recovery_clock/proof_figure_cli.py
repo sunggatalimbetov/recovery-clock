@@ -94,7 +94,7 @@ def draw_target(axis: plt.Axes) -> None:
     )
 
 
-def style_axis(axis: plt.Axes, match_count: int, recovery_count: int) -> None:
+def label_axis(axis: plt.Axes, match_count: int, recovery_count: int) -> None:
     axis.set_xlabel("Wrong: recoveries where a player beat the method's time (%)", color=TEXT_COLOUR)
     y_label = "Loose: mean seconds between the method's time\nand the actual recovery"
     axis.set_ylabel(y_label, color=TEXT_COLOUR)
@@ -104,6 +104,9 @@ def style_axis(axis: plt.Axes, match_count: int, recovery_count: int) -> None:
         fontsize=11,
         color=TEXT_COLOUR,
     )
+
+
+def note_better_corner(axis: plt.Axes) -> None:
     axis.annotate(
         "better: rarely wrong and tight",
         (0.02, 0.1),
@@ -113,15 +116,28 @@ def style_axis(axis: plt.Axes, match_count: int, recovery_count: int) -> None:
         bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.5},
         zorder=4,
     )
+
+
+def limit_axis_and_grid(axis: plt.Axes) -> None:
     axis.set_xlim(left=-0.2)
     axis.set_ylim(bottom=0)
     axis.grid(color="#ececec", linewidth=0.8)
     axis.set_axisbelow(True)
+
+
+def style_spines_and_ticks(axis: plt.Axes) -> None:
     for side in ("top", "right"):
         axis.spines[side].set_visible(False)
     for side in ("left", "bottom"):
         axis.spines[side].set_color("#c4c4c4")
     axis.tick_params(colors=MUTED_TEXT_COLOUR)
+
+
+def style_axis(axis: plt.Axes, match_count: int, recovery_count: int) -> None:
+    label_axis(axis, match_count, recovery_count)
+    note_better_corner(axis)
+    limit_axis_and_grid(axis)
+    style_spines_and_ticks(axis)
 
 
 def violation_percent(summary: dict) -> float:

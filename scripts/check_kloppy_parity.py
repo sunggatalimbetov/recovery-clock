@@ -36,48 +36,59 @@ def common_rows(first: MatchTracking, second: MatchTracking) -> tuple[np.ndarray
     return first_rows, second_rows
 
 
+def positions_close(first: np.ndarray, second: np.ndarray) -> bool:
+    return bool(np.allclose(first, second, atol=POSITION_TOLERANCE_METRES, equal_nan=True))
+
+
+def player_problem(
+    skillcorner_tracking: MatchTracking,
+    kloppy_match: MatchTracking,
+    rows: tuple[np.ndarray, np.ndarray],
+    columns: tuple[int, int],
+) -> str | None:
+    first_rows, second_rows = rows
+    skillcorner_column, kloppy_column = columns
+    x_close = positions_close(
+        skillcorner_tracking.player_x[first_rows, skillcorner_column],
+        kloppy_match.player_x[second_rows, kloppy_column],
+    )
+    y_close = positions_close(
+        skillcorner_tracking.player_y[first_rows, skillcorner_column],
+        kloppy_match.player_y[second_rows, kloppy_column],
+    )
+    if x_close and y_close:
+        return None
+    player_id = skillcorner_tracking.player_ids[skillcorner_column]
+    return f"player {player_id} position differs"
+
+
 def position_problems(skillcorner_tracking: MatchTracking, kloppy_match: MatchTracking) -> list[str]:
-    first_rows, second_rows = common_rows(skillcorner_tracking, kloppy_match)
+    rows = common_rows(skillcorner_tracking, kloppy_match)
+    first_rows, second_rows = rows
     kloppy_column_of = {int(player_id): column for column, player_id in enumerate(kloppy_match.player_ids)}
     problems = []
-    ball_close = np.allclose(
-        skillcorner_tracking.ball_x[first_rows],
-        kloppy_match.ball_x[second_rows],
-        atol=POSITION_TOLERANCE_METRES,
-        equal_nan=True,
-    )
-    if not ball_close:
+    if not positions_close(skillcorner_tracking.ball_x[first_rows], kloppy_match.ball_x[second_rows]):
         problems.append("ball x differs")
     for column, player_id in enumerate(skillcorner_tracking.player_ids):
         kloppy_column = kloppy_column_of.get(int(player_id))
         if kloppy_column is None:
             problems.append(f"player {player_id} missing in kloppy")
             continue
-        player_close = np.allclose(
-            skillcorner_tracking.player_x[first_rows, column],
-            kloppy_match.player_x[second_rows, kloppy_column],
-            atol=POSITION_TOLERANCE_METRES,
-            equal_nan=True,
-        )
-        player_y_close = np.allclose(
-            skillcorner_tracking.player_y[first_rows, column],
-            kloppy_match.player_y[second_rows, kloppy_column],
-            atol=POSITION_TOLERANCE_METRES,
-            equal_nan=True,
-        )
-        if not (player_close and player_y_close):
-            problems.append(f"player {player_id} position differs")
+        problem = player_problem(skillcorner_tracking, kloppy_match, rows, (column, kloppy_column))
+        if problem is not None:
+            problems.append(problem)
     return problems
 
 
 def record_problems(skillcorner_records: pd.DataFrame, kloppy_records: pd.DataFrame) -> list[str]:
     keys = ["loss_frame", "player_id"]
-    merged = skillcorner_records.merge(kloppy_records, on=keys, how="outer", suffixes=("_sc", "_kloppy"))
+    suffixes = ("_skillcorner", "_kloppy")
+    merged = skillcorner_records.merge(kloppy_records, on=keys, how="outer", suffixes=suffixes)
     problems = []
     if len(merged) != len(skillcorner_records) or len(merged) != len(kloppy_records):
         problems.append(f"record counts {len(skillcorner_records)} vs {len(kloppy_records)}")
     for column in COMPARED_TIMES:
-        first = merged[f"{column}_sc"].to_numpy(dtype=float)
+        first = merged[f"{column}_skillcorner"].to_numpy(dtype=float)
         second = merged[f"{column}_kloppy"].to_numpy(dtype=float)
         if not np.allclose(first, second, atol=TIME_TOLERANCE_SECONDS, equal_nan=True):
             problems.append(f"{column} differs")

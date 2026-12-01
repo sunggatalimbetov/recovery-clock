@@ -155,7 +155,10 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `tightest_valid_parameter`: tightest parameter whose violation rate stays at or under 1%, or a clear error.
 - `least_violated_parameter`: parameter with the lowest violation rate, the smaller slack breaking ties.
 - `reaction_time_choice`: the tightest valid reaction time, else the least violated one, and whether it met the target.
-- `main`: runs the calibration and writes `calibration.json`.
+- `parse_arguments`: reads `--data-dir` and `--out`.
+- `calibration_summary`: the chosen parameters and the three grid tables, or exits with the error when no value is valid.
+- `write_calibration`: writes `calibration.json` and prints it.
+- `main`: runs the calibration.
 
 ## src/recovery_clock/figure.py
 - `MomentView`: everything needed to draw one moment.
@@ -175,7 +178,9 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 
 ## src/recovery_clock/counter_moment.py
 - `CounterCandidate`: one loss followed by danger inside the drawn window, with its records and score.
+- `MatchContext`: one match's folder, tracking, events, attack sides and recovery records.
 - `could_have_stopped_count`: defenders seen at both moments who could have been back before the danger but were not.
+- `candidate_for_loss`: the counter candidate for one loss, or None when it has no danger inside the window.
 - `match_candidates`: every such loss in one match.
 - `moment_title`: the plain-English title.
 - `best_counter`: the counter with the most defenders who could have stopped it.
@@ -198,10 +203,13 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 
 ## src/recovery_clock/open_questions_cli.py
 - `MatchInputs`: one match's tracking, events, records, attack sides and half length.
+- `window_or_ball_status`: why a loss with a window is excluded from question 1 (short window, ball missing), or None.
+- `unit_row`: the question 1 row of one loss that is kept.
 - `loss_unit`: the question 1 row for one loss, or why it is excluded.
 - `question_one_units`: question 1 rows for every loss in a data folder.
 - `debt_odds_ratio`: odds ratio per missed recovery, or None for a failed fit.
 - `leave_one_match_out`: pooled AUC and log loss of one model, each match predicted by the others.
+- `debt_verdict`: odds ratio, bootstrap interval, draw counts and pass mark for question 1.
 - `answer_question_one`: the question 1 result and pass mark.
 - `match_player_records`: one match's records with role group, block depth and possession share.
 - `question_two_records`: feasible records seen at both moments with every control, plus counts.
@@ -217,7 +225,11 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `draw_method`: one method's point and intervals.
 - `label_method`: one method's direct label, on the side of its point facing the middle of the axis.
 - `draw_target`: the dashed 1% violation line.
-- `style_axis`: axis labels, title and quiet grid.
+- `label_axis`: axis labels and title.
+- `note_better_corner`: the note marking the better corner.
+- `limit_axis_and_grid`: axis limits and quiet grid.
+- `style_spines_and_ticks`: hides top and right spines, greys the others and the ticks.
+- `style_axis`: axis labels, title, note, limits, grid, spines and ticks.
 - `violation_percent`: one method's mean violation rate in percent.
 - `render_proof`: the proof figure from an evaluation `results.json`, labels from its saved settings.
 - `main`: reads the results file and writes the PNG.
@@ -248,6 +260,8 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 ## scripts/check_kloppy_parity.py
 - `kloppy_tracking`: one SkillCorner match read through kloppy with kloppy's default coordinates.
 - `common_rows`: rows of two trackings that share a frame number.
+- `positions_close`: whether two position series agree within the tolerance.
+- `player_problem`: the message for one player whose x or y differs between the two readers, or None.
 - `position_problems`: ball and player positions that differ between the two readers.
 - `record_problems`: recovery times that differ between the two readers.
 - `main`: compares both readers on one match and fails on any difference.
@@ -325,6 +339,7 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `write_match`: writes the tiny fake SkillCorner folder.
 - `test_tracking_is_loaded_on_a_contiguous_frame_grid`: adapter frame grid and columns.
 - `test_losses_are_found_where_the_other_team_regains`: adapter loss detection and window end.
+- `test_the_attack_sign_of_a_team_follows_its_attacking_side_in_the_events`: attack sign from the events.
 - `events_with_blank`: fake events with one blank value, read back from CSV.
 - `test_a_blank_attacking_side_stops_with_a_clear_message`: no guessed attack direction.
 - `test_a_blank_first_possession_flag_stops_with_a_clear_message`: no losses invented from a blank flag.
