@@ -157,7 +157,7 @@ Method: `PREREG.md`, frozen before the run. Script: `recovery-clock-open-questio
 **What the claims become** ([ADR 0006](adr/0006-preregistered-questions.md)):
 
 - The tool is a hindsight video-room tool: for one lost ball, who could have been back and when. It is not a danger predictor, and the README must not say or imply that debt causes or forecasts chances.
-- Only team clocks are shown. Players are never ranked or scored by debt, in the README, the figures or the video.
+- No player is rated, scored or ranked across moments or matches, in the README, the figures, the video or the outputs. One moment may show what each seen player could have done and did. This narrows the pre-registered "only team clocks are shown" after the result, said openly in [ADR 0014](adr/0014-players-in-one-moment.md) and a PREREG addendum.
 - The physics bound, its violation rate on build (0.7%) and its 0.37 s gain over the rival (section 4) are unaffected by these results.
 
 ## 11. Locked bound on the check matches (rule written 1 Dec 2026, before the run)
