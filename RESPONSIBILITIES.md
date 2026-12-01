@@ -197,32 +197,50 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `render_moment`: the three-panel figure.
 
 ## src/recovery_clock/counter_moment.py
-- `CounterCandidate`: one loss followed by danger inside the drawn window, with its match session, records, attack direction, danger kind and score.
-- `CounterMoment`: the picked counter, complete for drawing: tracking, window, records in record order, their tracking columns, the listing order by possible time, attack direction, danger, title lines, score, player names and pitch size.
-- `could_have_stopped_count`: defenders seen at both moments who could have been back before the danger but were not.
+- `CounterCandidate`: one loss candidate (dangerous counter or calm window), with its match session, records, attack direction, danger kind and score.
+- `CounterMoment`: the picked moment, complete for drawing: tracking, window, records in record order, their tracking columns, the listing order by possible time, attack direction, danger, title lines, score, player names and pitch size.
+- `could_have_stopped_count`: defenders seen at both moments who could have been back before the danger (or window end) but were not.
 - `candidate_for_loss`: the counter candidate for one loss outcome, or None when it has no records, no attack direction or no danger inside the window.
-- `match_candidates`: every such loss in one match.
+- `calm_candidate_for_loss`: a loss with at least a 6 s window and no shot or box entry, or None.
+- `match_candidates`: every dangerous counter candidate in one match.
+- `match_calm_candidates`: every calm loss candidate in one match.
+- `moment_outcome_text`: what happened after the loss (the shot, the box entry, or neither).
 - `moment_title_lines`: the plain-English title, as a headline and a count line.
 - `defender_columns`: the tracking column of each record's player, built from one lookup.
 - `listing_order`: positions of the moment's records sorted by possible time, for the figure's numbered list.
 - `counter_moment`: completes a candidate into the moment the figure and the replay draw.
+- `all_candidates`: dangerous counter candidates across the given matches, stopping if there are none.
 - `best_counter`: the moment with the most defenders who could have stopped it.
+- `seen_back_count`: seen-at-both defenders who got back in time.
+- `seen_upfield_count`: seen-at-both defenders caught upfield.
+- `recovery_rank`: orders calm moments by seen defenders back, then seen defenders upfield.
+- `best_recovery`: the calm moment where no seen defender missed and the most got back.
+- `ball_distance_to_goal_line`: how far the loss was from the losing team's own goal line.
+- `is_too_fast`: lost at least 35 m from goal, and no upfield defender could be back before the danger.
+- `too_fast_rank`: orders too-fast counters by seen upfield defenders, then total upfield defenders.
+- `best_too_fast`: the too-fast counter with the most seen upfield defenders.
 
 ## src/recovery_clock/figure_cli.py
 - `build_view`: the figure's view of the picked moment.
 - `main`: picks the counter in a data folder (or one match) and writes the PNG.
 
 ## src/recovery_clock/replay_cli.py
-- `ReplayScene`: the picked moment with whether each upfield defender was seen and his name.
+- `ReplayScene`: the picked moment with whether each upfield defender was seen, his name, two-line headline, lead-in start row, filled ball tracks and goal-side margin.
+- `lead_in_first_row`: the first row drawn, 2 s before the loss.
+- `filled_ball_tracks`: the ball's plotted x and y tracks from the first drawn row to the window end, gaps filled.
 - `build_scene`: the scene for a moment; guessed defenders get no name.
 - `frame_positions`: player positions in one frame, flipped so the losing team defends the left goal.
 - `team_masks`: which players belong to the losing and the regaining team.
-- `status_text`: elapsed time and the could-be-back and actually-back counts.
+- `back_now_mask`: which upfield defenders are past the goal-side line in this frame.
+- `status_text`: before the loss, the loss itself, then elapsed time with the could-be-back and back-now counts.
+- `draw_other_players`: the regaining team, and the losing team's defenders already behind the ball, faded.
+- `draw_goal_side_line`: the dashed line 1 m goal-side of the ball.
 - `draw_frame`: draws one frame of the replay.
 - `draw_upfield_defenders`: marks, rings and names of the defenders caught upfield.
 - `animation_writer`: an MP4 or GIF writer chosen by the file name.
-- `render_replay`: animates the window plus a 2 s hold and saves it.
-- `main`: picks the counter and writes the replay.
+- `render_replay`: animates 2 s before the loss, the window and a 2 s hold, and saves it.
+- `chosen_match_directories`: match folders from one or more data folders, optionally one match.
+- `main`: picks the moment for the chosen state (time given away, got back, too fast) and writes the replay.
 
 ## src/recovery_clock/open_questions_cli.py
 - `window_exclusion_reason`: why a loss with a window is excluded from question 1 (window under 3 s, ball missing), or None.
@@ -315,6 +333,12 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_the_loss_with_the_most_seen_defenders_who_could_have_stopped_the_danger_is_picked`: the pick rule and its count.
 - `test_a_loss_whose_danger_comes_after_the_window_is_not_picked`: danger after the window end is not a candidate.
 - `test_the_title_names_the_match_the_clock_the_danger_and_the_counts`: the two title lines.
+- `calm_tracking_line`: one fake tracking frame where the seen home defenders get back in time.
+- `write_calm_match`: writes a fake match with two calm losses and no danger.
+- `test_got_back_picks_a_calm_loss_where_no_seen_defender_missed_and_most_got_back`: the got-back pick rule and calm title.
+- `too_fast_tracking_line`: one fake tracking frame where defenders start too far upfield to reach goal-side in 1 s.
+- `write_too_fast_match`: writes a fake match with two quick counters far from goal.
+- `test_too_fast_picks_a_far_counter_where_nobody_could_be_back_and_most_are_seen`: the too-fast pick rule and title.
 
 ## tests/test_evaluation.py
 - `one_achieved_recovery`: a one-row table of a made-up achieved recovery with a chosen possible time.

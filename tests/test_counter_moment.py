@@ -2,7 +2,7 @@ import json
 
 import pandas as pd
 
-from recovery_clock.counter_moment import best_counter
+from recovery_clock.counter_moment import MOMENT_PICKERS, best_counter
 from recovery_clock.match_model import RecoverySettings
 
 FRAME_COUNT = 200
@@ -123,5 +123,121 @@ def test_the_title_names_the_match_the_clock_the_danger_and_the_counts(tmp_path)
     assert moment.title_lines == [
         "Match 77. Home lose the ball at 0:05; Away shoot 4.5 s later.",
         "3 of the 3 Home players caught upfield could have been back goal-side of the ball by then "
+        "(1 off camera). 0 got there.",
+    ]
+
+
+def calm_tracking_line(frame_number: int) -> str:
+    step = max(frame_number - 20, 0) * 0.5
+    players = [
+        {"player_id": 1, "x": 15.0 - step, "y": 5.0, "is_detected": True},
+        {"player_id": 2, "x": 16.0 - step, "y": -5.0, "is_detected": True},
+        {"player_id": 5, "x": 20.0, "y": 15.0, "is_detected": False},
+        {"player_id": 3, "x": -50.0, "y": 0.0, "is_detected": True},
+        {"player_id": 4, "x": -20.0, "y": 0.0, "is_detected": True},
+    ]
+    frame = {"frame": frame_number, "period": 1, "ball_data": {"x": 10.0, "y": 0.0}, "player_data": players}
+    return json.dumps(frame)
+
+
+def write_calm_match(directory):
+    match_directory = directory / "matches" / "88"
+    match_directory.mkdir(parents=True)
+    (match_directory / "88_match.json").write_text(json.dumps(fake_metadata()))
+    lines = [calm_tracking_line(frame_number) for frame_number in range(FRAME_COUNT)]
+    (match_directory / "88_tracking_extrapolated.jsonl").write_text("\n".join(lines) + "\n")
+    rows = [
+        (5, 15, 100, "Home", "pass_reception", "left_to_right", "pass", 0, 0),
+        (20, 90, 200, "Away", "recovery", "right_to_left", "pass", 0, 2),
+        (110, 125, 100, "Home", "pass_reception", "left_to_right", "pass", 0, 11),
+        (130, 180, 200, "Away", "recovery", "right_to_left", "pass", 0, 13),
+    ]
+    columns = [
+        "frame_start",
+        "frame_end",
+        "team_id",
+        "team_shortname",
+        "start_type",
+        "attacking_side",
+        "end_type",
+        "minute_start",
+        "second_start",
+    ]
+    table = pd.DataFrame(rows, columns=columns)
+    table["event_type"] = "player_possession"
+    table["period"] = 1
+    table["first_player_possession_in_team_possession"] = True
+    table["penalty_area_end"] = False
+    table["lead_to_shot"] = False
+    table.to_csv(match_directory / "88_dynamic_events.csv", index=False)
+    return match_directory
+
+
+def test_got_back_picks_a_calm_loss_where_no_seen_defender_missed_and_most_got_back(tmp_path):
+    match_directory = write_calm_match(tmp_path)
+    moment = MOMENT_PICKERS["got-back"]([match_directory], RecoverySettings())
+    assert moment.loss.frame_number == 20
+    assert moment.danger_kind == ""
+    assert moment.title_lines == [
+        "Match 88. Home lose the ball at 0:02; Away get no shot or box entry in the next 8.0 s.",
+        "3 of the 3 Home players caught upfield could have been back goal-side of the ball by then "
+        "(1 off camera). 2 got there.",
+    ]
+
+
+def too_fast_tracking_line(frame_number: int) -> str:
+    players = [
+        {"player_id": 1, "x": 35.0, "y": 5.0, "is_detected": True},
+        {"player_id": 2, "x": 36.0, "y": -5.0, "is_detected": True},
+        {"player_id": 5, "x": 37.0, "y": 15.0, "is_detected": False},
+        {"player_id": 3, "x": -50.0, "y": 0.0, "is_detected": True},
+        {"player_id": 4, "x": -20.0, "y": 0.0, "is_detected": True},
+    ]
+    frame = {"frame": frame_number, "period": 1, "ball_data": {"x": 10.0, "y": 0.0}, "player_data": players}
+    return json.dumps(frame)
+
+
+def write_too_fast_match(directory):
+    match_directory = directory / "matches" / "99"
+    match_directory.mkdir(parents=True)
+    (match_directory / "99_match.json").write_text(json.dumps(fake_metadata()))
+    lines = [too_fast_tracking_line(frame_number) for frame_number in range(FRAME_COUNT)]
+    (match_directory / "99_tracking_extrapolated.jsonl").write_text("\n".join(lines) + "\n")
+    rows = [
+        (5, 15, 100, "Home", "pass_reception", "left_to_right", "pass", 0, 0),
+        (20, 30, 200, "Away", "recovery", "right_to_left", "shot", 0, 2),
+        (60, 90, 100, "Home", "pass_reception", "left_to_right", "pass", 0, 6),
+        (95, 98, 200, "Away", "pass_reception", "right_to_left", "pass", 0, 9),
+        (100, 110, 100, "Home", "recovery", "left_to_right", "shot", 0, 10),
+        (140, 170, 200, "Away", "pass_reception", "right_to_left", "pass", 0, 14),
+    ]
+    columns = [
+        "frame_start",
+        "frame_end",
+        "team_id",
+        "team_shortname",
+        "start_type",
+        "attacking_side",
+        "end_type",
+        "minute_start",
+        "second_start",
+    ]
+    table = pd.DataFrame(rows, columns=columns)
+    table["event_type"] = "player_possession"
+    table["period"] = 1
+    table["first_player_possession_in_team_possession"] = True
+    table["penalty_area_end"] = False
+    table["lead_to_shot"] = False
+    table.to_csv(match_directory / "99_dynamic_events.csv", index=False)
+    return match_directory
+
+
+def test_too_fast_picks_a_far_counter_where_nobody_could_be_back_and_most_are_seen(tmp_path):
+    match_directory = write_too_fast_match(tmp_path)
+    moment = MOMENT_PICKERS["too-fast"]([match_directory], RecoverySettings())
+    assert moment.loss.frame_number == 20
+    assert moment.title_lines == [
+        "Match 99. Home lose the ball at 0:02; Away shoot 1.0 s later.",
+        "0 of the 3 Home players caught upfield could have been back goal-side of the ball by then "
         "(1 off camera). 0 got there.",
     ]

@@ -70,9 +70,11 @@ recovery-clock-evaluate --data-dir ~/recovery-data/check --out out/check
 recovery-clock-proof-figure --results out/check/results.json --out out/proof.png
 recovery-clock-figure --data-dir ~/recovery-data/build --out out/moment.png
 recovery-clock-replay --data-dir ~/recovery-data/build --out out/replay.gif
+recovery-clock-replay --data-dir ~/recovery-data/build ~/recovery-data/check --state got-back --out out/got-back.gif
+recovery-clock-replay --data-dir ~/recovery-data/build ~/recovery-data/check --state too-fast --out out/too-fast.gif
 ```
 
-These reproduce the locked values, the results above and both figures. MP4 replays need [ffmpeg](https://ffmpeg.org/); GIFs do not.
+These reproduce the locked values, results and figures. MP4 replays need [ffmpeg](https://ffmpeg.org/); GIFs do not.
 
 Other providers work through kloppy, given a table of losses (`frame`, `period`, `losing_team_id`, `regain_frame`):
 
@@ -104,6 +106,6 @@ kloppy, databallpy, unravelsports, floodlight and SkillCorner's event labels off
 
 ## Next
 
-After the cup: a pull request adding the core to databallpy as a features module, and a PyPI release ([ADR 0009](docs/adr/0009-upstream-target.md)). The core modules need only numpy and pandas.
+PyPI release and upstream pull requests to kloppy and databallpy ([ADR 0015](docs/adr/0015-unified-reachability-and-slices.md)). Core modules need only numpy and pandas.
 
 MIT licence. Full method: [`docs/PROOF.md`](docs/PROOF.md); decisions: [`docs/adr/`](docs/adr/).
