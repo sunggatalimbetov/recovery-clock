@@ -70,6 +70,8 @@ def draw_method(axis: plt.Axes, summary: dict, style: dict) -> None:
         textcoords="offset points",
         fontsize=10,
         color=TEXT_COLOUR,
+        bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.5},
+        zorder=4,
     )
 
 
