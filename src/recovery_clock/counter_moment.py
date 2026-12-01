@@ -1,9 +1,11 @@
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
-from recovery_clock.match_model import PossessionLoss, RecoverySettings
+from recovery_clock.attack_direction import AttackDirection, loss_attack_direction
+from recovery_clock.match_model import MatchTracking, PossessionLoss, RecoverySettings
 from recovery_clock.record_measures import (
     could_be_back_by,
     could_be_back_count,
@@ -16,6 +18,8 @@ from recovery_clock.skillcorner_adapter import (
     MatchSession,
     first_danger,
     open_match_session,
+    pitch_half_dimensions,
+    player_short_names,
     possession_loss_moments,
     team_short_names,
 )
@@ -29,9 +33,26 @@ class CounterCandidate:
     loss: PossessionLoss
     records: pd.DataFrame
     window: tuple[int, int]
+    attack_direction: AttackDirection
     danger_seconds: float
     danger_kind: str
     could_have_stopped: int
+
+
+@dataclass(frozen=True)
+class CounterMoment:
+    tracking: MatchTracking
+    loss: PossessionLoss
+    window: tuple[int, int]
+    records: pd.DataFrame
+    defender_columns: np.ndarray
+    attack_direction: AttackDirection
+    danger_seconds: float
+    danger_kind: str
+    title_lines: list[str]
+    could_have_stopped: int
+    player_names: dict[int, str]
+    pitch_half_dimensions: tuple[float, float]
 
 
 def could_have_stopped_count(records: pd.DataFrame, danger_seconds: float) -> int:
@@ -45,7 +66,8 @@ def candidate_for_loss(session: MatchSession, outcome: LossOutcome) -> CounterCa
     loss = outcome.loss
     window = outcome.window_frame_range
     danger = first_danger(session.timeline, loss, match.frame_rate)
-    if window is None or danger is None or not outcome.records:
+    attack_direction = loss_attack_direction(session.attack_signs, loss)
+    if window is None or danger is None or attack_direction is None or not outcome.records:
         return None
     window_end_frame = loss.frame_number + window[1] - window[0]
     if danger.frame > window_end_frame:
@@ -58,6 +80,7 @@ def candidate_for_loss(session: MatchSession, outcome: LossOutcome) -> CounterCa
         loss=loss,
         records=loss_records,
         window=window,
+        attack_direction=attack_direction,
         danger_seconds=danger_seconds,
         danger_kind=danger.kind,
         could_have_stopped=stopped,
@@ -71,7 +94,7 @@ def match_candidates(match_directory: Path, settings: RecoverySettings) -> list[
     return [candidate for candidate in candidates if candidate is not None]
 
 
-def moment_title(candidate: CounterCandidate) -> str:
+def moment_title_lines(candidate: CounterCandidate) -> list[str]:
     session = candidate.session
     moments = possession_loss_moments(session.timeline).set_index("loss_frame")
     moment = moments.loc[candidate.loss.frame_number]
@@ -82,16 +105,48 @@ def moment_title(candidate: CounterCandidate) -> str:
     possible_count = could_be_back_count(records, candidate.danger_seconds)
     actual_count = was_back_count(records, candidate.danger_seconds)
     guessed_count = int((~seen_at_both(records)).sum())
-    return (
+    headline = (
         f"Match {session.tracking.match_id}. {losing_team} lose the ball at {clock_text}; "
-        f"{moment['regaining_team']} {danger_verb} {candidate.danger_seconds:.1f} s later.\n"
+        f"{moment['regaining_team']} {danger_verb} {candidate.danger_seconds:.1f} s later."
+    )
+    count_line = (
         f"{possible_count} of the {len(records)} {losing_team} players caught upfield could have been back "
         f"goal-side of the ball by then ({guessed_count} off camera). {actual_count} got there."
     )
+    return [headline, count_line]
 
 
-def best_counter(match_directories: list[Path], settings: RecoverySettings) -> CounterCandidate:
+def defender_columns(tracking: MatchTracking, records: pd.DataFrame) -> np.ndarray:
+    column_of = {int(player_id): column for column, player_id in enumerate(tracking.player_ids)}
+    return np.array([column_of[int(player_id)] for player_id in records["player_id"]])
+
+
+def counter_moment(candidate: CounterCandidate) -> CounterMoment:
+    session = candidate.session
+    drawn_records = candidate.records.sort_values("envelope_time", na_position="last")
+    columns = defender_columns(session.tracking, drawn_records)
+    title_lines = moment_title_lines(candidate)
+    player_names = player_short_names(session)
+    half_dimensions = pitch_half_dimensions(session)
+    return CounterMoment(
+        tracking=session.tracking,
+        loss=candidate.loss,
+        window=candidate.window,
+        records=drawn_records,
+        defender_columns=columns,
+        attack_direction=candidate.attack_direction,
+        danger_seconds=candidate.danger_seconds,
+        danger_kind=candidate.danger_kind,
+        title_lines=title_lines,
+        could_have_stopped=candidate.could_have_stopped,
+        player_names=player_names,
+        pitch_half_dimensions=half_dimensions,
+    )
+
+
+def best_counter(match_directories: list[Path], settings: RecoverySettings) -> CounterMoment:
     candidates = [candidate for path in match_directories for candidate in match_candidates(path, settings)]
     if not candidates:
         raise SystemExit("No loss in this data is followed by a shot or box entry inside the window.")
-    return max(candidates, key=lambda candidate: candidate.could_have_stopped)
+    best_candidate = max(candidates, key=lambda candidate: candidate.could_have_stopped)
+    return counter_moment(best_candidate)

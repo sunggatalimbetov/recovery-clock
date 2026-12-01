@@ -25,6 +25,7 @@ class MomentView:
     attack_direction: AttackDirection
     losing_team_id: int
     records: pd.DataFrame
+    defender_columns: np.ndarray
     title: str
     player_names: dict[int, str]
     danger_seconds: float
@@ -69,10 +70,9 @@ def draw_players(axis: plt.Axes, view: MomentView) -> None:
     axis.scatter(ball_x[:1], ball_y[:1], s=30, color=BALL_COLOUR, zorder=4)
 
 
-def guessed_defender_columns(view: MomentView) -> list[int]:
-    column_of = {int(player_id): column for column, player_id in enumerate(view.match.player_ids)}
-    guessed_ids = view.records.loc[~seen_at_both(view.records), "player_id"]
-    return [column_of[int(player_id)] for player_id in guessed_ids]
+def guessed_defender_columns(view: MomentView) -> np.ndarray:
+    seen = seen_at_both(view.records).to_numpy()
+    return view.defender_columns[~seen]
 
 
 def draw_guessed_defenders(axis: plt.Axes, view: MomentView) -> None:
@@ -98,15 +98,9 @@ def defender_line(number: int, record: pd.Series, seen: bool, view: MomentView) 
     return f"{number}  {shown_name}: could {could_text}, did {did_text}"
 
 
-def ordered_records(view: MomentView) -> pd.DataFrame:
-    return view.records.sort_values("envelope_time", na_position="last")
-
-
 def label_defenders(axis: plt.Axes, view: MomentView) -> None:
     match = view.match
-    column_of = {int(player_id): column for column, player_id in enumerate(match.player_ids)}
-    for number, (_, record) in enumerate(ordered_records(view).iterrows(), start=1):
-        column = column_of[int(record["player_id"])]
+    for number, column in enumerate(view.defender_columns, start=1):
         raw_start_x = match.player_x[view.start_index, column]
         raw_start_y = match.player_y[view.start_index, column]
         start_x, start_y = view.attack_direction.display(raw_start_x, raw_start_y)
@@ -114,7 +108,7 @@ def label_defenders(axis: plt.Axes, view: MomentView) -> None:
 
 
 def list_defenders(axis: plt.Axes, view: MomentView) -> None:
-    records = ordered_records(view)
+    records = view.records
     seen = seen_at_both(records)
     lines = [
         defender_line(number, record, seen[label], view)
