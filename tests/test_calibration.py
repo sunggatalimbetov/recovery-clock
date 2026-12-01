@@ -63,6 +63,10 @@ def test_a_reaction_time_within_the_violation_target_meets_the_rule():
 
 def test_with_no_valid_reaction_time_the_least_violated_one_is_used_and_flagged():
     table = pd.DataFrame(
-        {"parameter": [0.0, 0.5, 1.0], "violation_rate": [0.14, 0.2, 0.3], "mean_slack": [1.4, 1.0, 0.7]}
+        {
+            "parameter": [1.0, 0.0, 0.5, 0.25],
+            "violation_rate": [0.3, 0.14, 0.2, 0.14],
+            "mean_slack": [0.7, 1.4, 1.0, 1.2],
+        }
     )
-    assert reaction_time_choice(table) == (0.0, False)
+    assert reaction_time_choice(table) == (0.25, False)

@@ -252,7 +252,7 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_the_tightest_value_within_the_violation_target_is_picked`: the pick rule.
 - `test_a_grid_with_no_valid_value_stops_with_a_clear_message`: no crash when nothing meets the target.
 - `test_a_reaction_time_within_the_violation_target_meets_the_rule`: the 1% rule applies to the rival's reaction time.
-- `test_with_no_valid_reaction_time_the_least_violated_one_is_used_and_flagged`: a rival that never meets the target is still locked, and flagged.
+- `test_with_no_valid_reaction_time_the_least_violated_one_is_used_and_flagged`: a rival that never meets the target is still locked at its least violated value (smaller slack on a tie), and flagged.
 
 ## tests/test_envelope_properties.py
 - `feasible_displacement`: simulates a run that respects the speed and acceleration limits; the runs always include the flat-out one.
