@@ -14,6 +14,16 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `goal_side_counts`: how many defenders have reached goal-side by each time.
 - `kth_recovery_time`: time at which the k-th defender reaches goal-side, or NaN.
 
+## src/recovery_clock/record_measures.py
+- `seen_at_both`: whether each record was seen at the loss and at the end.
+- `recovery_debt`: seconds each record gave away: actual time, or the window end, minus possible time.
+- `could_be_back_by`: whether each record could be back by a time; a missing possible time never counts.
+- `was_back_by`: whether each record was back by a time; a missing actual time never counts.
+- `could_be_back_count`: how many records could be back by a time.
+- `was_back_count`: how many records were back by a time.
+- `could_be_back_counts`: how many records could be back by each of several times.
+- `was_back_counts`: how many records were back by each of several times.
+
 ## src/recovery_clock/kinematics.py
 - `seconds_to_frames`: converts a duration in seconds to a whole number of frames (at least one).
 - `smooth_positions`: centred moving average of positions over a window given in seconds.
@@ -107,10 +117,9 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `method_summary`: violation rate and mean slack per bound with match bootstrap intervals.
 - `paired_tightness`: mean paired slack gain of the envelope over one rival.
 - `dominance_check`: counts records where the envelope is earlier than the top-speed bound (must be zero).
-- `seen_at_both`: whether each record was seen at the loss and at the end.
 - `mean_or_nan`: mean of a series, or NaN when it is empty.
 - `seen_split`: violation rates for seen versus guessed defenders.
-- `recovery_debt`: seconds each feasible recovery was late, censored at the window end.
+- `feasible_recoveries`: records with a possible time, with their recovery debt in seconds and whether they never got back.
 
 ## src/recovery_clock/evidence.py
 - `debt_summary`: average debt and share of feasible recoveries never made.
@@ -194,7 +203,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `main`: picks the counter in a data folder (or one match) and writes the PNG.
 
 ## src/recovery_clock/replay_cli.py
-- `ReplayScene`: one counter with its upfield defenders, their times, names, the danger label and a one-line headline.
+- `ReplayScene`: one counter with its upfield defenders, whether each was seen, their names, the danger label and a one-line headline.
 - `build_scene`: the scene for a counter; guessed defenders get no name.
 - `frame_positions`: player positions in one frame, flipped so the losing team defends the left goal.
 - `team_masks`: which players belong to the losing and the regaining team.
@@ -315,6 +324,14 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_bootstrap_keeps_the_registered_number_of_valid_draws`: 2,000 valid draws.
 - `test_bootstrap_is_void_when_every_draw_fails`: stops at 2,100 draws and is void.
 - `test_missed_recoveries_count_only_strictly_after_three_seconds`: the debt measure's edge cases.
+
+## tests/test_record_measures.py
+- `four_records`: four made-up records, two with a missing actual time and one with a missing possible time.
+- `test_recovery_debt_is_the_actual_time_or_the_window_end_minus_the_possible_time`: hand-computed debts, NaN without a possible time.
+- `test_seen_at_both_needs_the_defender_seen_at_the_loss_and_at_the_end`: both flags must be true.
+- `test_a_missing_time_never_counts_as_back`: missing possible and actual times are never back.
+- `test_back_by_a_time_includes_a_time_equal_to_it`: the count at a time includes records reaching exactly then.
+- `test_counts_by_each_time_step_up_at_each_time`: worked example of the counts over several times.
 
 ## tests/test_recovery_records.py
 - `synthetic_match`: a three-player match with a defender jogging back.

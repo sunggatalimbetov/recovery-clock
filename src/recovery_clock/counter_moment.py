@@ -3,8 +3,14 @@ from pathlib import Path
 
 import pandas as pd
 
-from recovery_clock.evaluation import seen_at_both
 from recovery_clock.match_model import PossessionLoss, RecoverySettings
+from recovery_clock.record_measures import (
+    could_be_back_by,
+    could_be_back_count,
+    seen_at_both,
+    was_back_by,
+    was_back_count,
+)
 from recovery_clock.recovery import LossOutcome, match_loss_outcomes
 from recovery_clock.skillcorner_adapter import (
     MatchSession,
@@ -29,8 +35,8 @@ class CounterCandidate:
 
 
 def could_have_stopped_count(records: pd.DataFrame, danger_seconds: float) -> int:
-    could_be_back = records["envelope_time"] <= danger_seconds
-    was_back = records["actual_time"] <= danger_seconds
+    could_be_back = could_be_back_by(records, danger_seconds)
+    was_back = was_back_by(records, danger_seconds)
     return int((could_be_back & ~was_back & seen_at_both(records)).sum())
 
 
@@ -73,8 +79,8 @@ def moment_title(candidate: CounterCandidate) -> str:
     danger_verb = DANGER_VERBS[candidate.danger_kind]
     losing_team = team_short_names(session)[candidate.loss.losing_team_id]
     records = candidate.records
-    possible_count = int((records["envelope_time"] <= candidate.danger_seconds).sum())
-    actual_count = int((records["actual_time"] <= candidate.danger_seconds).sum())
+    possible_count = could_be_back_count(records, candidate.danger_seconds)
+    actual_count = was_back_count(records, candidate.danger_seconds)
     guessed_count = int((~seen_at_both(records)).sum())
     return (
         f"Match {session.tracking.match_id}. {losing_team} lose the ball at {clock_text}; "

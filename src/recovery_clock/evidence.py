@@ -5,12 +5,12 @@ from recovery_clock.evaluation import (
     achieved_recoveries,
     add_slack_columns,
     dominance_check,
+    feasible_recoveries,
     method_summary,
     paired_tightness,
-    recovery_debt,
-    seen_at_both,
     seen_split,
 )
+from recovery_clock.record_measures import seen_at_both
 from recovery_clock.statistics import match_bootstrap_mean, unit_bootstrap_correlation
 from recovery_clock.team_clock import kth_recovery_time
 
@@ -82,7 +82,7 @@ def records_per_match(records: pd.DataFrame, achieved: pd.DataFrame) -> dict[str
 def build_evidence(records: pd.DataFrame) -> dict:
     achieved = achieved_recoveries(records)
     achieved = add_slack_columns(achieved)
-    feasible = recovery_debt(records)
+    feasible = feasible_recoveries(records)
     return {
         "matches": int(records["match_id"].nunique()),
         "defender_loss_records": len(records),

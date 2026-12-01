@@ -4,9 +4,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from recovery_clock.evaluation import seen_at_both
 from recovery_clock.match_model import MatchTracking
-from recovery_clock.team_clock import goal_side_counts
+from recovery_clock.record_measures import could_be_back_counts, seen_at_both, was_back_counts
 
 DEFENDING_COLOUR = "#1f5fa8"
 ATTACKING_COLOUR = "#c8402f"
@@ -88,8 +87,7 @@ def time_text(seconds: float) -> str:
     return "never" if np.isnan(seconds) else f"{seconds:.1f} s"
 
 
-def defender_line(number: int, record: pd.Series, view: MomentView) -> str:
-    seen = bool(record["seen_at_loss"]) and bool(record["seen_at_end"])
+def defender_line(number: int, record: pd.Series, seen: bool, view: MomentView) -> str:
     player_id = int(record["player_id"])
     player_name = view.player_names.get(player_id, str(player_id))
     shown_name = player_name if seen else "guessed (off camera)"
@@ -114,8 +112,10 @@ def label_defenders(axis: plt.Axes, view: MomentView) -> None:
 
 def list_defenders(axis: plt.Axes, view: MomentView) -> None:
     records = ordered_records(view)
+    seen = seen_at_both(records)
     lines = [
-        defender_line(number, record, view) for number, (_, record) in enumerate(records.iterrows(), start=1)
+        defender_line(number, record, seen[label], view)
+        for number, (label, record) in enumerate(records.iterrows(), start=1)
     ]
     listing = "\n".join(lines)
     axis.axis("off")
@@ -130,8 +130,8 @@ def mark_danger(axis: plt.Axes, danger_seconds: float, danger_label: str) -> Non
 def draw_clock(axis: plt.Axes, view: MomentView) -> None:
     frame_count = view.end_index - view.start_index + 1
     elapsed_seconds = np.arange(frame_count) / view.match.frame_rate
-    possible_counts = goal_side_counts(view.records["envelope_time"].to_numpy(), elapsed_seconds)
-    actual_counts = goal_side_counts(view.records["actual_time"].to_numpy(), elapsed_seconds)
+    possible_counts = could_be_back_counts(view.records, elapsed_seconds)
+    actual_counts = was_back_counts(view.records, elapsed_seconds)
     axis.step(
         elapsed_seconds, possible_counts, where="post", color=POSSIBLE_COLOUR, linewidth=2, label="could be"
     )

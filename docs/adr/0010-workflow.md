@@ -12,6 +12,7 @@ Tests attach only here, never below:
 4. Calibration (added 30 Nov 2026): the grid sweep and the pick rule, tested on small made-up tables.
 5. Pre-registered statistics (added 1 Dec 2026): the formulas in `PREREG.md`, tested on small made-up data with known answers.
 6. The violation rule (added 1 Dec 2026, phase 5 finding 10): when a recorded time counts as a violation of a bound, tested on one-row made-up tables.
+7. Recovery record measures (added 1 Dec 2026): recovery debt, seen at both, and the could-be-back and was-back counts by a time, tested on small made-up tables.
 
 Every change is test-first: a failing test, then the smallest code that passes it.
 
