@@ -7,7 +7,7 @@ Status: accepted, 30 Nov 2026
 Tests attach only here, never below:
 
 1. The maths: possible time and actual time functions, tested with hypothesis property tests.
-2. One call for the whole job: tracking plus losses in, one row per defender per loss out, tested on small made-up matches with hand-computed answers.
+2. One call for the whole job: tracking plus losses in, one row per defender per loss out, tested on small made-up matches with hand-computed answers. Widened 1 Dec 2026: the per-loss outcomes that call is built from (window, records and why a loss was dropped) are tested at this point too.
 3. The adapters: SkillCorner files and kloppy datasets, tested on tiny fake files written by the tests.
 4. Calibration (added 30 Nov 2026): the grid sweep and the pick rule, tested on small made-up tables.
 5. Pre-registered statistics (added 1 Dec 2026): the formulas in `PREREG.md`, tested on small made-up data with known answers.

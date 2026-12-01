@@ -11,6 +11,7 @@ One meaning per word. Code, tests and docs use these words. Entries marked *(pha
 | **match session** | One match folder opened once: its metadata, tracking, possession timeline, losses and attack directions. Every command starts from one. |
 | **danger** | After a loss, the team that won the ball shoots or ends a possession in the penalty box within 15 s, before the losing team wins it back. Each loss has at most one first danger: its frame and whether it was a shot or a box entry. |
 | **window** | The time after a loss that we study: up to 8 s, ended early if the losing team wins the ball back, or *(phase 2)* the period ends. Windows shorter than 2 s are skipped. |
+| **loss outcome** | What the code made of one loss: its window, its recovery records, and why it was dropped if it was (no attack direction, window shorter than 2 s, or ball missing for the whole window). |
 | **goal-ward** | The direction towards the losing team's own goal. Positions are measured along it. |
 | **goal-side** | A defender is goal-side when he is at least the margin (1 m) closer to his own goal than the ball. |
 | **caught upfield** | A defender who needs to cover at least 0.5 m to be goal-side at the loss. Only these get a recovery record. |

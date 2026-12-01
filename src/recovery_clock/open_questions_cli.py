@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from recovery_clock.evaluation import seen_at_both
-from recovery_clock.match_model import MatchTracking, PossessionLoss, RecoverySettings
+from recovery_clock.match_model import MatchTracking, RecoverySettings
 from recovery_clock.open_questions import (
     MINIMUM_MATCHES_PER_PLAYER,
     MINIMUM_RECORDS_PER_PLAYER_MATCH,
@@ -20,7 +20,12 @@ from recovery_clock.open_questions import (
     missed_recoveries,
     percentile_interval,
 )
-from recovery_clock.recovery import match_recovery_records, window_frame_range
+from recovery_clock.recovery import (
+    NO_ATTACK_DIRECTION,
+    LossOutcome,
+    match_loss_outcomes,
+    match_recovery_records,
+)
 from recovery_clock.skillcorner_adapter import (
     MatchSession,
     block_depth_at_loss,
@@ -50,50 +55,47 @@ def window_exclusion_reason(match: MatchTracking, frame_range: tuple[int, int]) 
     return None
 
 
-def unit_row(
-    session: MatchSession, records: pd.DataFrame, loss: PossessionLoss, attack_sign: float, start_index: int
-) -> dict:
+def unit_row(session: MatchSession, outcome: LossOutcome, start_index: int) -> dict:
     match = session.tracking
+    loss = outcome.loss
+    attack_sign = session.attack_signs[(loss.period, loss.losing_team_id)]
     half_length, _ = pitch_half_dimensions(session)
     ball_x = float(match.ball_x[start_index])
     ball_y = float(match.ball_y[start_index])
-    loss_records = records.loc[records["loss_frame"] == loss.frame_number] if len(records) else records
-    missed = missed_recoveries(loss_records).get(loss.frame_number, 0) if len(loss_records) else 0
-    guessed = int((~seen_at_both(loss_records)).sum()) if len(loss_records) else 0
+    loss_records = pd.DataFrame(outcome.records)
+    missed = missed_recoveries(loss_records).get(loss.frame_number, 0) if outcome.records else 0
+    guessed = int((~seen_at_both(loss_records)).sum()) if outcome.records else 0
     danger = first_danger(session.timeline, loss, match.frame_rate)
     return {
         "status": "unit",
         "match_id": match.match_id,
         "distance_to_goal_line": half_length - (-attack_sign * ball_x),
         "lateral_position": abs(ball_y),
-        "upfield_count": len(loss_records),
+        "upfield_count": len(outcome.records),
         "missed_recoveries": int(missed),
         "guessed_records": guessed,
         "danger": float(danger is not None),
     }
 
 
-def loss_unit(
-    session: MatchSession, records: pd.DataFrame, loss: PossessionLoss, settings: RecoverySettings
-) -> dict:
-    attack_sign = session.attack_signs.get((loss.period, loss.losing_team_id))
-    frame_range = window_frame_range(session.tracking, loss, settings)
-    if attack_sign is None:
+def loss_unit(session: MatchSession, outcome: LossOutcome) -> dict:
+    if outcome.drop_reason == NO_ATTACK_DIRECTION:
         return {"status": "dropped by the code: no attack side"}
+    frame_range = outcome.window_frame_range
     if frame_range is None:
         return {"status": "dropped by the code: window under 2 s"}
     status = window_exclusion_reason(session.tracking, frame_range)
     if status is not None:
         return {"status": status}
-    return unit_row(session, records, loss, attack_sign, frame_range[0])
+    return unit_row(session, outcome, frame_range[0])
 
 
 def question_one_units(data_directory: Path, settings: RecoverySettings) -> pd.DataFrame:
     rows = []
     for match_directory in discover_match_directories(data_directory):
         session = open_match_session(match_directory)
-        records = match_recovery_records(session.tracking, session.losses, session.attack_signs, settings)
-        rows.extend(loss_unit(session, records, loss, settings) for loss in session.losses)
+        outcomes = match_loss_outcomes(session.tracking, session.losses, session.attack_signs, settings)
+        rows.extend(loss_unit(session, outcome) for outcome in outcomes)
     return pd.DataFrame(rows)
 
 

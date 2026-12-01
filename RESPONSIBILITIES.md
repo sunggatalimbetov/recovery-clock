@@ -28,20 +28,22 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `TransitionWindow`: goal-ward tracks of the losing team and the ball after one loss.
 
 ## src/recovery_clock/recovery.py
+- `LossOutcome`: one loss with its window rows, its records and why the code dropped it (no attack direction, window too short, ball missing for the whole window), or None when kept.
 - `SmoothedTracking`: a match with smoothed x positions and x velocities.
 - `smooth_match`: smooths positions once per match; start velocities use only earlier frames.
 - `window_frame_range`: start and end rows of the window after a loss, or None when too short.
 - `losing_team_outfield_columns`: columns of the losing team's outfield players.
 - `window_from_frames`: the transition window's goal-ward tracks, start velocities and seen flags over a found frame range.
-- `extract_window`: cuts the goal-ward window for one loss.
 - `seen_at_end`: whether the defender was seen when he got back, or at the window end if he never did.
 - `seen_flags`: two flags: whether the defender was seen at the loss and when he got back.
 - `bound_times`: when each bound (envelope, top speed, constant speed, time to intercept) first covers the required distance.
 - `defender_recovery_record`: actual, envelope and rival goal-side times for one defender, or None when already goal-side.
 - `window_recovery_records`: records for every defender in one window, each with his own top speed if given, else the shared one.
 - `tag_loss_records`: stamps match, loss frame, period and team onto the records of one loss, in place.
-- `loss_recovery_records`: records for one loss, or an empty list when its attack direction or window is missing.
-- `match_recovery_records`: records for every loss in one match.
+- `window_outcome`: the outcome of one loss with a window: dropped when the ball is missing for the whole window, else kept with its records.
+- `loss_outcome`: the outcome of one loss, dropped when it has no attack direction or its window is too short.
+- `match_loss_outcomes`: the outcome of every loss in one match.
+- `match_recovery_records`: records for every loss in one match, gathered from the outcomes.
 
 ## src/recovery_clock/skillcorner_adapter.py (SkillCorner only)
 - `discover_match_directories`: finds match folders under `<data-dir>/matches`.
@@ -182,7 +184,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 ## src/recovery_clock/counter_moment.py
 - `CounterCandidate`: one loss followed by danger inside the drawn window, with its match session, records, danger kind and score.
 - `could_have_stopped_count`: defenders seen at both moments who could have been back before the danger but were not.
-- `candidate_for_loss`: the counter candidate for one loss, or None when it has no danger inside the window.
+- `candidate_for_loss`: the counter candidate for one loss outcome, or None when it has no records or no danger inside the window.
 - `match_candidates`: every such loss in one match.
 - `moment_title`: the plain-English title.
 - `best_counter`: the counter with the most defenders who could have stopped it.
@@ -205,8 +207,8 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 
 ## src/recovery_clock/open_questions_cli.py
 - `window_exclusion_reason`: why a loss with a window is excluded from question 1 (window under 3 s, ball missing), or None.
-- `unit_row`: the question 1 row of one loss that is kept.
-- `loss_unit`: the question 1 row for one loss, or why it is excluded.
+- `unit_row`: the question 1 row of one loss outcome that is kept.
+- `loss_unit`: the question 1 row for one loss outcome, or why it is excluded.
 - `question_one_units`: question 1 rows for every loss in a data folder.
 - `debt_odds_ratio`: odds ratio per missed recovery, or None for a failed fit.
 - `leave_one_match_out`: pooled AUC and log loss of one model, each match predicted by the others.
@@ -332,6 +334,11 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_a_defender_off_camera_at_the_loss_is_guessed_there`: seen at loss is false.
 - `test_a_defender_off_camera_when_he_got_back_is_guessed_there`: seen at end is false.
 - `test_a_defender_who_never_got_back_is_judged_at_the_window_end`: the end is the window end.
+- `outcome_for`: the outcome of the synthetic loss with a given window end and attack directions.
+- `test_a_loss_with_no_attack_direction_is_dropped_for_that_reason`: no attack direction, no window, no records.
+- `test_a_loss_whose_window_is_under_two_seconds_is_dropped_for_that_reason`: window too short, no window, no records.
+- `test_a_loss_with_the_ball_missing_for_the_whole_window_is_dropped_with_its_window`: the window is kept, the records are empty.
+- `test_a_kept_loss_carries_its_window_and_records`: no drop reason, the window rows and the tagged records.
 
 ## tests/test_skillcorner_adapter.py
 - `player_entry`: one fake lineup entry.

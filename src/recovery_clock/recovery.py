@@ -20,6 +20,18 @@ from recovery_clock.kinematics import (
 )
 from recovery_clock.match_model import MatchTracking, PossessionLoss, RecoverySettings, TransitionWindow
 
+NO_ATTACK_DIRECTION = "no attack direction"
+WINDOW_TOO_SHORT = "window too short"
+BALL_MISSING_FOR_THE_WHOLE_WINDOW = "ball missing for the whole window"
+
+
+@dataclass(frozen=True)
+class LossOutcome:
+    loss: PossessionLoss
+    window_frame_range: tuple[int, int] | None
+    records: list[dict]
+    drop_reason: str | None
+
 
 @dataclass(frozen=True)
 class SmoothedTracking:
@@ -82,24 +94,6 @@ def window_from_frames(
         defender_initial_goalward_speed=initial_goalward_speed,
         defender_seen=defender_seen,
     )
-
-
-def extract_window(
-    tracking: SmoothedTracking,
-    loss: PossessionLoss,
-    attack_sign: float,
-    settings: RecoverySettings,
-) -> TransitionWindow | None:
-    match = tracking.match
-    frame_range = window_frame_range(match, loss, settings)
-    if frame_range is None:
-        return None
-    start_index, end_index = frame_range
-    window_slice = slice(start_index, end_index + 1)
-    raw_ball_goalward = -attack_sign * match.ball_x[window_slice]
-    if np.isnan(raw_ball_goalward).all():
-        return None
-    return window_from_frames(tracking, loss, attack_sign, frame_range, raw_ball_goalward)
 
 
 def seen_at_end(seen_track: np.ndarray, elapsed_seconds: np.ndarray, actual_time: float) -> bool:
@@ -192,23 +186,57 @@ def tag_loss_records(records: list[dict], match_id: str, loss: PossessionLoss) -
         )
 
 
-def loss_recovery_records(
+def window_outcome(
+    tracking: SmoothedTracking,
+    loss: PossessionLoss,
+    attack_sign: float,
+    frame_range: tuple[int, int],
+    player_top_speeds: dict[int, float],
+    settings: RecoverySettings,
+) -> LossOutcome:
+    match = tracking.match
+    start_index, end_index = frame_range
+    window_slice = slice(start_index, end_index + 1)
+    raw_ball_goalward = -attack_sign * match.ball_x[window_slice]
+    if np.isnan(raw_ball_goalward).all():
+        return LossOutcome(
+            loss=loss,
+            window_frame_range=frame_range,
+            records=[],
+            drop_reason=BALL_MISSING_FOR_THE_WHOLE_WINDOW,
+        )
+    window = window_from_frames(tracking, loss, attack_sign, frame_range, raw_ball_goalward)
+    records = window_recovery_records(window, player_top_speeds, settings)
+    tag_loss_records(records, match.match_id, loss)
+    return LossOutcome(loss=loss, window_frame_range=frame_range, records=records, drop_reason=None)
+
+
+def loss_outcome(
     tracking: SmoothedTracking,
     loss: PossessionLoss,
     attack_signs: dict[tuple[int, int], float],
     player_top_speeds: dict[int, float],
     settings: RecoverySettings,
-) -> list[dict]:
+) -> LossOutcome:
     attack_sign = attack_signs.get((loss.period, loss.losing_team_id))
     if attack_sign is None:
-        return []
-    window = extract_window(tracking, loss, attack_sign, settings)
-    if window is None:
-        return []
-    records = window_recovery_records(window, player_top_speeds, settings)
-    match_id = tracking.match.match_id
-    tag_loss_records(records, match_id, loss)
-    return records
+        return LossOutcome(loss=loss, window_frame_range=None, records=[], drop_reason=NO_ATTACK_DIRECTION)
+    frame_range = window_frame_range(tracking.match, loss, settings)
+    if frame_range is None:
+        return LossOutcome(loss=loss, window_frame_range=None, records=[], drop_reason=WINDOW_TOO_SHORT)
+    return window_outcome(tracking, loss, attack_sign, frame_range, player_top_speeds, settings)
+
+
+def match_loss_outcomes(
+    match: MatchTracking,
+    losses: list[PossessionLoss],
+    attack_signs: dict[tuple[int, int], float],
+    settings: RecoverySettings,
+    player_top_speeds: dict[int, float] | None = None,
+) -> list[LossOutcome]:
+    tracking = smooth_match(match, settings)
+    known_top_speeds = player_top_speeds or {}
+    return [loss_outcome(tracking, loss, attack_signs, known_top_speeds, settings) for loss in losses]
 
 
 def match_recovery_records(
@@ -218,10 +246,6 @@ def match_recovery_records(
     settings: RecoverySettings,
     player_top_speeds: dict[int, float] | None = None,
 ) -> pd.DataFrame:
-    tracking = smooth_match(match, settings)
-    known_top_speeds = player_top_speeds or {}
-    all_records = []
-    for loss in losses:
-        loss_records = loss_recovery_records(tracking, loss, attack_signs, known_top_speeds, settings)
-        all_records.extend(loss_records)
+    outcomes = match_loss_outcomes(match, losses, attack_signs, settings, player_top_speeds)
+    all_records = [record for outcome in outcomes for record in outcome.records]
     return pd.DataFrame(all_records)
