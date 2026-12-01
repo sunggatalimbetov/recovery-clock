@@ -1,6 +1,6 @@
 # 0006: Pre-registered open questions
 
-Status: accepted, 30 Nov 2026
+Status: accepted, 30 Nov 2026. The question 2 consequence is narrowed by [ADR 0014](0014-players-in-one-moment.md).
 
 ## Decision
 
