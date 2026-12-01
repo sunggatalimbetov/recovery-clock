@@ -45,6 +45,21 @@ From the review of the imported code (PR #1):
 12. `matplotlib.use("Agg")` runs on import and changes the backend for every user. Move it into the figure command. Fixed in PR #7.
 13. The property tests never start a player above his top speed, so that branch of the envelope is untested. Fixed in PR #8.
 
+## Phase 5 findings (review of `main` at 125b194, 1 Dec 2026)
+
+Clean install from a fresh clone (`pip install ".[kloppy,replay]"`) passed: all six commands run and reproduce 5.0 / 5.5 / 0.15, 0.67% and 0.37 s on build. Work each item test-first where code changes, one PR per item, explained to the author before it starts.
+
+1. **Must-fix, decided: option 2.** The reaction-delay rival is not unravelsports `time_to_intercept` (1.2.1). The real formula is `t = |u|·angle/π + τ + |d2 − (p1 + v1·τ)| / v_max`: the player keeps his start velocity during the reaction time, pays a turning term, then runs at top speed in a straight line. Ours stands still for τ. Build a faithful one-dimensional goal-ward version, calibrate τ on build only by the 1% rule, lock it in a new ADR (superseding ADR 0012's description), measure it once on the check matches, and redo PROOF sections 3, 5 and 11 and the proof figure. Until then, no document may call the current rival `time_to_intercept`.
+2. PROOF section 10: add a second untested reading of question 1. The debt measure uses the hindsight ball path, so fast counters push the possible time past 3 s and fewer recoveries can count as missed; OR below 1 is partly built into the measure.
+3. PROOF consistency: section 8 still says the bound held at 0.8% on the check matches (section 11: 1.23%); the header calls sections 5 to 8 prototype history though 5 and 6 are rerun; section 2 says no frame after the loss is used, but the start position comes from the centred track (disclose it there, not only in item 1 above).
+4. Reproducibility: the section 3 command lacks `--out`; add a script that downloads the 20 matches at a pinned opendata commit and builds the build and check folders from the ADR 0005 split; record that commit in PROOF; label sections 7 and 9 as exploration history with no command in this repo.
+5. Figures and the replay list named players with "could, did" times and the picker scores moments by failures, while PROOF section 10 says players are never ranked or scored in figures or the video. Reword the commitment: no player rating or ranking across moments; one moment may show what each seen player did.
+6. Proof figure: the title hard-codes "held-out matches"; take the description and the method settings from `results.json`, not `RecoverySettings()`.
+7. `pyproject.toml`: add `license`, `license-files`, `authors` and `urls`; document that MP4 output needs a system ffmpeg (GIF does not).
+8. Nit: kloppy input marks every player not seen, so reports call 100% guessed; ADR 0007 promised "unknown". Add an ADR 0007 note or report it as unknown.
+9. Nit: the `not-iterable` type-check override for `figure_cli.py` is stale; remove it, and drop the "fixed in phase 2" baseline comments that no longer apply.
+10. Nits: PROOF section 2 says 9 property tests (7 use hypothesis); PREREG quotes the prototype's build split-half r = -0.03 while section 4 now says 0.01 (explain, PREREG itself is frozen); K8's 65 positives against PREREG's 83 on the same 726 losses need one line on the different outcome definitions; the "missing bound counts as a violation" rule in section 11 has no test.
+
 ## Out of scope
 
 - Off-ball run blame (exploration entry D). It shares the reach maths and may become a later PR.
