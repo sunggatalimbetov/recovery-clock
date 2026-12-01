@@ -30,9 +30,9 @@ One meaning per word. Code, tests and docs use these words. Entries marked *(pha
 
 ## Names in code and outputs
 
-Some code and output names predate this glossary. They are kept because saved results, scripts and `docs/PROOF.md` read them:
+Aliases, not new terms: some code and output names predate this glossary. They are kept because saved results, scripts and `docs/PROOF.md` read them.
 
 - `envelope_time`: the possible time.
-- `max_speed`, `max_acceleration`: the top speed and the acceleration limit.
+- `max_speed`, `max_acceleration`: the top speed and the acceleration limit (`a`).
 - `ci_low`, `ci_high`: the ends of a 95% interval; `n`: the number of units it is computed over; `r`: a correlation.
-- `loss_frame`, `frame_number`, `start_index`, `end_index`: frame indices into the tracking arrays, never a duration.
+- `loss_frame`, `frame_number`: the provider's frame number of the loss, an identifier. `start_index`, `end_index`: rows of the tracking arrays. Neither is ever a duration.
