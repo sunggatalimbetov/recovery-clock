@@ -3,12 +3,19 @@ name = "recovery-clock"
 version = "0.1.0"
 description = "Physics lower bound on how fast each defender could get goal-side after a possession loss, and how much time they gave away"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE.md"]
+authors = [{ name = "Sunggat Alimbetov" }]
 requires-python = ">=3.11"
 dependencies = [
     "matplotlib>=3.11.2",
     "numpy>=2.4.6",
     "pandas>=3.1.1",
 ]
+
+[project.urls]
+Repository = "https://github.com/sunggatalimbetov/recovery-clock"
+Issues = "https://github.com/sunggatalimbetov/recovery-clock/issues"
 
 [project.scripts]
 recovery-clock-evaluate = "recovery_clock.cli:main"
