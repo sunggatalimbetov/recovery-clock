@@ -20,7 +20,12 @@ from recovery_clock.open_questions import (
     missed_recoveries,
     percentile_interval,
 )
-from recovery_clock.recovery import NO_ATTACK_SIDE, LossOutcome, match_loss_outcomes, match_recovery_records
+from recovery_clock.recovery import (
+    NO_ATTACK_DIRECTION,
+    LossOutcome,
+    match_loss_outcomes,
+    match_recovery_records,
+)
 from recovery_clock.skillcorner_adapter import (
     MatchSession,
     block_depth_at_loss,
@@ -74,7 +79,7 @@ def unit_row(session: MatchSession, outcome: LossOutcome, start_index: int) -> d
 
 
 def loss_unit(session: MatchSession, outcome: LossOutcome) -> dict:
-    if outcome.drop_reason == NO_ATTACK_SIDE:
+    if outcome.drop_reason == NO_ATTACK_DIRECTION:
         return {"status": "dropped by the code: no attack side"}
     frame_range = outcome.window_frame_range
     if frame_range is None:

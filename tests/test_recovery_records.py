@@ -5,7 +5,7 @@ import numpy as np
 from recovery_clock.match_model import MatchTracking, PossessionLoss, RecoverySettings
 from recovery_clock.recovery import (
     BALL_MISSING_FOR_THE_WHOLE_WINDOW,
-    NO_ATTACK_SIDE,
+    NO_ATTACK_DIRECTION,
     WINDOW_TOO_SHORT,
     LossOutcome,
     match_loss_outcomes,
@@ -159,10 +159,10 @@ def outcome_for(match: MatchTracking, window_end_frame: int | None, attack_signs
     return outcomes[0]
 
 
-def test_a_loss_with_no_attack_side_is_dropped_for_that_reason():
+def test_a_loss_with_no_attack_direction_is_dropped_for_that_reason():
     match = synthetic_match(defender_speed=3.0)
     outcome = outcome_for(match, window_end_frame=None, attack_signs={})
-    assert outcome.drop_reason == NO_ATTACK_SIDE
+    assert outcome.drop_reason == NO_ATTACK_DIRECTION
     assert outcome.window_frame_range is None
     assert outcome.records == []
 

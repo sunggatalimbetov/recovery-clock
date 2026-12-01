@@ -20,7 +20,7 @@ from recovery_clock.kinematics import (
 )
 from recovery_clock.match_model import MatchTracking, PossessionLoss, RecoverySettings, TransitionWindow
 
-NO_ATTACK_SIDE = "no attack side"
+NO_ATTACK_DIRECTION = "no attack direction"
 WINDOW_TOO_SHORT = "window too short"
 BALL_MISSING_FOR_THE_WHOLE_WINDOW = "ball missing for the whole window"
 
@@ -220,7 +220,7 @@ def loss_outcome(
 ) -> LossOutcome:
     attack_sign = attack_signs.get((loss.period, loss.losing_team_id))
     if attack_sign is None:
-        return LossOutcome(loss=loss, window_frame_range=None, records=[], drop_reason=NO_ATTACK_SIDE)
+        return LossOutcome(loss=loss, window_frame_range=None, records=[], drop_reason=NO_ATTACK_DIRECTION)
     frame_range = window_frame_range(tracking.match, loss, settings)
     if frame_range is None:
         return LossOutcome(loss=loss, window_frame_range=None, records=[], drop_reason=WINDOW_TOO_SHORT)

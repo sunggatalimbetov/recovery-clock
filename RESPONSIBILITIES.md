@@ -28,7 +28,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `TransitionWindow`: goal-ward tracks of the losing team and the ball after one loss.
 
 ## src/recovery_clock/recovery.py
-- `LossOutcome`: one loss with its window rows, its records and why the code dropped it (no attack side, window too short, ball missing for the whole window), or None when kept.
+- `LossOutcome`: one loss with its window rows, its records and why the code dropped it (no attack direction, window too short, ball missing for the whole window), or None when kept.
 - `SmoothedTracking`: a match with smoothed x positions and x velocities.
 - `smooth_match`: smooths positions once per match; start velocities use only earlier frames.
 - `window_frame_range`: start and end rows of the window after a loss, or None when too short.
@@ -41,7 +41,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `window_recovery_records`: records for every defender in one window, each with his own top speed if given, else the shared one.
 - `tag_loss_records`: stamps match, loss frame, period and team onto the records of one loss, in place.
 - `window_outcome`: the outcome of one loss with a window: dropped when the ball is missing for the whole window, else kept with its records.
-- `loss_outcome`: the outcome of one loss, dropped when it has no attack side or its window is too short.
+- `loss_outcome`: the outcome of one loss, dropped when it has no attack direction or its window is too short.
 - `match_loss_outcomes`: the outcome of every loss in one match.
 - `match_recovery_records`: records for every loss in one match, gathered from the outcomes.
 
@@ -334,8 +334,8 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_a_defender_off_camera_at_the_loss_is_guessed_there`: seen at loss is false.
 - `test_a_defender_off_camera_when_he_got_back_is_guessed_there`: seen at end is false.
 - `test_a_defender_who_never_got_back_is_judged_at_the_window_end`: the end is the window end.
-- `outcome_for`: the outcome of the synthetic loss with a given window end and attack sides.
-- `test_a_loss_with_no_attack_side_is_dropped_for_that_reason`: no attack side, no window, no records.
+- `outcome_for`: the outcome of the synthetic loss with a given window end and attack directions.
+- `test_a_loss_with_no_attack_direction_is_dropped_for_that_reason`: no attack direction, no window, no records.
 - `test_a_loss_whose_window_is_under_two_seconds_is_dropped_for_that_reason`: window too short, no window, no records.
 - `test_a_loss_with_the_ball_missing_for_the_whole_window_is_dropped_with_its_window`: the window is kept, the records are empty.
 - `test_a_kept_loss_carries_its_window_and_records`: no drop reason, the window rows and the tagged records.
