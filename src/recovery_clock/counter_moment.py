@@ -30,10 +30,46 @@ class CounterCandidate:
     could_have_stopped: int
 
 
+@dataclass(frozen=True)
+class MatchContext:
+    match_directory: Path
+    match: MatchTracking
+    events: pd.DataFrame
+    signs: dict[tuple[int, int], float]
+    records: pd.DataFrame
+
+
 def could_have_stopped_count(records: pd.DataFrame, danger_seconds: float) -> int:
     could_be_back = records["envelope_time"] <= danger_seconds
     was_back = records["actual_time"] <= danger_seconds
     return int((could_be_back & ~was_back & seen_at_both(records)).sum())
+
+
+def candidate_for_loss(
+    context: MatchContext, loss: PossessionLoss, settings: RecoverySettings
+) -> CounterCandidate | None:
+    match = context.match
+    window = window_frame_range(match, loss, settings)
+    danger_frame = first_danger_frame(context.events, loss, match.frame_rate)
+    if window is None or danger_frame is None or context.records.empty:
+        return None
+    window_end_frame = loss.frame_number + window[1] - window[0]
+    loss_records = context.records.loc[context.records["loss_frame"] == loss.frame_number]
+    if danger_frame > window_end_frame or loss_records.empty:
+        return None
+    danger_seconds = (danger_frame - loss.frame_number) / match.frame_rate
+    stopped = could_have_stopped_count(loss_records, danger_seconds)
+    return CounterCandidate(
+        match_directory=context.match_directory,
+        match=match,
+        events=context.events,
+        signs=context.signs,
+        loss=loss,
+        records=loss_records,
+        window=window,
+        danger_seconds=danger_seconds,
+        could_have_stopped=stopped,
+    )
 
 
 def match_candidates(match_directory: Path, settings: RecoverySettings) -> list[CounterCandidate]:
@@ -42,31 +78,9 @@ def match_candidates(match_directory: Path, settings: RecoverySettings) -> list[
     losses = find_possession_losses(events)
     signs = attack_signs(events)
     records = match_recovery_records(match, losses, signs, settings)
-    candidates = []
-    for loss in losses:
-        window = window_frame_range(match, loss, settings)
-        danger_frame = first_danger_frame(events, loss, match.frame_rate)
-        if window is None or danger_frame is None or records.empty:
-            continue
-        window_end_frame = loss.frame_number + window[1] - window[0]
-        loss_records = records.loc[records["loss_frame"] == loss.frame_number]
-        if danger_frame > window_end_frame or loss_records.empty:
-            continue
-        danger_seconds = (danger_frame - loss.frame_number) / match.frame_rate
-        stopped = could_have_stopped_count(loss_records, danger_seconds)
-        candidate = CounterCandidate(
-            match_directory=match_directory,
-            match=match,
-            events=events,
-            signs=signs,
-            loss=loss,
-            records=loss_records,
-            window=window,
-            danger_seconds=danger_seconds,
-            could_have_stopped=stopped,
-        )
-        candidates.append(candidate)
-    return candidates
+    context = MatchContext(match_directory, match, events, signs, records)
+    candidates = [candidate_for_loss(context, loss, settings) for loss in losses]
+    return [candidate for candidate in candidates if candidate is not None]
 
 
 def moment_title(candidate: CounterCandidate, danger_kind: str) -> str:

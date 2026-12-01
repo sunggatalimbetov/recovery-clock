@@ -91,6 +91,11 @@ def test_losses_are_found_where_the_other_team_regains(tmp_path):
     losses = find_possession_losses(events)
     assert [(loss.frame_number, loss.losing_team_id) for loss in losses] == [(12, 100), (14, 200)]
     assert losses[0].window_end_frame == 13
+
+
+def test_the_attack_sign_of_a_team_follows_its_attacking_side_in_the_events(tmp_path):
+    write_match(tmp_path)
+    events = pd.read_csv(tmp_path / "matches" / "77" / "77_dynamic_events.csv")
     assert attack_signs(events)[(1, 200)] == -1.0
 
 

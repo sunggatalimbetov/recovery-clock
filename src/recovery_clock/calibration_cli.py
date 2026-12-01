@@ -97,12 +97,14 @@ def reaction_time_choice(table: pd.DataFrame) -> tuple[float, bool]:
         return least_violated_parameter(table), False
 
 
-def main() -> None:
+def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="recovery-clock-calibrate")
     parser.add_argument("--data-dir", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
-    arguments = parser.parse_args()
-    records = grid_records(arguments.data_dir)
+    return parser.parse_args()
+
+
+def calibration_summary(records: dict[str, pd.DataFrame]) -> dict:
     envelope_table = grid_table(records["max_acceleration"], "envelope", "max_acceleration")
     rival_table = grid_table(records["rival_constant_speed"], "constant_speed", "rival_constant_speed")
     reaction_table = grid_table(records["rival_reaction_time"], "time_to_intercept", "rival_reaction_time")
@@ -112,7 +114,7 @@ def main() -> None:
     except NoValidParameterError as error:
         sys.exit(str(error))
     rival_reaction_time, reaction_time_meets_target = reaction_time_choice(reaction_table)
-    calibration = {
+    return {
         "target_violation_rate": TARGET_VIOLATION_RATE,
         "max_acceleration": max_acceleration,
         "rival_constant_speed": rival_constant_speed,
@@ -122,7 +124,17 @@ def main() -> None:
         "rival_grid": rival_table.to_dict(orient="records"),
         "reaction_time_grid": reaction_table.to_dict(orient="records"),
     }
-    arguments.out.mkdir(parents=True, exist_ok=True)
-    calibration_path = arguments.out / "calibration.json"
+
+
+def write_calibration(calibration: dict, output_directory: Path) -> None:
+    output_directory.mkdir(parents=True, exist_ok=True)
+    calibration_path = output_directory / "calibration.json"
     calibration_path.write_text(json.dumps(calibration, indent=2))
     print(json.dumps(calibration, indent=2))
+
+
+def main() -> None:
+    arguments = parse_arguments()
+    records = grid_records(arguments.data_dir)
+    calibration = calibration_summary(records)
+    write_calibration(calibration, arguments.out)
