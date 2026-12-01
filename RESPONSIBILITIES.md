@@ -69,6 +69,18 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `possession_shares`: each team's share of player possessions in a match.
 - `block_depth_at_loss`: the losing team's last defensive line at the loss, goal-ward.
 
+## src/recovery_clock/kloppy_adapter.py (kloppy only)
+- `integer_identifier`: a kloppy player or team id as an integer, or a clear error if it is not numeric.
+- `metric_centred_dataset`: any kloppy dataset in metres from the pitch centre, with real playing directions per period.
+- `dataset_players`: every player of both teams, in a fixed order.
+- `is_goalkeeper`: whether a kloppy player starts in goal.
+- `empty_arrays`: empty period, ball and player arrays for a frame grid.
+- `fill_kloppy_frame`: copies one kloppy frame into the arrays.
+- `match_tracking_from_kloppy`: any kloppy tracking dataset as match tracking; every player is marked not seen, since kloppy drops the flag.
+- `attack_signs_from_goalkeepers`: attack side of each team in each period, from where its goalkeeper stands.
+- `loss_from_row`: one loss from a row of the loss table.
+- `losses_from_table`: losses from a table of frame, period, losing team and the frame the ball is won back.
+
 ## src/recovery_clock/pipeline.py
 - `match_directory_records`: records for one match folder.
 - `data_directory_records`: records for every match found in a data folder.
@@ -191,6 +203,13 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `report`: prints each mismatched pair.
 - `main`: fails when a name is missing here or listed here but gone.
 
+## scripts/check_kloppy_parity.py
+- `kloppy_tracking`: one SkillCorner match read through kloppy with kloppy's default coordinates.
+- `common_rows`: rows of two trackings that share a frame number.
+- `position_problems`: ball and player positions that differ between the two readers.
+- `record_problems`: recovery times that differ between the two readers.
+- `main`: compares both readers on one match and fails on any difference.
+
 ## scripts/check_real_data_output.py
 - `read_results`: reads the evaluation results file.
 - `problems_in`: what is wrong with a one-match real-data run.
@@ -213,6 +232,11 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_envelope_grows_with_acceleration_and_speed`: monotonicity.
 - `test_goal_side_times_ignore_a_common_shift`: translation invariance.
 - `test_envelope_is_continuous_where_the_speed_cap_is_reached`: closed form has no jump.
+
+## tests/test_kloppy_adapter.py
+- `two_goalkeeper_match`: a match whose goalkeepers swap ends at half time.
+- `test_attack_side_follows_the_goalkeeper_in_each_period`: attack sides without events.
+- `test_losses_come_from_a_table_of_frames_and_teams`: the loss table and the window end.
 
 ## tests/test_open_questions.py
 - `test_intraclass_correlation_matches_a_hand_computed_example`: ICC(1) formula.

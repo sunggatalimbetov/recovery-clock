@@ -16,3 +16,5 @@ The core is `envelope.py` and `team_clock.py` (the maths), plus the recovery pip
 ## Consequences
 
 Any provider kloppy supports works. An import rule in CI stops core modules importing an adapter.
+
+Added 1 Dec 2026: the kloppy adapter takes attack sides from where each goalkeeper stands in each period, since kloppy has no events. `scripts/check_kloppy_parity.py` runs in the real-data CI job on match 1886347 and requires identical positions, attack sides and recovery times.

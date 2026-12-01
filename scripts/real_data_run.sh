@@ -25,3 +25,4 @@ download "${lfs_base}/matches/${match_id}/${match_id}_tracking_extrapolated.json
 
 uv run recovery-clock-evaluate --data-dir "${cache_directory}" --out "${work_directory}/out" | tail -n 20
 uv run python scripts/check_real_data_output.py "${work_directory}/out/results.json"
+uv run python scripts/check_kloppy_parity.py "${cache_directory}/matches/${match_id}"

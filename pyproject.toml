@@ -17,6 +17,11 @@ recovery-clock-figure = "recovery_clock.figure_cli:main"
 recovery-clock-open-questions = "recovery_clock.open_questions_cli:main"
 recovery-clock-proof-figure = "recovery_clock.proof_figure_cli:main"
 
+[project.optional-dependencies]
+kloppy = [
+    "kloppy>=3.19.1",
+]
+
 [build-system]
 requires = ["uv_build>=0.10.12,<0.11.0"]
 build-backend = "uv_build"
@@ -26,6 +31,7 @@ dev = [
     "deptry==0.25.1",
     "hypothesis>=6.170.24",
     "import-linter==2.17",
+    "kloppy>=3.19.1",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
     "ty==0.0.114",
@@ -62,7 +68,7 @@ exhaustive = true
 layers = [
     "cli : calibration_cli : figure_cli : open_questions_cli : proof_figure_cli",
     "pipeline : figure",
-    "skillcorner_adapter",
+    "skillcorner_adapter : kloppy_adapter",
     "evidence",
     "evaluation",
     "recovery : statistics : report : team_clock : open_questions",
