@@ -1,0 +1,105 @@
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from kloppy import skillcorner
+
+from recovery_clock.kloppy_adapter import attack_signs_from_goalkeepers, match_tracking_from_kloppy
+from recovery_clock.match_model import MatchTracking, RecoverySettings
+from recovery_clock.recovery import match_recovery_records
+from recovery_clock.skillcorner_adapter import (
+    attack_signs,
+    find_possession_losses,
+    load_match_tracking,
+    read_dynamic_events,
+)
+
+POSITION_TOLERANCE_METRES = 1e-3
+TIME_TOLERANCE_SECONDS = 1e-9
+COMPARED_TIMES = ["actual_time", "envelope_time", "constant_speed_time", "reaction_delay_time"]
+
+
+def kloppy_tracking(match_directory: Path) -> MatchTracking:
+    match_id = match_directory.name
+    dataset = skillcorner.load(
+        meta_data=str(match_directory / f"{match_id}_match.json"),
+        raw_data=str(match_directory / f"{match_id}_tracking_extrapolated.jsonl"),
+        coordinates="skillcorner",
+    )
+    return match_tracking_from_kloppy(dataset, match_id)
+
+
+def common_rows(first: MatchTracking, second: MatchTracking) -> tuple[np.ndarray, np.ndarray]:
+    shared_frames = np.intersect1d(first.frame_numbers, second.frame_numbers)
+    first_rows = shared_frames - first.frame_numbers[0]
+    second_rows = shared_frames - second.frame_numbers[0]
+    return first_rows, second_rows
+
+
+def position_problems(skillcorner_tracking: MatchTracking, kloppy_match: MatchTracking) -> list[str]:
+    first_rows, second_rows = common_rows(skillcorner_tracking, kloppy_match)
+    kloppy_column_of = {int(player_id): column for column, player_id in enumerate(kloppy_match.player_ids)}
+    problems = []
+    ball_close = np.allclose(
+        skillcorner_tracking.ball_x[first_rows],
+        kloppy_match.ball_x[second_rows],
+        atol=POSITION_TOLERANCE_METRES,
+        equal_nan=True,
+    )
+    if not ball_close:
+        problems.append("ball x differs")
+    for column, player_id in enumerate(skillcorner_tracking.player_ids):
+        kloppy_column = kloppy_column_of.get(int(player_id))
+        if kloppy_column is None:
+            problems.append(f"player {player_id} missing in kloppy")
+            continue
+        player_close = np.allclose(
+            skillcorner_tracking.player_x[first_rows, column],
+            kloppy_match.player_x[second_rows, kloppy_column],
+            atol=POSITION_TOLERANCE_METRES,
+            equal_nan=True,
+        )
+        if not player_close:
+            problems.append(f"player {player_id} x differs")
+    return problems
+
+
+def record_problems(skillcorner_records: pd.DataFrame, kloppy_records: pd.DataFrame) -> list[str]:
+    keys = ["loss_frame", "player_id"]
+    merged = skillcorner_records.merge(kloppy_records, on=keys, how="outer", suffixes=("_sc", "_kloppy"))
+    problems = []
+    if len(merged) != len(skillcorner_records) or len(merged) != len(kloppy_records):
+        problems.append(f"record counts {len(skillcorner_records)} vs {len(kloppy_records)}")
+    for column in COMPARED_TIMES:
+        first = merged[f"{column}_sc"].to_numpy(dtype=float)
+        second = merged[f"{column}_kloppy"].to_numpy(dtype=float)
+        if not np.allclose(first, second, atol=TIME_TOLERANCE_SECONDS, equal_nan=True):
+            problems.append(f"{column} differs")
+    return problems
+
+
+def main() -> int:
+    match_directory = Path(sys.argv[1])
+    settings = RecoverySettings()
+    events = read_dynamic_events(match_directory)
+    losses = find_possession_losses(events)
+    skillcorner_tracking = load_match_tracking(match_directory)
+    kloppy_match = kloppy_tracking(match_directory)
+    event_signs = attack_signs(events)
+    goalkeeper_signs = attack_signs_from_goalkeepers(kloppy_match)
+    problems = position_problems(skillcorner_tracking, kloppy_match)
+    if goalkeeper_signs != event_signs:
+        problems.append(f"attack sides differ: {goalkeeper_signs} vs {event_signs}")
+    skillcorner_records = match_recovery_records(skillcorner_tracking, losses, event_signs, settings)
+    kloppy_records = match_recovery_records(kloppy_match, losses, goalkeeper_signs, settings)
+    problems.extend(record_problems(skillcorner_records, kloppy_records))
+    for problem in problems:
+        print(problem)
+    summary = f"{len(skillcorner_records)} records, {len(losses)} losses"
+    print("kloppy parity failed" if problems else f"kloppy parity ok: {summary}")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
