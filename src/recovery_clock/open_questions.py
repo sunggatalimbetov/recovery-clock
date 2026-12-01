@@ -28,7 +28,8 @@ def fit_logistic(features: np.ndarray, outcomes: np.ndarray) -> np.ndarray | Non
     for _ in range(NEWTON_MAX_ITERATIONS):
         probabilities = 1 / (1 + np.exp(-(design @ coefficients)))
         gradient = design.T @ (outcomes - probabilities)
-        hessian = design.T @ (design * (probabilities * (1 - probabilities))[:, None])
+        hessian_weights = (probabilities * (1 - probabilities))[:, None]
+        hessian = design.T @ (design * hessian_weights)
         try:
             step = np.linalg.solve(hessian, gradient)
         except np.linalg.LinAlgError:
@@ -80,12 +81,19 @@ def cluster_bootstrap(
     values = []
     total_draws = 0
     while len(values) < BOOTSTRAP_VALID_TARGET and total_draws < BOOTSTRAP_DRAW_CAP:
-        drawn_positions = generator.integers(0, len(clusters), size=len(clusters))
-        drawn_clusters = [clusters[position] for position in drawn_positions]
         total_draws += 1
-        value = statistic(drawn_clusters)
+        value = statistic(draw_clusters(generator, clusters))
         if value is not None:
             values.append(value)
+    return bootstrap_report(values, total_draws)
+
+
+def draw_clusters(generator: np.random.Generator, clusters: list) -> list:
+    drawn_positions = generator.integers(0, len(clusters), size=len(clusters))
+    return [clusters[position] for position in drawn_positions]
+
+
+def bootstrap_report(values: list, total_draws: int) -> dict:
     return {
         "values": values,
         "total_draws": total_draws,

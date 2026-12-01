@@ -53,23 +53,31 @@ def fill_kloppy_frame(arrays: dict[str, np.ndarray], row: int, frame: Frame, col
         arrays["player_y"][row, column] = player_data.coordinates.y
 
 
+def required_frame_rate(dataset: TrackingDataset) -> float:
+    frame_rate = dataset.metadata.frame_rate
+    if frame_rate is None:
+        raise ValueError("The kloppy dataset has no frame rate.")
+    return float(frame_rate)
+
+
+def dataset_frame_span(dataset: TrackingDataset) -> tuple[int, int]:
+    frame_ids = [frame.frame_id for frame in dataset.frames]
+    return min(frame_ids), max(frame_ids) - min(frame_ids) + 1
+
+
 def match_tracking_from_kloppy(provider_dataset: TrackingDataset, match_id: str) -> MatchTracking:
     dataset = metric_centred_dataset(provider_dataset)
     players = dataset_players(dataset)
     column_of = {player.player_id: column for column, player in enumerate(players)}
-    frame_rate = dataset.metadata.frame_rate
-    if frame_rate is None:
-        raise ValueError("The kloppy dataset has no frame rate.")
-    frame_ids = [frame.frame_id for frame in dataset.frames]
-    first_frame = min(frame_ids)
-    frame_count = max(frame_ids) - first_frame + 1
+    frame_rate = required_frame_rate(dataset)
+    first_frame, frame_count = dataset_frame_span(dataset)
     arrays = empty_arrays(frame_count, len(players))
     for frame in dataset.frames:
         fill_kloppy_frame(arrays, frame.frame_id - first_frame, frame, column_of)
     return MatchTracking(
         match_id=match_id,
         frame_numbers=np.arange(first_frame, first_frame + frame_count),
-        frame_rate=float(frame_rate),
+        frame_rate=frame_rate,
         player_ids=np.array([integer_identifier(player.player_id) for player in players]),
         player_detected=np.zeros_like(arrays["player_x"], dtype=bool),
         player_team_ids=np.array([integer_identifier(player.team.team_id) for player in players]),

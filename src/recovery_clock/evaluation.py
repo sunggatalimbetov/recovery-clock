@@ -61,6 +61,10 @@ def seen_at_both(records: pd.DataFrame) -> pd.Series:
     return records["seen_at_loss"].astype(bool) & records["seen_at_end"].astype(bool)
 
 
+def mean_or_nan(values: pd.Series) -> float:
+    return float(values.mean()) if len(values) else float("nan")
+
+
 def seen_split(achieved: pd.DataFrame) -> dict[str, dict]:
     seen = seen_at_both(achieved)
     split = {}
@@ -68,12 +72,8 @@ def seen_split(achieved: pd.DataFrame) -> dict[str, dict]:
         group = achieved.loc[group_mask]
         split[group_name] = {
             "n": len(group),
-            "envelope_violation_rate": float(group["envelope_violation"].mean())
-            if len(group)
-            else float("nan"),
-            "constant_speed_violation_rate": float(group["constant_speed_violation"].mean())
-            if len(group)
-            else float("nan"),
+            "envelope_violation_rate": mean_or_nan(group["envelope_violation"]),
+            "constant_speed_violation_rate": mean_or_nan(group["constant_speed_violation"]),
         }
     return split
 

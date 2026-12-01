@@ -58,6 +58,19 @@ def losing_team_outfield_columns(match: MatchTracking, losing_team_id: int) -> n
     return np.flatnonzero(is_losing_team & is_outfield)
 
 
+def goalward_ball_track(match: MatchTracking, attack_sign: float, window_slice: slice) -> np.ndarray:
+    return -attack_sign * match.ball_x[window_slice]
+
+
+def defender_goalward_tracks(
+    tracking: SmoothedTracking,
+    columns: np.ndarray,
+    attack_sign: float,
+    window_slice: slice,
+) -> np.ndarray:
+    return -attack_sign * tracking.smoothed_x[window_slice][:, columns]
+
+
 def extract_window(
     tracking: SmoothedTracking,
     loss: PossessionLoss,
@@ -70,21 +83,17 @@ def extract_window(
         return None
     start_index, end_index = frame_range
     window_slice = slice(start_index, end_index + 1)
-    raw_ball_goalward = -attack_sign * match.ball_x[window_slice]
+    raw_ball_goalward = goalward_ball_track(match, attack_sign, window_slice)
     if np.isnan(raw_ball_goalward).all():
         return None
     columns = losing_team_outfield_columns(match, loss.losing_team_id)
-    defender_goalward = -attack_sign * tracking.smoothed_x[window_slice][:, columns]
-    initial_goalward_speed = -attack_sign * tracking.velocity_x[start_index, columns]
-    defender_seen = match.player_detected[window_slice][:, columns]
-    frame_offsets = np.arange(end_index - start_index + 1)
     return TransitionWindow(
-        elapsed_seconds=frame_offsets / match.frame_rate,
+        elapsed_seconds=np.arange(end_index - start_index + 1) / match.frame_rate,
         ball_goalward=interpolate_gaps(raw_ball_goalward),
         defender_ids=match.player_ids[columns],
-        defender_goalward=defender_goalward,
-        defender_initial_goalward_speed=initial_goalward_speed,
-        defender_seen=defender_seen,
+        defender_goalward=defender_goalward_tracks(tracking, columns, attack_sign, window_slice),
+        defender_initial_goalward_speed=-attack_sign * tracking.velocity_x[start_index, columns],
+        defender_seen=match.player_detected[window_slice][:, columns],
     )
 
 
@@ -93,6 +102,37 @@ def seen_at_end(seen_track: np.ndarray, elapsed_seconds: np.ndarray, actual_time
         return bool(seen_track[-1])
     end_index = int(np.argmin(np.abs(elapsed_seconds - actual_time)))
     return bool(seen_track[end_index])
+
+
+def seen_flags(seen_track: np.ndarray, elapsed_seconds: np.ndarray, actual_time: float) -> dict:
+    return {
+        "seen_at_loss": bool(seen_track[0]),
+        "seen_at_end": seen_at_end(seen_track, elapsed_seconds, actual_time),
+    }
+
+
+def bound_times(
+    elapsed: np.ndarray,
+    required: np.ndarray,
+    initial_speed: float,
+    top_speed: float,
+    settings: RecoverySettings,
+) -> dict:
+    envelope_distance = reachable_goalward_distance(
+        elapsed, initial_speed, settings.max_acceleration, top_speed
+    )
+    speed_cap = max(top_speed, initial_speed)
+    top_speed_distance = constant_speed_distance(elapsed, speed_cap)
+    rival_distance = constant_speed_distance(elapsed, settings.rival_constant_speed)
+    intercept_distance = time_to_intercept_distance(
+        elapsed, initial_speed, settings.rival_reaction_time, top_speed
+    )
+    return {
+        "envelope_time": first_time_reaching(elapsed, envelope_distance, required),
+        "top_speed_time": first_time_reaching(elapsed, top_speed_distance, required),
+        "constant_speed_time": first_time_reaching(elapsed, rival_distance, required),
+        "time_to_intercept_time": first_time_reaching(elapsed, intercept_distance, required),
+    }
 
 
 def defender_recovery_record(
@@ -109,17 +149,8 @@ def defender_recovery_record(
     required = required_goalward_distance(track[0], window.ball_goalward, settings.goal_side_margin)
     if required[0] <= settings.minimum_required_distance:
         return None
-    envelope_distance = reachable_goalward_distance(
-        elapsed, initial_speed, settings.max_acceleration, top_speed
-    )
-    speed_cap = max(top_speed, initial_speed)
     actual_time = first_goal_side_time(elapsed, track, window.ball_goalward, settings.goal_side_margin)
     seen_track = window.defender_seen[:, defender_index]
-    top_speed_distance = constant_speed_distance(elapsed, speed_cap)
-    rival_distance = constant_speed_distance(elapsed, settings.rival_constant_speed)
-    intercept_distance = time_to_intercept_distance(
-        elapsed, initial_speed, settings.rival_reaction_time, top_speed
-    )
     return {
         "player_id": int(window.defender_ids[defender_index]),
         "required_start": float(required[0]),
@@ -127,12 +158,8 @@ def defender_recovery_record(
         "top_speed": top_speed,
         "window_seconds": float(elapsed[-1]),
         "actual_time": actual_time,
-        "seen_at_loss": bool(seen_track[0]),
-        "seen_at_end": seen_at_end(seen_track, elapsed, actual_time),
-        "envelope_time": first_time_reaching(elapsed, envelope_distance, required),
-        "top_speed_time": first_time_reaching(elapsed, top_speed_distance, required),
-        "constant_speed_time": first_time_reaching(elapsed, rival_distance, required),
-        "time_to_intercept_time": first_time_reaching(elapsed, intercept_distance, required),
+        **seen_flags(seen_track, elapsed, actual_time),
+        **bound_times(elapsed, required, initial_speed, top_speed, settings),
     }
 
 
@@ -150,6 +177,30 @@ def window_recovery_records(
     return records
 
 
+def tag_loss_records(records: list[dict], match_id: str, loss: PossessionLoss) -> None:
+    for record in records:
+        record.update(match_id=match_id, loss_frame=loss.frame_number, period=loss.period)
+        record.update(team_id=loss.losing_team_id)
+
+
+def loss_recovery_records(
+    tracking: SmoothedTracking,
+    loss: PossessionLoss,
+    attack_signs: dict[tuple[int, int], float],
+    player_top_speeds: dict[int, float],
+    settings: RecoverySettings,
+) -> list[dict]:
+    attack_sign = attack_signs.get((loss.period, loss.losing_team_id))
+    if attack_sign is None:
+        return []
+    window = extract_window(tracking, loss, attack_sign, settings)
+    if window is None:
+        return []
+    records = window_recovery_records(window, player_top_speeds, settings)
+    tag_loss_records(records, tracking.match.match_id, loss)
+    return records
+
+
 def match_recovery_records(
     match: MatchTracking,
     losses: list[PossessionLoss],
@@ -161,15 +212,5 @@ def match_recovery_records(
     known_top_speeds = player_top_speeds or {}
     all_records = []
     for loss in losses:
-        attack_sign = attack_signs.get((loss.period, loss.losing_team_id))
-        if attack_sign is None:
-            continue
-        window = extract_window(tracking, loss, attack_sign, settings)
-        if window is None:
-            continue
-        loss_records = window_recovery_records(window, known_top_speeds, settings)
-        for record in loss_records:
-            record.update(match_id=match.match_id, loss_frame=loss.frame_number, period=loss.period)
-            record.update(team_id=loss.losing_team_id)
-        all_records.extend(loss_records)
+        all_records.extend(loss_recovery_records(tracking, loss, attack_signs, known_top_speeds, settings))
     return pd.DataFrame(all_records)
