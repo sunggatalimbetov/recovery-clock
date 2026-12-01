@@ -85,6 +85,18 @@ def tightest_valid_parameter(table: pd.DataFrame, parameter_column: str) -> floa
     return float(tightest_row["parameter"])
 
 
+def least_violated_parameter(table: pd.DataFrame) -> float:
+    ordered_rows = table.sort_values(["violation_rate", "mean_slack"])
+    return float(ordered_rows.iloc[0]["parameter"])
+
+
+def reaction_time_choice(table: pd.DataFrame) -> tuple[float, bool]:
+    try:
+        return tightest_valid_parameter(table, "rival_reaction_time"), True
+    except NoValidParameterError:
+        return least_violated_parameter(table), False
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="recovery-clock-calibrate")
     parser.add_argument("--data-dir", type=Path, required=True)
@@ -97,14 +109,15 @@ def main() -> None:
     try:
         max_acceleration = tightest_valid_parameter(envelope_table, "max_acceleration")
         rival_constant_speed = tightest_valid_parameter(rival_table, "rival_constant_speed")
-        rival_reaction_time = tightest_valid_parameter(reaction_table, "rival_reaction_time")
     except NoValidParameterError as error:
         sys.exit(str(error))
+    rival_reaction_time, reaction_time_meets_target = reaction_time_choice(reaction_table)
     calibration = {
         "target_violation_rate": TARGET_VIOLATION_RATE,
         "max_acceleration": max_acceleration,
         "rival_constant_speed": rival_constant_speed,
         "rival_reaction_time": rival_reaction_time,
+        "rival_reaction_time_meets_target": reaction_time_meets_target,
         "envelope_grid": envelope_table.to_dict(orient="records"),
         "rival_grid": rival_table.to_dict(orient="records"),
         "reaction_time_grid": reaction_table.to_dict(orient="records"),

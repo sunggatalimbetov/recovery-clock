@@ -1,6 +1,6 @@
 # 0012: Reaction-delay rival lock
 
-Status: accepted, 1 Dec 2026
+Status: superseded by [ADR 0013](0013-time-to-intercept-rival-lock.md), 1 Dec 2026
 
 ## Context
 

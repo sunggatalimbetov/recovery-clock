@@ -7,6 +7,7 @@ from recovery_clock.calibration_cli import (
     RIVAL_SPEED_GRID,
     NoValidParameterError,
     grid_settings,
+    reaction_time_choice,
     tightest_valid_parameter,
 )
 from recovery_clock.match_model import RecoverySettings
@@ -51,3 +52,21 @@ def test_every_reaction_time_is_tried_with_the_other_defaults():
     accelerations = {settings.max_acceleration for settings in reaction_time_settings}
     assert reaction_times == list(REACTION_TIME_GRID)
     assert accelerations == {RecoverySettings().max_acceleration}
+
+
+def test_a_reaction_time_within_the_violation_target_meets_the_rule():
+    table = pd.DataFrame(
+        {"parameter": [0.0, 0.5, 1.0], "violation_rate": [0.0, 0.01, 0.05], "mean_slack": [0.9, 0.6, 0.3]}
+    )
+    assert reaction_time_choice(table) == (0.5, True)
+
+
+def test_with_no_valid_reaction_time_the_least_violated_one_is_used_and_flagged():
+    table = pd.DataFrame(
+        {
+            "parameter": [1.0, 0.0, 0.5, 0.25],
+            "violation_rate": [0.3, 0.14, 0.2, 0.14],
+            "mean_slack": [0.7, 1.4, 1.0, 1.2],
+        }
+    )
+    assert reaction_time_choice(table) == (0.25, False)
