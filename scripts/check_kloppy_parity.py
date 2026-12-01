@@ -67,7 +67,9 @@ def position_problems(skillcorner_tracking: MatchTracking, kloppy_match: MatchTr
     first_rows, second_rows = rows
     kloppy_column_of = {int(player_id): column for column, player_id in enumerate(kloppy_match.player_ids)}
     problems = []
-    if not positions_close(skillcorner_tracking.ball_x[first_rows], kloppy_match.ball_x[second_rows]):
+    skillcorner_ball_x = skillcorner_tracking.ball_x[first_rows]
+    kloppy_ball_x = kloppy_match.ball_x[second_rows]
+    if not positions_close(skillcorner_ball_x, kloppy_ball_x):
         problems.append("ball x differs")
     for column, player_id in enumerate(skillcorner_tracking.player_ids):
         kloppy_column = kloppy_column_of.get(int(player_id))

@@ -50,12 +50,14 @@ class MatchInputs:
     half_length: float
 
 
-def window_or_ball_status(match: MatchTracking, frame_range: tuple[int, int]) -> str | None:
+def window_exclusion_reason(match: MatchTracking, frame_range: tuple[int, int]) -> str | None:
     start_index, end_index = frame_range
     window_seconds = (end_index - start_index) / match.frame_rate
     if window_seconds < MINIMUM_UNIT_WINDOW_SECONDS:
         return "window under 3 s"
-    if np.isnan(float(match.ball_x[start_index])) or np.isnan(float(match.ball_y[start_index])):
+    ball_x = float(match.ball_x[start_index])
+    ball_y = float(match.ball_y[start_index])
+    if np.isnan(ball_x) or np.isnan(ball_y):
         return "dropped by the code: ball missing at the loss"
     return None
 
@@ -87,7 +89,7 @@ def loss_unit(inputs: MatchInputs, loss: PossessionLoss, settings: RecoverySetti
         return {"status": "dropped by the code: no attack side"}
     if frame_range is None:
         return {"status": "dropped by the code: window under 2 s"}
-    status = window_or_ball_status(inputs.match, frame_range)
+    status = window_exclusion_reason(inputs.match, frame_range)
     if status is not None:
         return {"status": status}
     return unit_row(inputs, loss, attack_sign, frame_range[0])
@@ -131,7 +133,7 @@ def leave_one_match_out(units: pd.DataFrame, columns: list[str]) -> dict[str, fl
     return {"auc": area_under_curve(outcomes, probabilities), "log_loss": log_loss(outcomes, probabilities)}
 
 
-def debt_verdict(units: pd.DataFrame, match_ids: list) -> dict:
+def debt_verdict(units: pd.DataFrame, match_ids: list[str]) -> dict:
     units_by_match = {match_id: units.loc[units["match_id"] == match_id] for match_id in match_ids}
     odds_ratio = debt_odds_ratio(units)
     bootstrap = cluster_bootstrap(
@@ -153,13 +155,14 @@ def answer_question_one(data_directory: Path, settings: RecoverySettings) -> dic
     all_losses = question_one_units(data_directory, settings)
     units = all_losses.loc[all_losses["status"] == "unit"].reset_index(drop=True)
     match_ids = sorted(units["match_id"].unique())
+    verdict = debt_verdict(units, match_ids)
     return {
         "matches": len(match_ids),
         "loss_status_counts": all_losses["status"].value_counts().to_dict(),
         "units": len(units),
         "danger_units": int(units["danger"].sum()),
         "guessed_record_share": float(units["guessed_records"].sum() / max(units["upfield_count"].sum(), 1)),
-        **debt_verdict(units, match_ids),
+        **verdict,
         "baseline_leave_one_match_out": leave_one_match_out(units, BASELINE_COLUMNS),
         "test_leave_one_match_out": leave_one_match_out(units, TEST_COLUMNS),
     }

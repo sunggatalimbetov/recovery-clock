@@ -203,7 +203,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 
 ## src/recovery_clock/open_questions_cli.py
 - `MatchInputs`: one match's tracking, events, records, attack sides and half length.
-- `window_or_ball_status`: why a loss with a window is excluded from question 1 (short window, ball missing), or None.
+- `window_exclusion_reason`: why a loss with a window is excluded from question 1 (window under 3 s, ball missing), or None.
 - `unit_row`: the question 1 row of one loss that is kept.
 - `loss_unit`: the question 1 row for one loss, or why it is excluded.
 - `question_one_units`: question 1 rows for every loss in a data folder.
