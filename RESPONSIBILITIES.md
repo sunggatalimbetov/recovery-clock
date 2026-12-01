@@ -223,6 +223,8 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `public_names`: public functions and classes of a whole package.
 - `matching_names`: names that contain a recovery-related search word.
 - `report_kloppy`: whether kloppy reads a SkillCorner match and which player fields it keeps.
+- `labelled_values`: values in one SkillCorner CSV that mention transition or counter-press, by column.
+- `report_skillcorner_labels`: SkillCorner's own transition and counter-press labels for one match.
 - `report_package`: one package's version and matching names.
 - `main`: runs the gap check on one match folder.
 

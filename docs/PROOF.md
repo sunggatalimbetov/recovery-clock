@@ -79,14 +79,15 @@ Phase 2 model, locked numbers, 30 Nov 2026.
 
 ## 5. The gap (`mise run gap-check <match folder>`, `scripts/gap_check.py`)
 
-The script installs kloppy 3.19.1, databallpy 0.8.1, unravelsports 1.2.1 and floodlight 1.2.0 in a throwaway environment, never as dependencies of this tool, and searches every public function and class for recover, transition, goal-side, turnover, counter, reachability, envelope and intercept. Run on 1 Dec 2026 on build match 1886347:
+The script installs kloppy 3.19.1, databallpy 0.8.1, unravelsports 1.2.1 and floodlight 1.2.0 in a throwaway environment, never as dependencies of this tool, and searches every public function and class for recover, transition, goal-side, turnover, counter, reachability, envelope, intercept, pitch control, pressing, pressure and time-to. It also lists SkillCorner's own transition and counter-press labels in the match files. Run on 1 Dec 2026 on build match 1886347:
 
-- kloppy reads SkillCorner tracking but keeps only coordinates, distance and speed per player: no detection flag. Its 36 matching names are all event-data labels (`RecoveryEvent`, `InterceptionEvent`, `CounterAttackQualifier`) from StatsBomb, Opta, Wyscout and Impect feeds.
-- databallpy and floodlight: no matching names. databallpy's nearest relative is pitch control: who reaches a pitch cell first.
-- unravelsports: `time_to_intercept` and `probability_to_intercept`, a reaction delay plus top speed towards a target. Pointed at a goal-side target it becomes the reaction-delay rival in section 11, where the envelope is 0.59 s tighter on the check matches but violates more often.
-- SkillCorner's own events have `defending_transition` phases and `counter_press` engagements, but nothing on defenders who are not engaging the ball.
+- kloppy (46 names): event-data labels such as `RecoveryEvent`, `InterceptionEvent`, `PressureEvent` and `CounterAttackQualifier` for StatsBomb, Opta, Wyscout and Impect feeds, plus one unrelated `Counter` helper. Its SkillCorner tracking keeps coordinates, distance and speed per player, with no detection flag.
+- databallpy (15 names): pitch control (who reaches each pitch cell first) and a pressure model on the ball carrier.
+- unravelsports (18 names): `PressingIntensity` and `time_to_intercept`, a reaction delay plus top speed towards a target. Pointed at a goal-side target it becomes the reaction-delay rival in section 11, where the envelope is 0.59 s tighter on the check matches but violates more often.
+- floodlight: no matching names.
+- SkillCorner's files label `transition` and `defending_transition` phases and `counter_press` engagements, but nothing on defenders who are not engaging the ball.
 
-No open tool gives, for each defender after a loss, a physical bound on when he could be goal-side of the moving ball.
+None of these gives, for each defender after a loss, a physical bound on when he could be goal-side of the moving ball.
 
 ## 6. Football moment (`recovery-clock-figure`, `recovery-clock-replay`)
 

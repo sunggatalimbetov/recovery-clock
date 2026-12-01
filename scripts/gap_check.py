@@ -1,3 +1,4 @@
+import csv
 import importlib
 import importlib.metadata
 import inspect
@@ -21,7 +22,12 @@ SEARCH_WORDS = (
     "reachab",
     "envelope",
     "intercept",
+    "pitch_control",
+    "pressing",
+    "pressure",
+    "time_to",
 )
+SKILLCORNER_LABEL_WORDS = ("transition", "counter_press")
 
 
 def is_function_or_class(member: object) -> bool:
@@ -64,6 +70,22 @@ def report_kloppy(match_directory: Path) -> None:
     print(f"kloppy detection fields: {detection_fields}")
 
 
+def labelled_values(csv_path: Path) -> dict[str, set[str]]:
+    found: dict[str, set[str]] = {}
+    with csv_path.open() as csv_file:
+        for row in csv.DictReader(csv_file):
+            for column, value in row.items():
+                if value and any(word in value.lower() for word in SKILLCORNER_LABEL_WORDS):
+                    found.setdefault(column, set()).add(value)
+    return found
+
+
+def report_skillcorner_labels(match_directory: Path) -> None:
+    for csv_path in sorted(match_directory.glob("*.csv")):
+        for column, values in labelled_values(csv_path).items():
+            print(f"SkillCorner {csv_path.name} {column}: {sorted(values)}")
+
+
 def report_package(module_name: str, distribution_name: str) -> None:
     version = importlib.metadata.version(distribution_name)
     try:
@@ -79,6 +101,7 @@ def report_package(module_name: str, distribution_name: str) -> None:
 def main() -> None:
     match_directory = Path(sys.argv[1])
     report_kloppy(match_directory)
+    report_skillcorner_labels(match_directory)
     for module_name, distribution_name in PACKAGES.items():
         report_package(module_name, distribution_name)
 
