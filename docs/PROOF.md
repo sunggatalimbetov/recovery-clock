@@ -77,19 +77,20 @@ Phase 2 model, locked numbers, 30 Nov 2026.
 - Descriptive: of 1,538 recoveries that were physically possible inside the window, 61% [58, 64] never happened; mean debt 2.9 s [2.7, 3.1]. Getting 3 players back took 1.79 s [1.49, 2.06] longer than possible when it happened, and never happened in 66% of those losses.
 - **No evidence of a stable player trait on build:** first-half versus second-half split-half reliability is r = 0.01 [-0.28, 0.35] over 54 player-matches. The interval is wide, so this is underpowered rather than a negative. The pre-registered match-to-match test found no trait either: ICC 0.03 [-0.14, 0.19] (section 10).
 
-## 5. The gap (tools tried; prior work, the script is added to this repo in phase 4)
+## 5. The gap (`mise run gap-check <match folder>`, `scripts/gap_check.py`)
 
-Gap check script from the exploration (not shipped here), run with kloppy 3.19.1, databallpy 0.8.1, unravelsports 1.2.1 and floodlight 1.2.0 on build match 1886347:
+The script installs kloppy 3.19.1, databallpy 0.8.1, unravelsports 1.2.1 and floodlight 1.2.0 in a throwaway environment, never as dependencies of this tool, and searches every public function and class for recover, transition, goal-side, turnover, counter, reachability, envelope and intercept. Run on 1 Dec 2026 on build match 1886347:
 
-- kloppy 3.19.1 loads SkillCorner tracking (97 columns) but has no detection flag column and no events for this provider. Its only names matching recover/transition/counter are event-data labels (`RecoveryEvent`, `CounterAttackQualifier`) from StatsBomb, Opta and Wyscout feeds.
-- databallpy 0.8.1, unravelsports 1.2.1 (`unravel`), floodlight 1.2.0: no function or class mentions recovery, transition, goal-side, turnover, counter, reachability or envelopes. The nearest relatives (unravel `PressingIntensity` time-to-intercept, databallpy pitch control) answer "who reaches which player or which pitch cell first", not "when could this defender be goal-side of the moving ball after a loss" (the gap map ran both on build match 1886347).
-- SkillCorner provides `defending_transition` phases and `counter_press` engagements, but nothing on defenders who are not engaging the ball.
+- kloppy reads SkillCorner tracking but keeps only coordinates, distance and speed per player: no detection flag. Its 36 matching names are all event-data labels (`RecoveryEvent`, `InterceptionEvent`, `CounterAttackQualifier`) from StatsBomb, Opta, Wyscout and Impect feeds.
+- databallpy and floodlight: no matching names. databallpy's nearest relative is pitch control: who reaches a pitch cell first.
+- unravelsports: `time_to_intercept` and `probability_to_intercept`, a reaction delay plus top speed towards a target. Pointed at a goal-side target it becomes the reaction-delay rival in section 11, where the envelope is 0.59 s tighter on the check matches but violates more often.
+- SkillCorner's own events have `defending_transition` phases and `counter_press` engagements, but nothing on defenders who are not engaging the ball.
 
-## 6. Football moment (prototype figure, to be replaced in phase 4)
+No open tool gives, for each defender after a loss, a physical bound on when he could be goal-side of the moving ball.
 
-Match 1886347, 6:55. After a loss in midfield the opponent shot 7.3 s later. The prototype counted 7 defenders caught upfield who could have been goal-side before the shot; 1 was.
+## 6. Football moment (`recovery-clock-figure`, `recovery-clock-replay`)
 
-The prototype figure named two players while they were off camera, so player names are left out here. Phase 4 picks a new moment where every named player is seen ([ADR 0007](adr/0007-seen-or-guessed.md)).
+Chosen on the build matches by rule: among losses followed by a shot or box entry inside the drawn window, the one with the most defenders seen at both moments who could have been back before the danger but were not. Match 2007721, 6:21: CC Mariners lose the ball; Auckland FC reach the box 7.8 s later. 8 of the 8 players caught upfield could have been back goal-side by then (1 off camera); 3 got there. Guessed players are grey and unnamed ([ADR 0007](adr/0007-seen-or-guessed.md)).
 
 ## 7. Killed ideas (build data, throwaway prototypes, not shipped)
 
