@@ -19,7 +19,7 @@ After a ball loss, a physics bound on when each defender could be goal-side, aga
 
 ## Rules
 
-- Test-first at the three test points in ADR 0010 only. No tests of private functions.
+- Test-first at the test points in ADR 0010 only. No tests of private functions.
 - Code: full domain names, one job per line, small functions, no comments or docstrings. Update `RESPONSIBILITIES.md` (one line per function) in the same change.
 - Core modules never import an adapter. Only adapters know a provider.
 - Time in seconds, never frame counts.

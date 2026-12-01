@@ -257,7 +257,7 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_with_no_valid_reaction_time_the_least_violated_one_is_used_and_flagged`: a rival that never meets the target is still locked at its least violated value (smaller slack on a tie), and flagged.
 
 ## tests/test_evaluation.py
-- `achieved_recovery`: one made-up achieved recovery with a chosen possible time.
+- `one_achieved_recovery`: a one-row table of a made-up achieved recovery with a chosen possible time.
 - `test_an_achieved_recovery_with_no_possible_time_counts_as_a_violation`: the section 11 rule for a missing possible time.
 - `test_an_achieved_recovery_after_its_possible_time_is_not_a_violation`: the ordinary case, as a control.
 
