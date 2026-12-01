@@ -76,7 +76,9 @@ Any tracking that kloppy reads works too, given a table of losses (`frame`, `per
 
 ```python
 from recovery_clock.kloppy_adapter import (
-    attack_signs_from_goalkeepers, losses_from_table, match_tracking_from_kloppy,
+    attack_signs_from_goalkeepers,
+    losses_from_table,
+    match_tracking_from_kloppy,
 )
 from recovery_clock.match_model import RecoverySettings
 from recovery_clock.recovery import match_recovery_records
