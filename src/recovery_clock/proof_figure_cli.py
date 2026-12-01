@@ -5,15 +5,13 @@ from pathlib import Path
 import matplotlib
 import matplotlib.pyplot as plt
 
-from recovery_clock.match_model import RecoverySettings
-
 TEXT_COLOUR = "#1f1f1f"
 MUTED_TEXT_COLOUR = "#6b6b6b"
 TARGET_LINE_COLOUR = "#9c9c9c"
 TARGET_VIOLATION_PERCENT = 1.0
 
 
-def method_styles(settings: RecoverySettings) -> dict[str, dict]:
+def method_styles(settings: dict) -> dict[str, dict]:
     return {
         "envelope": {
             "label": "Recovery clock envelope",
@@ -21,12 +19,12 @@ def method_styles(settings: RecoverySettings) -> dict[str, dict]:
             "marker": "o",
         },
         "constant_speed": {
-            "label": f"Constant speed ({settings.rival_constant_speed:g} m/s)",
+            "label": f"Constant speed ({settings['rival_constant_speed']:g} m/s)",
             "colour": "#f47230",
             "marker": "s",
         },
         "time_to_intercept": {
-            "label": f"Time to intercept (reaction {settings.rival_reaction_time:g} s)",
+            "label": f"Time to intercept (reaction {settings['rival_reaction_time']:g} s)",
             "colour": "#00b894",
             "marker": "^",
         },
@@ -47,7 +45,7 @@ def interval_arms(summary: dict, scale: float) -> tuple[list[float], list[float]
 def draw_method(axis: plt.Axes, summary: dict, style: dict) -> None:
     violation = summary["violation_rate"]
     slack = summary["mean_slack_seconds"]
-    x_value = violation["mean"] * 100
+    x_value = violation_percent(summary)
     y_value = slack["mean"]
     axis.errorbar(
         x_value,
@@ -63,11 +61,19 @@ def draw_method(axis: plt.Axes, summary: dict, style: dict) -> None:
         capsize=0,
         zorder=3,
     )
+
+
+def label_method(axis: plt.Axes, summary: dict, style: dict) -> None:
+    x_value = violation_percent(summary)
+    y_value = summary["mean_slack_seconds"]["mean"]
+    axis_left, axis_right = axis.get_xlim()
+    label_on_left = x_value > (axis_left + axis_right) / 2
     axis.annotate(
         style["label"],
         (x_value, y_value),
-        xytext=(10, 6),
+        xytext=(-10, 6) if label_on_left else (10, 6),
         textcoords="offset points",
+        horizontalalignment="right" if label_on_left else "left",
         fontsize=10,
         color=TEXT_COLOUR,
         bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.5},
@@ -94,16 +100,18 @@ def style_axis(axis: plt.Axes, match_count: int, recovery_count: int) -> None:
     axis.set_ylabel(y_label, color=TEXT_COLOUR)
     axis.set_title(
         f"How often each method is wrong, and how loose it is\n"
-        f"{match_count} held-out matches, {recovery_count} recoveries, match-bootstrap 95% intervals",
+        f"{match_count} matches, {recovery_count} recoveries, match-bootstrap 95% intervals",
         fontsize=11,
         color=TEXT_COLOUR,
     )
     axis.annotate(
         "better: rarely wrong and tight",
-        (0.02, 0.04),
+        (0.02, 0.1),
         xycoords="axes fraction",
         fontsize=9,
         color=MUTED_TEXT_COLOUR,
+        bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.5},
+        zorder=4,
     )
     axis.set_xlim(left=-0.2)
     axis.set_ylim(bottom=0)
@@ -116,12 +124,19 @@ def style_axis(axis: plt.Axes, match_count: int, recovery_count: int) -> None:
     axis.tick_params(colors=MUTED_TEXT_COLOUR)
 
 
-def render_proof(evidence: dict, settings: RecoverySettings) -> plt.Figure:
+def violation_percent(summary: dict) -> float:
+    return summary["violation_rate"]["mean"] * 100
+
+
+def render_proof(evidence: dict) -> plt.Figure:
     figure, axis = plt.subplots(figsize=(9, 5.5))
     draw_target(axis)
-    for method_name, style in method_styles(settings).items():
+    styles = method_styles(evidence["settings"])
+    for method_name, style in styles.items():
         draw_method(axis, evidence["methods"][method_name], style)
     style_axis(axis, evidence["matches"], evidence["achieved_recoveries"])
+    for method_name, style in styles.items():
+        label_method(axis, evidence["methods"][method_name], style)
     figure.tight_layout()
     return figure
 
@@ -133,5 +148,5 @@ def main() -> None:
     arguments = parser.parse_args()
     matplotlib.use("Agg")
     evidence = json.loads(arguments.results.read_text())
-    figure = render_proof(evidence, RecoverySettings())
+    figure = render_proof(evidence)
     figure.savefig(arguments.out, dpi=150)
