@@ -22,7 +22,8 @@ After a ball loss, a physics bound on when each defender could be goal-side, aga
 - Test-first at the test points in ADR 0010 only. No tests of private functions.
 - Code: full domain names, one job per line, small functions, no comments or docstrings. Update `RESPONSIBILITIES.md` (one line per function) in the same change.
 - Core modules never import an adapter. Only adapters know a provider.
-- Time in seconds, never frame counts.
+- Durations are in seconds in every setting, argument and output. A frame number only names a moment (a loss's frame, a row of the tracking arrays), never a duration.
+- Functions stay small: ruff caps them at 15 statements and 6 arguments.
 - Never commit data or outputs. Never read SkillCorner data outside a path given on the command line.
 - Never change a locked number (ADR 0005) after seeing a check-match result.
 - Never disable a lint rule to pass. An exception names one path and one rule with a reason, and needs the author's decision.

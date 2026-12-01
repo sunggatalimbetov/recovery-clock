@@ -62,7 +62,7 @@ ignore = ["PLR2004"]
 max-complexity = 8
 
 [tool.ruff.lint.pylint]
-max-statements = 32
+max-statements = 15
 max-args = 6
 
 [tool.pytest.ini_options]
