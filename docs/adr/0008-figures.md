@@ -1,6 +1,6 @@
 # 0008: Figures and visuals
 
-Status: accepted, 30 Nov 2026
+Status: accepted, 30 Nov 2026. Naming players in the moment is governed by [ADR 0014](0014-players-in-one-moment.md).
 
 ## Decision
 

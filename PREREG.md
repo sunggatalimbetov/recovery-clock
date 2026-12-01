@@ -55,4 +55,4 @@ The analysis script is `recovery-clock-open-questions` (`src/recovery_clock/open
 
 ### 1 Dec 2026: question 2 consequence narrowed after the result
 
-Written after both tests ran. "Only team clocks are shown; players are never ranked" is narrowed to: no player rating, score or ranking across moments or matches; one moment may show what each seen player could have done and did, with names. The moment figure planned before the test (ADR 0008) already did this. Reason and rules: [ADR 0014](docs/adr/0014-players-in-one-moment.md). The method and both results are unchanged.
+Written after both tests ran. This loosens the consequence above: "Only team clocks are shown; players are never ranked" becomes: no player rating, score or ranking across moments or matches; one moment may show what each seen player could have done and did, with names. The moment figure planned before the test (ADR 0008) already did this. Reason and rules: [ADR 0014](docs/adr/0014-players-in-one-moment.md). The method and both results are unchanged.

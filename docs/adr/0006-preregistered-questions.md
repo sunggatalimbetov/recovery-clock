@@ -9,7 +9,7 @@ Two open questions are tested once, after their exact method is merged in `PRERE
 1. Does team recovery debt predict shots or box entries conceded, beyond where the ball was lost?
 2. Is player recovery debt stable across matches, beyond role, block depth and possession?
 
-Each result is reported as it comes. If question 1 fails, the README calls the tool a hindsight video-room tool, not a danger predictor. If question 2 fails, only team clocks are shown and players are never ranked.
+Each result is reported as it comes. If question 1 fails, the README calls the tool a hindsight video-room tool, not a danger predictor. If question 2 fails, only team clocks are shown and players are never ranked (narrowed by ADR 0014).
 
 ## Consequences
 
