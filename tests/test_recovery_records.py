@@ -115,11 +115,32 @@ def test_a_defender_who_never_got_back_is_judged_at_the_window_end():
     assert not record["seen_at_end"]
 
 
-def test_the_reaction_delay_rival_waits_then_runs_at_top_speed():
-    match = synthetic_match(defender_speed=3.0)
+def time_to_intercept_record(defender_x: np.ndarray, reaction_time: float) -> dict:
+    match = match_with_defender_path(defender_x)
     loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=10**9)
-    settings = RecoverySettings(rival_reaction_delay=0.5)
+    settings = RecoverySettings(rival_reaction_time=reaction_time)
     records = match_recovery_records(match, [loss], {(1, 100): 1.0}, settings)
-    required = records.iloc[0]["required_start"]
-    expected_time = np.ceil((0.5 + required / settings.max_speed) * FRAME_RATE) / FRAME_RATE
-    assert abs(records.iloc[0]["reaction_delay_time"] - expected_time) < 1e-9
+    return records.iloc[0].to_dict()
+
+
+def first_frame_time_at_or_after(seconds: float) -> float:
+    return np.ceil(seconds * FRAME_RATE - 1e-9) / FRAME_RATE
+
+
+def test_the_time_to_intercept_rival_keeps_running_back_while_reacting():
+    elapsed = np.arange(FRAME_COUNT) / FRAME_RATE
+    record = time_to_intercept_record(30.0 - 3.0 * elapsed, reaction_time=0.5)
+    assert abs(record["initial_goalward_speed"] - 3.0) < 1e-6
+    running_seconds = (record["required_start"] - 3.0 * 0.5) / RecoverySettings().max_speed
+    expected_time = first_frame_time_at_or_after(0.5 + running_seconds)
+    assert abs(record["time_to_intercept_time"] - expected_time) < 1e-9
+
+
+def test_the_time_to_intercept_rival_pays_to_turn_a_defender_running_upfield():
+    elapsed = np.arange(FRAME_COUNT) / FRAME_RATE
+    record = time_to_intercept_record(30.0 + 2.0 * elapsed, reaction_time=0.5)
+    assert abs(record["initial_goalward_speed"] + 2.0) < 1e-6
+    turning_seconds = 2.0
+    running_seconds = (record["required_start"] + 2.0 * 0.5) / RecoverySettings().max_speed
+    expected_time = first_frame_time_at_or_after(turning_seconds + 0.5 + running_seconds)
+    assert abs(record["time_to_intercept_time"] - expected_time) < 1e-9

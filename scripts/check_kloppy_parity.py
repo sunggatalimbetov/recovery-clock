@@ -17,7 +17,7 @@ from recovery_clock.skillcorner_adapter import (
 
 POSITION_TOLERANCE_METRES = 1e-3
 TIME_TOLERANCE_SECONDS = 1e-9
-COMPARED_TIMES = ["actual_time", "envelope_time", "constant_speed_time", "reaction_delay_time"]
+COMPARED_TIMES = ["actual_time", "envelope_time", "constant_speed_time", "time_to_intercept_time"]
 
 
 def kloppy_tracking(match_directory: Path) -> MatchTracking:

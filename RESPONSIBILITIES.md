@@ -5,6 +5,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 ## src/recovery_clock/envelope.py (core maths)
 - `reachable_goalward_distance`: furthest a player can move towards his own goal by each time, given start speed, max acceleration and max speed.
 - `constant_speed_distance`: distance covered at one constant speed (the rival bounds).
+- `time_to_intercept_distance`: furthest goal-ward reach under a one-direction unravelsports `time_to_intercept`: keep the start speed while reacting, pay the turning cost, then run at top speed.
 - `first_time_reaching`: first time a reachable distance covers the required distance, or NaN.
 - `first_goal_side_time`: first time a real track is goal-side of the ball by the margin, or NaN.
 - `required_goalward_distance`: how far a player must move towards goal, at each time, to be goal-side of the moving ball.
@@ -136,7 +137,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 
 ## src/recovery_clock/calibration_cli.py
 - `NoValidParameterError`: no grid value meets the violation target.
-- `grid_settings`: one settings list per parameter (acceleration, rival speed, reaction delay), each value tried with the others at their defaults.
+- `grid_settings`: one settings list per parameter (acceleration, rival speed, time-to-intercept reaction time), each value tried with the others at their defaults.
 - `grid_records`: records for every grid setting on a data folder, one table per parameter.
 - `grid_table`: violation rate and slack per parameter value.
 - `tightest_valid_parameter`: tightest parameter whose violation rate stays at or under 1%, or a clear error.
@@ -245,7 +246,7 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 ## tests/test_calibration.py
 - `test_every_acceleration_is_tried_with_the_default_rival_speed`: the whole acceleration grid is swept.
 - `test_every_rival_speed_is_tried_with_the_default_acceleration`: the whole rival-speed grid is swept.
-- `test_every_reaction_delay_is_tried_with_the_other_defaults`: the whole reaction-delay grid is swept.
+- `test_every_reaction_time_is_tried_with_the_other_defaults`: the whole reaction-time grid is swept.
 - `test_the_tightest_value_within_the_violation_target_is_picked`: the pick rule.
 - `test_a_grid_with_no_valid_value_stops_with_a_clear_message`: no crash when nothing meets the target.
 
@@ -257,6 +258,9 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_envelope_grows_with_acceleration_and_speed`: monotonicity.
 - `test_goal_side_times_ignore_a_common_shift`: translation invariance.
 - `test_envelope_is_continuous_where_the_speed_cap_is_reached`: closed form has no jump.
+- `unravelsports_time`: the unravelsports 1.2.1 `time_to_intercept` formula for a target straight towards goal.
+- `test_time_to_intercept_rival_reaches_a_far_target_at_the_unravelsports_time`: the rival matches the upstream formula.
+- `test_time_to_intercept_rival_reaches_nothing_before_turning_and_reacting`: no reach before the turning cost and reaction time.
 
 ## tests/test_kloppy_adapter.py
 - `two_goalkeeper_match`: a match whose goalkeepers swap ends at half time.
@@ -281,7 +285,10 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_start_speed_uses_only_positions_before_the_loss`: a defender who sprints only after the loss starts at zero speed.
 - `test_without_player_speeds_every_defender_gets_the_shared_top_speed`: the shared default applies.
 - `test_a_player_speed_overrides_the_shared_top_speed`: a caller's per-player value wins.
-- `test_the_reaction_delay_rival_waits_then_runs_at_top_speed`: the unravelsports-style rival.
+- `time_to_intercept_record`: the record for a given defender path and reaction time.
+- `first_frame_time_at_or_after`: the first frame time at or after a moment in seconds.
+- `test_the_time_to_intercept_rival_keeps_running_back_while_reacting`: start speed carries through the reaction time.
+- `test_the_time_to_intercept_rival_pays_to_turn_a_defender_running_upfield`: a defender running the wrong way pays the turning cost.
 - `record_with_defender_unseen`: the record for a defender hidden from the camera over some frames.
 - `test_a_defender_off_camera_at_the_loss_is_guessed_there`: seen at loss is false.
 - `test_a_defender_off_camera_when_he_got_back_is_guessed_there`: seen at end is false.
