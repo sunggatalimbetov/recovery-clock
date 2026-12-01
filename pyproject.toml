@@ -16,10 +16,14 @@ recovery-clock-calibrate = "recovery_clock.calibration_cli:main"
 recovery-clock-figure = "recovery_clock.figure_cli:main"
 recovery-clock-open-questions = "recovery_clock.open_questions_cli:main"
 recovery-clock-proof-figure = "recovery_clock.proof_figure_cli:main"
+recovery-clock-replay = "recovery_clock.replay_cli:main"
 
 [project.optional-dependencies]
 kloppy = [
     "kloppy>=3.19.1",
+]
+replay = [
+    "mplsoccer>=1.5",
 ]
 
 [build-system]
@@ -32,6 +36,7 @@ dev = [
     "hypothesis>=6.170.24",
     "import-linter==2.17",
     "kloppy>=3.19.1",
+    "mplsoccer>=1.5",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
     "ty==0.0.114",
@@ -66,8 +71,8 @@ type = "layers"
 containers = ["recovery_clock"]
 exhaustive = true
 layers = [
-    "cli : calibration_cli : figure_cli : open_questions_cli : proof_figure_cli",
-    "pipeline : figure",
+    "cli : calibration_cli : figure_cli : open_questions_cli : proof_figure_cli : replay_cli",
+    "pipeline : figure : counter_moment",
     "skillcorner_adapter : kloppy_adapter",
     "evidence",
     "evaluation",
