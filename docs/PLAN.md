@@ -57,7 +57,7 @@ Clean install from a fresh clone (`pip install ".[kloppy,replay]"`) passed: all 
 6. Proof figure: the title hard-codes "held-out matches"; take the description and the method settings from `results.json`, not `RecoverySettings()`. **Done 1 Dec (PR #34): settings and counts come from `results.json`; the title says "N matches" and the caption names which.**
 7. `pyproject.toml`: add `license`, `license-files`, `authors` and `urls`; document that MP4 output needs a system ffmpeg (GIF does not). **Done 1 Dec (PR #35).**
 8. Nit: kloppy input marks every player not seen, so reports call 100% guessed; ADR 0007 promised "unknown". Add an ADR 0007 note or report it as unknown. **Done 1 Dec (PR #36): ADR 0007 note, kloppy input stays all guessed.**
-9. Nit: the `not-iterable` type-check override for `figure_cli.py` is stale; remove it, and drop the "fixed in phase 2" baseline comments that no longer apply.
+9. Nit: the `not-iterable` type-check override for `figure_cli.py` is stale; remove it, and drop the "fixed in phase 2" baseline comments that no longer apply. **Done 1 Dec (PR #37): all three type-check exceptions removed, the code fixed instead.**
 10. Nits: PROOF section 2 says 9 property tests (7 use hypothesis); PREREG quotes the prototype's build split-half r = -0.03 while section 4 now says 0.01 (add one line to PROOF section 4 explaining the gap; PREREG itself is frozen); K8's 65 positives against PREREG's 83 on the same 726 losses need one line on the different outcome definitions; add a test that an achieved recovery with no possible time counts as a violation (the rule section 11 relies on).
 
 ## Out of scope

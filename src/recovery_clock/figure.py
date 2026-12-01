@@ -88,12 +88,13 @@ def time_text(seconds: float) -> str:
     return "never" if np.isnan(seconds) else f"{seconds:.1f} s"
 
 
-def defender_line(number: int, record: tuple, view: MomentView) -> str:
-    seen = bool(record.seen_at_loss) and bool(record.seen_at_end)
-    player_name = view.player_names.get(int(record.player_id), str(record.player_id))
+def defender_line(number: int, record: pd.Series, view: MomentView) -> str:
+    seen = bool(record["seen_at_loss"]) and bool(record["seen_at_end"])
+    player_id = int(record["player_id"])
+    player_name = view.player_names.get(player_id, str(player_id))
     shown_name = player_name if seen else "guessed (off camera)"
-    could_text = time_text(record.envelope_time)
-    did_text = time_text(record.actual_time)
+    could_text = time_text(record["envelope_time"])
+    did_text = time_text(record["actual_time"])
     return f"{number}  {shown_name}: could {could_text}, did {did_text}"
 
 
@@ -104,8 +105,8 @@ def ordered_records(view: MomentView) -> pd.DataFrame:
 def label_defenders(axis: plt.Axes, view: MomentView) -> None:
     match = view.match
     column_of = {int(player_id): column for column, player_id in enumerate(match.player_ids)}
-    for number, record in enumerate(ordered_records(view).itertuples(), start=1):
-        column = column_of[int(record.player_id)]
+    for number, (_, record) in enumerate(ordered_records(view).iterrows(), start=1):
+        column = column_of[int(record["player_id"])]
         start_x = view.plot_sign * match.player_x[view.start_index, column]
         start_y = view.plot_sign * match.player_y[view.start_index, column]
         axis.annotate(str(number), (start_x, start_y), xytext=(4, 4), textcoords="offset points", fontsize=9)
@@ -114,7 +115,7 @@ def label_defenders(axis: plt.Axes, view: MomentView) -> None:
 def list_defenders(axis: plt.Axes, view: MomentView) -> None:
     records = ordered_records(view)
     lines = [
-        defender_line(number, record, view) for number, record in enumerate(records.itertuples(), start=1)
+        defender_line(number, record, view) for number, (_, record) in enumerate(records.iterrows(), start=1)
     ]
     listing = "\n".join(lines)
     axis.axis("off")

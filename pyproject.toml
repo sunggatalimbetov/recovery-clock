@@ -107,14 +107,3 @@ forbidden_modules = ["matplotlib", "mplsoccer"]
 
 [tool.ty.src]
 include = ["src", "tests", "scripts"]
-
-# Baseline from the prototype import, 30 Nov 2026. figure.py is rewritten in phase 4.
-[[tool.ty.overrides]]
-include = ["src/recovery_clock/figure.py"]
-rules = { missing-attribute = "ignore" }
-
-# Baseline: window_frame_range may return None here; fixed in phase 2 (docs/PLAN.md item 9).
-# skillcorner_adapter: pandas groupby keys typed as Hashable; fixed with the phase 2 loss-detection work (item 6).
-[[tool.ty.overrides]]
-include = ["src/recovery_clock/figure_cli.py", "src/recovery_clock/skillcorner_adapter.py"]
-rules = { not-iterable = "ignore" }

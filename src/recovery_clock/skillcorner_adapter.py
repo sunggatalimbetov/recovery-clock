@@ -145,10 +145,10 @@ def player_possessions(events: pd.DataFrame) -> pd.DataFrame:
 def attack_signs(events: pd.DataFrame) -> dict[tuple[int, int], float]:
     possessions = player_possessions(events)
     grouped_sides = possessions.groupby(["period", "team_id"])["attacking_side"]
-    dominant_sides = grouped_sides.agg(lambda sides: sides.mode().iloc[0])
+    dominant_sides = grouped_sides.agg(lambda sides: sides.mode().iloc[0]).reset_index()
     return {
-        (int(period), int(team_id)): 1.0 if side == "left_to_right" else -1.0
-        for (period, team_id), side in dominant_sides.items()
+        (int(row["period"]), int(row["team_id"])): 1.0 if row["attacking_side"] == "left_to_right" else -1.0
+        for _, row in dominant_sides.iterrows()
     }
 
 
