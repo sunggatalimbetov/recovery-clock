@@ -170,7 +170,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `main`: picks the counter in a data folder (or one match) and writes the PNG.
 
 ## src/recovery_clock/replay_cli.py
-- `ReplayScene`: one counter with its upfield defenders, their times, names and the danger label.
+- `ReplayScene`: one counter with its upfield defenders, their times, names, the danger label and a one-line headline.
 - `build_scene`: the scene for a counter; guessed defenders get no name.
 - `frame_positions`: player positions in one frame, flipped so the losing team defends the left goal.
 - `team_masks`: which players belong to the losing and the regaining team.

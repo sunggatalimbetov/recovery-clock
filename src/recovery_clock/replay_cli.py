@@ -8,7 +8,7 @@ import numpy as np
 from matplotlib.animation import FFMpegWriter, FuncAnimation, PillowWriter
 from mplsoccer import Pitch
 
-from recovery_clock.counter_moment import CounterCandidate, best_counter
+from recovery_clock.counter_moment import CounterCandidate, best_counter, moment_title
 from recovery_clock.evaluation import seen_at_both
 from recovery_clock.match_model import RecoverySettings
 from recovery_clock.skillcorner_adapter import (
@@ -40,6 +40,7 @@ class ReplayScene:
     actual_times: np.ndarray
     names: list[str]
     danger_label: str
+    headline: str
 
 
 def build_scene(candidate: CounterCandidate, player_names: dict[int, str]) -> ReplayScene:
@@ -62,6 +63,7 @@ def build_scene(candidate: CounterCandidate, player_names: dict[int, str]) -> Re
         actual_times=records["actual_time"].to_numpy(dtype=float),
         names=names,
         danger_label="shot" if danger_kind == "shoot" else "box entry",
+        headline=moment_title(candidate, danger_kind).splitlines()[0],
     )
 
 
@@ -136,6 +138,7 @@ def render_replay(scene: ReplayScene, half_length: float, half_width: float, out
     offsets = list(range(window_frames)) + [window_frames - 1] * hold_frames
     pitch = Pitch(pitch_type="skillcorner", pitch_length=2 * half_length, pitch_width=2 * half_width)
     figure, axis = plt.subplots(figsize=(10, 7))
+    figure.suptitle(scene.headline, fontsize=12, color=TEXT_COLOUR)
     figure.text(0.5, 0.04, KEY_TEXT, ha="center", fontsize=8, color=TEXT_COLOUR, wrap=True)
     animation = FuncAnimation(figure, lambda offset: draw_frame(axis, pitch, scene, offset), frames=offsets)
     animation.save(str(out_path), writer=animation_writer(out_path, round(match.frame_rate)))
