@@ -13,7 +13,7 @@ After a ball loss, a physics bound on when each defender could be goal-side, aga
 
 - `mise run setup` once after cloning: installs dependencies and the git hooks.
 - `mise run check` runs every check. It must pass before a change is done; CI runs the same command.
-- `mise run fix` applies safe autofixes. `mise run real-data` runs the tool on one public SkillCorner match.
+- `mise run fix` applies safe autofixes. `mise run real-data` runs the tool on one public SkillCorner match. `mise run fetch-data <folder>` downloads all 20 matches into build and check folders.
 - `uv.lock` is generated: change it only through `uv add` or `uv lock`.
 - Type-check exceptions in `pyproject.toml` are a baseline from the prototype. Shrink it, never grow it.
 
