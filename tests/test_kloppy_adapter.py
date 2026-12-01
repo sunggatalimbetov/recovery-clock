@@ -28,7 +28,9 @@ from recovery_clock.kloppy_adapter import (
 from recovery_clock.match_model import MatchTracking, PossessionLoss
 
 FRAME_COUNT = 20
-FIRST_PERIOD = Period(id=1, start_timestamp=timedelta(0), end_timestamp=timedelta(seconds=1))
+PERIOD_START = timedelta(0)
+PERIOD_END = timedelta(seconds=1)
+FIRST_PERIOD = Period(id=1, start_timestamp=PERIOD_START, end_timestamp=PERIOD_END)
 
 
 def two_team_metadata(home: Team, away: Team) -> Metadata:
@@ -46,9 +48,11 @@ def two_team_metadata(home: Team, away: Team) -> Metadata:
 
 
 def kloppy_frame(frame_id: int, players_data: dict, ball_coordinates: Point3D) -> Frame:
+    elapsed_seconds = frame_id / 10
+    timestamp = timedelta(seconds=elapsed_seconds)
     return Frame(
         period=FIRST_PERIOD,
-        timestamp=timedelta(seconds=frame_id / 10),
+        timestamp=timestamp,
         statistics=[],
         ball_owning_team=None,
         ball_state=None,
@@ -69,9 +73,9 @@ def dataset_with_a_missing_frame() -> TrackingDataset:
     goalkeeper_data = PlayerData(coordinates=Point(-40.0, 1.0))
     forward_data = PlayerData(coordinates=Point(3.0, 2.0))
     ball = Point3D(0.5, 0.25, 0.0)
-    lost_ball = Point3D(np.nan, np.nan, np.nan)
+    untracked_ball = Point3D(np.nan, np.nan, np.nan)
     first_frame = kloppy_frame(10, {goalkeeper: goalkeeper_data}, ball)
-    last_frame = kloppy_frame(12, {forward: forward_data}, lost_ball)
+    last_frame = kloppy_frame(12, {forward: forward_data}, untracked_ball)
     metadata = two_team_metadata(home, away)
     return TrackingDataset(records=[first_frame, last_frame], metadata=metadata)
 
