@@ -8,7 +8,7 @@ import numpy as np
 from matplotlib.animation import FFMpegWriter, FuncAnimation, PillowWriter
 from mplsoccer import Pitch
 
-from recovery_clock.attack_direction import AttackDirection, loss_attack_direction
+from recovery_clock.attack_direction import AttackDirection, known_attack_direction
 from recovery_clock.counter_moment import CounterCandidate, best_counter, moment_title
 from recovery_clock.match_model import RecoverySettings
 from recovery_clock.record_measures import (
@@ -58,7 +58,7 @@ def build_scene(candidate: CounterCandidate, player_names: dict[int, str]) -> Re
         for player_id, is_seen in zip(records["player_id"], seen, strict=True)
     ]
     title_lines = moment_title(candidate).splitlines()
-    attack_direction = loss_attack_direction(candidate.session.attack_signs, loss)
+    attack_direction = known_attack_direction(candidate.session.attack_signs, loss)
     return ReplayScene(
         candidate=candidate,
         attack_direction=attack_direction,

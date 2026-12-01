@@ -28,7 +28,9 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `AttackDirection`: which way the losing team attacks in one period, as a sign on x.
 - `goalward`: turns raw x into distance towards the losing team's own goal.
 - `display`: flips raw x and y together so the losing team defends the left goal in drawings.
-- `loss_attack_direction`: looks up the attack direction of a loss by its period and losing team.
+- `MissingAttackDirectionError`: a loss that must have an attack direction has none.
+- `loss_attack_direction`: the attack direction of a loss's losing team in its period, or None when unknown.
+- `known_attack_direction`: the attack direction of a loss that must have one, or a clear error.
 
 ## src/recovery_clock/kinematics.py
 - `seconds_to_frames`: converts a duration in seconds to a whole number of frames (at least one).

@@ -23,8 +23,24 @@ class AttackDirection:
         return self.sign * x, self.sign * y
 
 
+class MissingAttackDirectionError(ValueError):
+    pass
+
+
 def loss_attack_direction(
     attack_signs: dict[tuple[int, int], float], loss: PossessionLoss
-) -> AttackDirection:
-    sign = attack_signs[(loss.period, loss.losing_team_id)]
+) -> AttackDirection | None:
+    sign = attack_signs.get((loss.period, loss.losing_team_id))
+    if sign is None:
+        return None
     return AttackDirection(sign=sign)
+
+
+def known_attack_direction(
+    attack_signs: dict[tuple[int, int], float], loss: PossessionLoss
+) -> AttackDirection:
+    attack_direction = loss_attack_direction(attack_signs, loss)
+    if attack_direction is None:
+        message = f"No attack direction for team {loss.losing_team_id} in period {loss.period}."
+        raise MissingAttackDirectionError(message)
+    return attack_direction

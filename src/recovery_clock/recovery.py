@@ -221,9 +221,8 @@ def loss_outcome(
     player_top_speeds: dict[int, float],
     settings: RecoverySettings,
 ) -> LossOutcome:
-    try:
-        attack_direction = loss_attack_direction(attack_signs, loss)
-    except KeyError:
+    attack_direction = loss_attack_direction(attack_signs, loss)
+    if attack_direction is None:
         return LossOutcome(loss=loss, window_frame_range=None, records=[], drop_reason=NO_ATTACK_DIRECTION)
     frame_range = window_frame_range(tracking.match, loss, settings)
     if frame_range is None:
