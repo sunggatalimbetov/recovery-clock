@@ -15,16 +15,18 @@ from recovery_clock.skillcorner_adapter import (
 
 def build_view(candidate: CounterCandidate) -> MomentView:
     loss = candidate.loss
+    session = candidate.session
     title = moment_title(candidate)
+    player_names = player_short_names(session)
     return MomentView(
-        match=candidate.match,
+        match=session.tracking,
         start_index=candidate.window[0],
         end_index=candidate.window[1],
-        plot_sign=candidate.signs[(loss.period, loss.losing_team_id)],
+        plot_sign=session.attack_signs[(loss.period, loss.losing_team_id)],
         losing_team_id=loss.losing_team_id,
         records=candidate.records,
         title=title,
-        player_names=player_short_names(candidate.match_directory),
+        player_names=player_names,
         danger_seconds=candidate.danger_seconds,
         danger_label=candidate.danger_kind,
     )
@@ -42,7 +44,7 @@ def main() -> None:
         match_directories = [path for path in match_directories if path.name == arguments.match_id]
     candidate = best_counter(match_directories, RecoverySettings())
     view = build_view(candidate)
-    half_length, half_width = pitch_half_dimensions(candidate.match_directory)
+    half_length, half_width = pitch_half_dimensions(candidate.session)
     figure = render_moment(view, half_length, half_width)
     figure.savefig(arguments.out, dpi=150)
     print(view.title)

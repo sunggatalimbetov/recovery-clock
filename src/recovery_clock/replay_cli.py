@@ -43,7 +43,7 @@ class ReplayScene:
 
 
 def build_scene(candidate: CounterCandidate, player_names: dict[int, str]) -> ReplayScene:
-    match = candidate.match
+    match = candidate.session.tracking
     loss = candidate.loss
     records = candidate.records
     column_of = {int(player_id): column for column, player_id in enumerate(match.player_ids)}
@@ -55,7 +55,7 @@ def build_scene(candidate: CounterCandidate, player_names: dict[int, str]) -> Re
     title_lines = moment_title(candidate).splitlines()
     return ReplayScene(
         candidate=candidate,
-        plot_sign=candidate.signs[(loss.period, loss.losing_team_id)],
+        plot_sign=candidate.session.attack_signs[(loss.period, loss.losing_team_id)],
         upfield_columns=np.array([column_of[int(player_id)] for player_id in records["player_id"]]),
         upfield_seen=seen,
         possible_times=records["envelope_time"].to_numpy(dtype=float),
@@ -67,12 +67,12 @@ def build_scene(candidate: CounterCandidate, player_names: dict[int, str]) -> Re
 
 
 def frame_positions(scene: ReplayScene, row: int) -> tuple[np.ndarray, np.ndarray]:
-    match = scene.candidate.match
+    match = scene.candidate.session.tracking
     return scene.plot_sign * match.player_x[row], scene.plot_sign * match.player_y[row]
 
 
 def team_masks(scene: ReplayScene) -> tuple[np.ndarray, np.ndarray]:
-    match = scene.candidate.match
+    match = scene.candidate.session.tracking
     is_losing_team = match.player_team_ids == scene.candidate.loss.losing_team_id
     return is_losing_team, ~is_losing_team
 
@@ -89,7 +89,7 @@ def status_text(scene: ReplayScene, elapsed_seconds: float) -> str:
 
 def draw_frame(axis: plt.Axes, pitch: Pitch, scene: ReplayScene, offset: int) -> None:
     candidate = scene.candidate
-    match = candidate.match
+    match = candidate.session.tracking
     row = candidate.window[0] + offset
     elapsed_seconds = offset / match.frame_rate
     axis.clear()
@@ -131,7 +131,7 @@ def animation_writer(out_path: Path, frames_per_second: int) -> FFMpegWriter | P
 
 
 def render_replay(scene: ReplayScene, half_length: float, half_width: float, out_path: Path) -> None:
-    match = scene.candidate.match
+    match = scene.candidate.session.tracking
     window_frames = scene.candidate.window[1] - scene.candidate.window[0] + 1
     hold_frames = int(HOLD_SECONDS * match.frame_rate)
     offsets = list(range(window_frames)) + [window_frames - 1] * hold_frames
@@ -154,7 +154,8 @@ def main() -> None:
     if arguments.match_id:
         match_directories = [path for path in match_directories if path.name == arguments.match_id]
     candidate = best_counter(match_directories, RecoverySettings())
-    scene = build_scene(candidate, player_short_names(candidate.match_directory))
-    half_length, half_width = pitch_half_dimensions(candidate.match_directory)
+    player_names = player_short_names(candidate.session)
+    scene = build_scene(candidate, player_names)
+    half_length, half_width = pitch_half_dimensions(candidate.session)
     render_replay(scene, half_length, half_width, arguments.out)
     print(f"Wrote {arguments.out}")

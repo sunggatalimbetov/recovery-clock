@@ -53,10 +53,11 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `player_columns`: player ids, team ids and goalkeeper flags in column order.
 - `empty_frame_arrays`: allocates the frame arrays.
 - `fill_frame`: writes one tracking frame into the arrays.
-- `load_match_tracking`: builds a `MatchTracking` from the files.
+- `load_match_tracking`: builds a `MatchTracking` from the tracking file and the already-read metadata.
 - `UnexpectedEventValueError`: an event column holds a value the adapter does not know.
 - `PossessionTimeline`: one match's player possessions, checked and sorted once.
 - `Danger`: the frame a danger ends and whether it was a shot or a box entry.
+- `MatchSession`: one opened match folder: metadata, tracking, possession timeline, losses and attack signs.
 - `check_column_values`: stops with a clear message when a column holds an unknown or blank value.
 - `possession_timeline`: the possession timeline of a match: player-possession events, checked and sorted by start frame.
 - `attack_signs`: which way each team attacks in each period.
@@ -65,11 +66,11 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `regain_row_numbers`: rows of the possessions table that are regains.
 - `find_possession_losses`: all possession losses of a match.
 - `possession_loss_moments`: clock time, regaining team and shot flag of each loss.
-- `player_short_names`: player id to short name.
-- `team_short_names`: team id to short name.
-- `pitch_half_dimensions`: half pitch length and width.
+- `player_short_names`: player id to short name, from a match session.
+- `team_short_names`: team id to short name, from a match session.
+- `pitch_half_dimensions`: half pitch length and width, from a match session.
 - `role_group`: the pre-registered role group of a lineup acronym, or None.
-- `player_role_groups`: role group of every player in one match.
+- `player_role_groups`: role group of every player in a match session.
 - `losing_team_regain_frame`: first frame the losing team has the ball again in the period, or None.
 - `starts_before`: which possessions start before a frame; all of them when there is no frame.
 - `shot_or_box_possessions`: the possessions that end in a shot or in the box.
@@ -77,6 +78,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `first_danger`: when the first of those possessions ends and whether it was a shot or a box entry, or None.
 - `possession_shares`: each team's share of player possessions in a match.
 - `block_depth_at_loss`: the losing team's last defensive line at the loss, goal-ward.
+- `open_match_session`: opens a match folder once: reads the metadata, tracking and events and finds the losses and attack signs.
 
 ## src/recovery_clock/kloppy_adapter.py (kloppy only)
 - `integer_identifier`: a kloppy player or team id as an integer, or a clear error if it is not numeric.
@@ -178,8 +180,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `render_moment`: the three-panel figure.
 
 ## src/recovery_clock/counter_moment.py
-- `CounterCandidate`: one loss followed by danger inside the drawn window, with its records, danger kind and score.
-- `MatchContext`: one match's folder, tracking, possession timeline, attack sides and recovery records.
+- `CounterCandidate`: one loss followed by danger inside the drawn window, with its match session, records, danger kind and score.
 - `could_have_stopped_count`: defenders seen at both moments who could have been back before the danger but were not.
 - `candidate_for_loss`: the counter candidate for one loss, or None when it has no danger inside the window.
 - `match_candidates`: every such loss in one match.
@@ -203,7 +204,6 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `main`: picks the counter and writes the replay.
 
 ## src/recovery_clock/open_questions_cli.py
-- `MatchInputs`: one match's tracking, possession timeline, records, attack sides and half length.
 - `window_exclusion_reason`: why a loss with a window is excluded from question 1 (window under 3 s, ball missing), or None.
 - `unit_row`: the question 1 row of one loss that is kept.
 - `loss_unit`: the question 1 row for one loss, or why it is excluded.
@@ -340,6 +340,7 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `possession_rows`: fake player-possession events.
 - `write_match`: writes the tiny fake SkillCorner folder.
 - `test_tracking_is_loaded_on_a_contiguous_frame_grid`: adapter frame grid and columns.
+- `test_a_match_session_answers_losses_sides_names_and_pitch_from_one_folder`: one opened folder answers every per-match question.
 - `test_losses_are_found_where_the_other_team_regains`: adapter loss detection and window end.
 - `test_a_loss_with_no_later_possession_has_no_window_end`: no fake frame number when the losing team never has the ball again.
 - `test_the_attack_sign_of_a_team_follows_its_attacking_side_in_the_events`: attack sign from the events.

@@ -8,13 +8,7 @@ from kloppy import skillcorner
 from recovery_clock.kloppy_adapter import attack_signs_from_goalkeepers, match_tracking_from_kloppy
 from recovery_clock.match_model import MatchTracking, RecoverySettings
 from recovery_clock.recovery import match_recovery_records
-from recovery_clock.skillcorner_adapter import (
-    attack_signs,
-    find_possession_losses,
-    load_match_tracking,
-    possession_timeline,
-    read_dynamic_events,
-)
+from recovery_clock.skillcorner_adapter import open_match_session
 
 POSITION_TOLERANCE_METRES = 1e-3
 TIME_TOLERANCE_SECONDS = 1e-9
@@ -100,12 +94,11 @@ def record_problems(skillcorner_records: pd.DataFrame, kloppy_records: pd.DataFr
 
 def parity_problems(match_directory: Path) -> tuple[list[str], str]:
     settings = RecoverySettings()
-    events = read_dynamic_events(match_directory)
-    timeline = possession_timeline(events)
-    losses = find_possession_losses(timeline)
-    skillcorner_tracking = load_match_tracking(match_directory)
+    session = open_match_session(match_directory)
+    losses = session.losses
+    skillcorner_tracking = session.tracking
     kloppy_match = kloppy_tracking(match_directory)
-    event_signs = attack_signs(timeline)
+    event_signs = session.attack_signs
     goalkeeper_signs = attack_signs_from_goalkeepers(kloppy_match)
     problems = position_problems(skillcorner_tracking, kloppy_match)
     if goalkeeper_signs != event_signs:
