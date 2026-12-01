@@ -61,7 +61,7 @@ Calibration grids (build, 595 achieved recoveries, 30 Nov 2026):
 | **5.5** | **0.007** | **1.88** |
 | 6.0 | 0.000 | 1.99 |
 
-A third rival, reaction delay then top speed (unravelsports `time_to_intercept` pointed at a goal-side target), was added on 1 Dec 2026 and calibrated the same way on build in 0.05 s steps: delay 0.15 s, 0.34% violations, mean slack 2.11 s ([ADR 0012](adr/0012-reaction-delay-rival-lock.md)).
+A third rival is unravelsports `time_to_intercept` (1.2.1) in one goal-ward direction: the player keeps his start speed during the reaction time, pays a turning cost (his speed in seconds if he is running away from goal, none otherwise), then runs at the shared top speed ([ADR 0013](adr/0013-time-to-intercept-rival-lock.md)). Its reaction time was swept on build the same way, 0 to 2 s in 0.05 s steps. **No value meets the 1% rule:** 0 s gives 14.5% violations (mean slack 1.41 s), 0.15 s gives 17.0%, 2 s gives 61.3%. Every miss at 0 s is a defender running away from goal at the loss; the turning cost charges a defender jogging upfield at 2.8 m/s 2.8 s just to turn. It is locked at 0 s, the value closest to the rule, and reported as failing it. An earlier, simpler version (stand still for the reaction time, then top speed; ADR 0012, 0.15 s) was not the upstream formula and is superseded.
 
 At the locked values both methods break on 0.7% of recoveries, so the tightness comparison in section 4 is at the same validity. The prototype used `a = 4.0`; with the past-only start velocity that value breaks on 2.2%, so it no longer meets the rule.
 
@@ -83,7 +83,7 @@ The script installs kloppy 3.19.1, databallpy 0.8.1, unravelsports 1.2.1 and flo
 
 - kloppy (46 names): event-data labels such as `RecoveryEvent`, `InterceptionEvent`, `PressureEvent` and `CounterAttackQualifier` for StatsBomb, Opta, Wyscout and Impect feeds, plus one unrelated `Counter` helper. Its SkillCorner tracking keeps coordinates, distance and speed per player, with no detection flag.
 - databallpy (15 names): pitch control (who reaches each pitch cell first) and a pressure model on the ball carrier.
-- unravelsports (18 names): `PressingIntensity` and `time_to_intercept`, a reaction delay plus top speed towards a target. Pointed at a goal-side target it becomes the reaction-delay rival in section 11, where the envelope is 0.59 s tighter on the check matches but violates more often.
+- unravelsports (18 names): `PressingIntensity` and `time_to_intercept`, the time to reach a target: a turning cost, a reaction time with the start velocity kept, then top speed in a straight line. Pointed at a goal-side target in one direction it becomes the third rival (sections 3 and 11). It is the only relative, and it is not a valid bound for this question: players beat it on 14.4% of check-match recoveries (on build, every such miss was a defender running away from goal at the loss).
 - floodlight: no matching names.
 - SkillCorner's files label `transition` and `defending_transition` phases and `counter_press` engagements, but nothing on defenders who are not engaging the ball.
 
@@ -128,7 +128,7 @@ Verifier rivals (each calibrated on build by the same 1% rule; "oracle" re-tunes
 | Rival | Envelope gain at build calibration (s) | Envelope gain vs oracle rival (s) |
 |---|---|---|
 | Constant speed | 0.39 [0.32, 0.45] | 0.62 [0.57, 0.68] |
-| Reaction delay + own top speed (unravelsports-style `time_to_intercept`) | 0.70 [0.65, 0.75] | 0.70 [0.65, 0.75] |
+| Reaction delay + own top speed (the verifier's simplification, not upstream `time_to_intercept`) | 0.70 [0.65, 0.75] | 0.70 [0.65, 0.75] |
 | Reaction delay + constant speed | 0.40 [0.34, 0.46] | 0.60 [0.56, 0.66] |
 | Envelope with past-only start velocity | 0.11 [0.10, 0.12] | 0.17 [0.15, 0.18] |
 | Envelope with one league-median top speed | -0.05 [-0.05, -0.04] | -0.001 [-0.005, 0.004] |
@@ -171,5 +171,6 @@ Result (run once, 1 Dec 2026, commit `e49302e`): **the 1% rule fails narrowly.**
 - Top-speed bound: 0.0% violations; the envelope is 0.75 s [0.70, 0.80] tighter.
 - Seen at both moments: 1.3% envelope violations (1,375); guessed: 0.8% (251).
 - Theorem 2 on data: 0 breaches in 4,153 records. Theorem 3: 0 order-statistic breaches in 749 losses.
-- Reaction-delay rival (ADR 0012, locked on build before this measurement, run once at commit `0bca2ef`): violations 0.4% [0.2, 0.7], mean slack 2.08 s [1.97, 2.20]. The envelope is 0.59 s [0.54, 0.63] tighter on average but violates more often (1.2% against 0.4%, and above the 1% target). The reaction-delay rival is better on validity, the envelope on tightness. The proof figure (`uv run recovery-clock-proof-figure --results <results.json>`) shows all four methods.
+- Time-to-intercept rival (ADR 0013, reaction time 0 s locked on build before this measurement, run once at commit `ffa7394`): violations **14.4%** [12.0, 16.6], mean slack 1.40 s [1.27, 1.53], against the envelope's 1.2% and 1.49 s. Players beat it about twelve times as often as the envelope, which is 0.10 s [0.03, 0.17] looser on average. On build the misses all came from the turning cost, which makes the rival too late for defenders running upfield. The envelope is the only method near the 1% target that is also tighter than the constant-speed rival. The proof figure (`uv run recovery-clock-proof-figure --results <results.json> --out <png>`) shows all four methods.
+- Superseded: the earlier reaction-delay rival (ADR 0012, stand still 0.15 s then top speed, run once at commit `0bca2ef`) gave 0.4% violations and 2.08 s slack. It was not the upstream formula.
 - The evaluation report also prints a within-match split-half player reliability (r = 0.37). It is not pre-registered and is superseded by the registered match-to-match test in section 10 (ICC 0.03).
