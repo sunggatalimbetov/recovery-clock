@@ -1,6 +1,6 @@
 # Proof
 
-**Status: locked 30 Nov 2026 (phase 2).** Sections 2 to 4 describe the phase 2 model and its numbers on the 6 build matches: `a = 5.0 m/s^2`, rival speed `5.5 m/s`, top speed `7.9 m/s` ([ADR 0011](adr/0011-phase-2-lock.md)). These numbers do not change after any check-match result. Sections 5 to 8 and the check-match results in section 9 come from the frozen exploration prototype (freeze `8de6b1c4`) and are kept as history. Section 10 holds the pre-registered results.
+**Status: locked 30 Nov 2026 (phase 2).** Sections 2 to 4 describe the phase 2 model and its numbers on the 6 build matches: `a = 5.0 m/s^2`, rival speed `5.5 m/s`, top speed `7.9 m/s` ([ADR 0011](adr/0011-phase-2-lock.md)). These numbers do not change after any check-match result. Sections 5 and 6 were rerun in this repo in phase 4 with the locked numbers. Sections 7 and 9 come from the frozen exploration prototype (freeze `8de6b1c4`) and are kept as history. Section 8 sums up. Section 10 holds the pre-registered results and section 11 the locked bound on the check matches.
 
 ## 1. The question
 
@@ -10,7 +10,7 @@ When a team loses the ball, which of its players caught upfield could have been 
 
 Work in a goal-ward coordinate: `g` grows towards the losing team's own goal. For defender `i` after a loss at `t = 0`:
 
-- `g_i(t)` is his smoothed position, `u_i = g_i'(0)` his goal-ward speed at the loss: backward difference over 0.2 s of positions averaged over the previous 0.5 s, so no frame after the loss is used.
+- `g_i(t)` is his smoothed position: a centred 0.5 s mean, so the start position `g_i(0)` uses frames up to 0.25 s after the loss. `u_i = g_i'(0)` is his goal-ward speed at the loss: backward difference over 0.2 s of positions averaged over the previous 0.5 s, so the start speed uses no frame after the loss.
 - `b(t)` is the ball's goal-ward position along the real ball path (hindsight), `m = 1 m` the goal-side margin.
 - Goal-side at `t` means `g_i(t) >= b(t) + m`. Required displacement: `R_i(t) = b(t) + m - g_i(0)`.
 
@@ -111,7 +111,7 @@ Chosen on the build matches by rule: among losses followed by a shot or box entr
 
 ## 8. What this does and does not show
 
-On build data it shows a physically grounded, calibrated and tested lower bound on recovery time, valid at the same rate as a constant-speed rival and tighter than it. On the check matches the rival lost validity (2.4%) while the bound held (0.8%). Phase 2 removed the look-ahead; the gain on build is now 0.37 s (section 4), and 0.28 s on the check matches, where the bound broke on 1.2% of recoveries against the rival's 2.4% (section 11). It does not show that recovery debt predicts danger or ranks players, and both pre-registered tests in section 10 failed their pass marks. On build data, none of the features we tried at the moment of a loss beat "where the ball was lost" for predicting the counter.
+On build data it shows a physically grounded, calibrated and tested lower bound on recovery time, valid at the same rate as a constant-speed rival and tighter than it. On the check matches the locked bound broke on 1.23% of recoveries, narrowly failing the 1% rule, against the constant-speed rival's 2.4%, and was 0.28 s tighter (section 11). Phase 2 removed the look-ahead from the start speed; the gain on build is 0.37 s (section 4). The prototype's earlier check-match rate of 0.8% (section 9) is superseded. It does not show that recovery debt predicts danger or ranks players, and both pre-registered tests in section 10 failed their pass marks. On build data, none of the features we tried at the moment of a loss beat "where the ball was lost" for predicting the counter.
 
 ## 9. Check-match results (prior work: exploration verifier, 14 matches, run once; its rival scripts are added to this repo in phase 4)
 
