@@ -22,7 +22,7 @@ One meaning per word. Code, tests and docs use these words. Entries marked *(pha
 | **team clock** | For each time in the window, how many of the defenders caught upfield could be back and how many were back. |
 | **seen** | The camera detected the player at that frame (`is_detected`). Each record is marked seen or not at the loss and at the end: the moment he got back, or the window end if he never did. |
 | **seen at both** | Seen at the loss and at the end. Only such players are named in figures or player results ([ADR 0007](adr/0007-seen-or-guessed.md)). |
-| **guessed** | The provider extrapolated the player's position because he was off camera. |
+| **guessed** | Not known to be seen: the provider extrapolated the player's position because he was off camera, or the input has no detection flag (kloppy, [ADR 0007](adr/0007-seen-or-guessed.md)). |
 | **rival** | A simpler method answering the same question: constant speed, top speed only, and time to intercept (unravelsports `time_to_intercept` in one direction: keep the start speed while reacting, pay a turning cost if running away from goal, then run at top speed). |
 | **build matches** | The 6 matches used to set numbers. |
 | **check matches** | The other 14 matches. Never used to set a number. |
