@@ -202,7 +202,8 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 ## src/recovery_clock/proof_figure_cli.py
 - `method_styles`: label, colour and marker for each method, in fixed order, from the run's settings.
 - `interval_arms`: lower and upper error-bar lengths from a bootstrap summary.
-- `draw_method`: one method's point, intervals and direct label.
+- `draw_method`: one method's point and intervals.
+- `label_method`: one method's direct label, on the side of its point facing the middle of the axis.
 - `draw_target`: the dashed 1% violation line.
 - `style_axis`: axis labels, title and quiet grid.
 - `violation_percent`: one method's mean violation rate in percent.

@@ -42,7 +42,7 @@ def interval_arms(summary: dict, scale: float) -> tuple[list[float], list[float]
     return [lower_arm], [upper_arm]
 
 
-def draw_method(axis: plt.Axes, summary: dict, style: dict, label_on_left: bool) -> None:
+def draw_method(axis: plt.Axes, summary: dict, style: dict) -> None:
     violation = summary["violation_rate"]
     slack = summary["mean_slack_seconds"]
     x_value = violation_percent(summary)
@@ -61,6 +61,13 @@ def draw_method(axis: plt.Axes, summary: dict, style: dict, label_on_left: bool)
         capsize=0,
         zorder=3,
     )
+
+
+def label_method(axis: plt.Axes, summary: dict, style: dict) -> None:
+    x_value = violation_percent(summary)
+    y_value = summary["mean_slack_seconds"]["mean"]
+    axis_left, axis_right = axis.get_xlim()
+    label_on_left = x_value > (axis_left + axis_right) / 2
     axis.annotate(
         style["label"],
         (x_value, y_value),
@@ -125,13 +132,11 @@ def render_proof(evidence: dict) -> plt.Figure:
     figure, axis = plt.subplots(figsize=(9, 5.5))
     draw_target(axis)
     styles = method_styles(evidence["settings"])
-    summaries = {method_name: evidence["methods"][method_name] for method_name in styles}
-    largest_violation = max(violation_percent(summary) for summary in summaries.values())
     for method_name, style in styles.items():
-        summary = summaries[method_name]
-        label_on_left = violation_percent(summary) > largest_violation / 2
-        draw_method(axis, summary, style, label_on_left)
+        draw_method(axis, evidence["methods"][method_name], style)
     style_axis(axis, evidence["matches"], evidence["achieved_recoveries"])
+    for method_name, style in styles.items():
+        label_method(axis, evidence["methods"][method_name], style)
     figure.tight_layout()
     return figure
 
