@@ -3,7 +3,14 @@ from dataclasses import replace
 import numpy as np
 
 from recovery_clock.match_model import MatchTracking, PossessionLoss, RecoverySettings
-from recovery_clock.recovery import match_recovery_records
+from recovery_clock.recovery import (
+    BALL_MISSING_FOR_THE_WHOLE_WINDOW,
+    NO_ATTACK_SIDE,
+    WINDOW_TOO_SHORT,
+    LossOutcome,
+    match_loss_outcomes,
+    match_recovery_records,
+)
 
 FRAME_RATE = 10.0
 FRAME_COUNT = 200
@@ -144,3 +151,47 @@ def test_the_time_to_intercept_rival_pays_to_turn_a_defender_running_upfield():
     running_seconds = (record["required_start"] + 2.0 * 0.5) / RecoverySettings().max_speed
     expected_time = first_frame_time_at_or_after(turning_seconds + 0.5 + running_seconds)
     assert abs(record["time_to_intercept_time"] - expected_time) < 1e-9
+
+
+def outcome_for(match: MatchTracking, window_end_frame: int | None, attack_signs: dict) -> LossOutcome:
+    loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=window_end_frame)
+    outcomes = match_loss_outcomes(match, [loss], attack_signs, RecoverySettings())
+    return outcomes[0]
+
+
+def test_a_loss_with_no_attack_side_is_dropped_for_that_reason():
+    match = synthetic_match(defender_speed=3.0)
+    outcome = outcome_for(match, window_end_frame=None, attack_signs={})
+    assert outcome.drop_reason == NO_ATTACK_SIDE
+    assert outcome.window_frame_range is None
+    assert outcome.records == []
+
+
+def test_a_loss_whose_window_is_under_two_seconds_is_dropped_for_that_reason():
+    match = synthetic_match(defender_speed=3.0)
+    outcome = outcome_for(match, window_end_frame=65, attack_signs={(1, 100): 1.0})
+    assert outcome.drop_reason == WINDOW_TOO_SHORT
+    assert outcome.window_frame_range is None
+    assert outcome.records == []
+
+
+def test_a_loss_with_the_ball_missing_for_the_whole_window_is_dropped_with_its_window():
+    match = synthetic_match(defender_speed=3.0)
+    ball_x = np.full(FRAME_COUNT, np.nan, dtype=np.float32)
+    ball_x[:50] = 10.0
+    ball_x[131:] = 10.0
+    match_without_ball = replace(match, ball_x=ball_x)
+    outcome = outcome_for(match_without_ball, window_end_frame=None, attack_signs={(1, 100): 1.0})
+    assert outcome.drop_reason == BALL_MISSING_FOR_THE_WHOLE_WINDOW
+    assert outcome.window_frame_range == (50, 130)
+    assert outcome.records == []
+
+
+def test_a_kept_loss_carries_its_window_and_records():
+    match = synthetic_match(defender_speed=3.0)
+    outcome = outcome_for(match, window_end_frame=100, attack_signs={(1, 100): 1.0})
+    assert outcome.drop_reason is None
+    assert outcome.window_frame_range == (50, 100)
+    assert [record["player_id"] for record in outcome.records] == [1]
+    assert outcome.records[0]["loss_frame"] == 50
+    assert outcome.records[0]["window_seconds"] == 5.0
