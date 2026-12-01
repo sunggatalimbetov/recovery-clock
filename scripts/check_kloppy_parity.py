@@ -25,7 +25,6 @@ def kloppy_tracking(match_directory: Path) -> MatchTracking:
     dataset = skillcorner.load(
         meta_data=str(match_directory / f"{match_id}_match.json"),
         raw_data=str(match_directory / f"{match_id}_tracking_extrapolated.jsonl"),
-        coordinates="skillcorner",
     )
     return match_tracking_from_kloppy(dataset, match_id)
 
@@ -60,8 +59,14 @@ def position_problems(skillcorner_tracking: MatchTracking, kloppy_match: MatchTr
             atol=POSITION_TOLERANCE_METRES,
             equal_nan=True,
         )
-        if not player_close:
-            problems.append(f"player {player_id} x differs")
+        player_y_close = np.allclose(
+            skillcorner_tracking.player_y[first_rows, column],
+            kloppy_match.player_y[second_rows, kloppy_column],
+            atol=POSITION_TOLERANCE_METRES,
+            equal_nan=True,
+        )
+        if not (player_close and player_y_close):
+            problems.append(f"player {player_id} position differs")
     return problems
 
 

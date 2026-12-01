@@ -1,14 +1,25 @@
 import numpy as np
 import pandas as pd
-from kloppy.domain import Frame, Player, PositionType, TrackingDataset
+from kloppy.domain import Frame, Orientation, Player, PositionType, Provider, TrackingDataset
 
 from recovery_clock.match_model import MatchTracking, PossessionLoss
 
 NO_LATER_POSSESSION_FRAME = 10**9
+REAL_SIDE_ORIENTATIONS = (Orientation.HOME_AWAY, Orientation.AWAY_HOME)
 
 
 def integer_identifier(identifier: object) -> int:
-    return int(str(identifier))
+    text = str(identifier)
+    if not text.isdigit():
+        message = f"kloppy id {text!r} is not numeric; the adapter needs numeric player and team ids."
+        raise ValueError(message)
+    return int(text)
+
+
+def metric_centred_dataset(dataset: TrackingDataset) -> TrackingDataset:
+    orientation = dataset.metadata.orientation
+    target_orientation = orientation if orientation in REAL_SIDE_ORIENTATIONS else Orientation.HOME_AWAY
+    return dataset.transform(to_coordinate_system=Provider.SKILLCORNER, to_orientation=target_orientation)
 
 
 def dataset_players(dataset: TrackingDataset) -> list[Player]:
@@ -42,7 +53,8 @@ def fill_kloppy_frame(arrays: dict[str, np.ndarray], row: int, frame: Frame, col
         arrays["player_y"][row, column] = player_data.coordinates.y
 
 
-def match_tracking_from_kloppy(dataset: TrackingDataset, match_id: str) -> MatchTracking:
+def match_tracking_from_kloppy(provider_dataset: TrackingDataset, match_id: str) -> MatchTracking:
+    dataset = metric_centred_dataset(provider_dataset)
     players = dataset_players(dataset)
     column_of = {player.player_id: column for column, player in enumerate(players)}
     frame_rate = dataset.metadata.frame_rate
@@ -70,12 +82,12 @@ def attack_signs_from_goalkeepers(match: MatchTracking) -> dict[tuple[int, int],
     signs = {}
     for period in sorted(set(match.periods.tolist()) - {0}):
         in_period = match.periods == period
-        for column in np.flatnonzero(match.goalkeeper_mask):
-            goalkeeper_x = match.player_x[in_period, column]
+        for team_id in np.unique(match.player_team_ids):
+            team_goalkeepers = match.goalkeeper_mask & (match.player_team_ids == team_id)
+            goalkeeper_x = match.player_x[in_period][:, team_goalkeepers]
             if np.isnan(goalkeeper_x).all():
                 continue
-            team_id = int(match.player_team_ids[column])
-            signs[(int(period), team_id)] = 1.0 if np.nanmedian(goalkeeper_x) < 0 else -1.0
+            signs[(int(period), int(team_id))] = 1.0 if np.nanmedian(goalkeeper_x) < 0 else -1.0
     return signs
 
 

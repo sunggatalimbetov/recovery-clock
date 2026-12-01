@@ -70,7 +70,8 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `block_depth_at_loss`: the losing team's last defensive line at the loss, goal-ward.
 
 ## src/recovery_clock/kloppy_adapter.py (kloppy only)
-- `integer_identifier`: a kloppy player or team id as an integer.
+- `integer_identifier`: a kloppy player or team id as an integer, or a clear error if it is not numeric.
+- `metric_centred_dataset`: any kloppy dataset in metres from the pitch centre, with real playing directions per period.
 - `dataset_players`: every player of both teams, in a fixed order.
 - `is_goalkeeper`: whether a kloppy player starts in goal.
 - `empty_arrays`: empty period, ball and player arrays for a frame grid.
@@ -203,7 +204,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `main`: fails when a name is missing here or listed here but gone.
 
 ## scripts/check_kloppy_parity.py
-- `kloppy_tracking`: one SkillCorner match read through kloppy.
+- `kloppy_tracking`: one SkillCorner match read through kloppy with kloppy's default coordinates.
 - `common_rows`: rows of two trackings that share a frame number.
 - `position_problems`: ball and player positions that differ between the two readers.
 - `record_problems`: recovery times that differ between the two readers.
