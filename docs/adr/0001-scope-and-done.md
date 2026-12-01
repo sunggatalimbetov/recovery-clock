@@ -1,6 +1,6 @@
 # 0001: Scope and definition of done
 
-Status: accepted, 30 Nov 2026
+Status: accepted, 30 Nov 2026. Partially superseded by [ADR 0015](0015-unified-reachability-and-slices.md), 1 Dec 2026.
 
 ## Context
 
