@@ -24,6 +24,19 @@ def constant_speed_distance(elapsed_seconds: np.ndarray, speed: float) -> np.nda
     return speed * elapsed_seconds
 
 
+def time_to_intercept_distance(
+    elapsed_seconds: np.ndarray,
+    initial_goalward_speed: float,
+    reaction_time: float,
+    max_speed: float,
+) -> np.ndarray:
+    turning_seconds = max(-initial_goalward_speed, 0.0)
+    running_start = turning_seconds + reaction_time
+    reaction_distance = initial_goalward_speed * reaction_time
+    running_distance = reaction_distance + max_speed * (elapsed_seconds - running_start)
+    return np.where(elapsed_seconds >= running_start, running_distance, -np.inf)
+
+
 def first_time_reaching(
     elapsed_seconds: np.ndarray,
     reachable_distance: np.ndarray,

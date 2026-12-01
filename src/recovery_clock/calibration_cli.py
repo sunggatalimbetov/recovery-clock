@@ -20,7 +20,7 @@ from recovery_clock.skillcorner_adapter import (
 
 ACCELERATION_GRID = np.arange(3.0, 7.01, 0.5)
 RIVAL_SPEED_GRID = np.arange(4.0, 9.01, 0.5)
-REACTION_DELAY_GRID = np.round(np.arange(0.0, 2.01, 0.05), 2)
+REACTION_TIME_GRID = np.round(np.arange(0.0, 2.01, 0.05), 2)
 TARGET_VIOLATION_RATE = 0.01
 
 
@@ -37,8 +37,9 @@ def grid_settings() -> dict[str, list[RecoverySettings]]:
         "rival_constant_speed": [
             replace(base_settings, rival_constant_speed=float(speed)) for speed in RIVAL_SPEED_GRID
         ],
-        "rival_reaction_delay": [
-            replace(base_settings, rival_reaction_delay=float(delay)) for delay in REACTION_DELAY_GRID
+        "rival_reaction_time": [
+            replace(base_settings, rival_reaction_time=float(reaction_time))
+            for reaction_time in REACTION_TIME_GRID
         ],
     }
 
@@ -92,21 +93,21 @@ def main() -> None:
     records = grid_records(arguments.data_dir)
     envelope_table = grid_table(records["max_acceleration"], "envelope", "max_acceleration")
     rival_table = grid_table(records["rival_constant_speed"], "constant_speed", "rival_constant_speed")
-    reaction_table = grid_table(records["rival_reaction_delay"], "reaction_delay", "rival_reaction_delay")
+    reaction_table = grid_table(records["rival_reaction_time"], "time_to_intercept", "rival_reaction_time")
     try:
         max_acceleration = tightest_valid_parameter(envelope_table, "max_acceleration")
         rival_constant_speed = tightest_valid_parameter(rival_table, "rival_constant_speed")
-        rival_reaction_delay = tightest_valid_parameter(reaction_table, "rival_reaction_delay")
+        rival_reaction_time = tightest_valid_parameter(reaction_table, "rival_reaction_time")
     except NoValidParameterError as error:
         sys.exit(str(error))
     calibration = {
         "target_violation_rate": TARGET_VIOLATION_RATE,
         "max_acceleration": max_acceleration,
         "rival_constant_speed": rival_constant_speed,
-        "rival_reaction_delay": rival_reaction_delay,
+        "rival_reaction_time": rival_reaction_time,
         "envelope_grid": envelope_table.to_dict(orient="records"),
         "rival_grid": rival_table.to_dict(orient="records"),
-        "reaction_grid": reaction_table.to_dict(orient="records"),
+        "reaction_time_grid": reaction_table.to_dict(orient="records"),
     }
     arguments.out.mkdir(parents=True, exist_ok=True)
     calibration_path = arguments.out / "calibration.json"

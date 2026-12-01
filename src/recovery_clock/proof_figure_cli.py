@@ -25,8 +25,8 @@ def method_styles(settings: RecoverySettings) -> dict[str, dict]:
             "colour": "#f47230",
             "marker": "s",
         },
-        "reaction_delay": {
-            "label": f"Reaction delay ({settings.rival_reaction_delay:g} s) + top speed",
+        "time_to_intercept": {
+            "label": f"Time to intercept (reaction {settings.rival_reaction_time:g} s)",
             "colour": "#00b894",
             "marker": "^",
         },

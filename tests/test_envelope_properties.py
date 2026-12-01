@@ -8,6 +8,7 @@ from recovery_clock.envelope import (
     first_time_reaching,
     reachable_goalward_distance,
     required_goalward_distance,
+    time_to_intercept_distance,
 )
 
 FRAME_RATE = 10.0
@@ -22,6 +23,8 @@ random_acceleration_fractions = st.lists(
 )
 flat_out_acceleration_fractions = st.just([1.0] * STEP_COUNT)
 acceleration_fractions = st.one_of(flat_out_acceleration_fractions, random_acceleration_fractions)
+reaction_times = st.floats(min_value=0.0, max_value=1.0)
+target_distances = st.floats(min_value=0.5, max_value=40.0)
 ball_steps = st.lists(st.floats(min_value=-1.0, max_value=1.0), min_size=STEP_COUNT, max_size=STEP_COUNT)
 
 
@@ -113,3 +116,42 @@ def test_envelope_is_continuous_where_the_speed_cap_is_reached():
     around_cap = np.array([cap_time - 1e-6, cap_time + 1e-6])
     distances = reachable_goalward_distance(around_cap, initial_speed, max_acceleration, max_speed)
     assert abs(distances[1] - distances[0]) < 1e-4
+
+
+def unravelsports_time(
+    start_speed: float, target_distance: float, reaction_time: float, max_speed: float
+) -> float:
+    start_velocity = np.array([start_speed, 0.0])
+    target = np.array([target_distance, 0.0])
+    start_speed_size = np.linalg.norm(start_velocity)
+    cosine = start_velocity @ target / (start_speed_size * np.linalg.norm(target) + 1e-10)
+    turning_seconds = start_speed_size * np.arccos(cosine) / np.pi
+    position_after_reaction = start_velocity * reaction_time
+    running_seconds = np.linalg.norm(target - position_after_reaction) / max_speed
+    return float(turning_seconds + reaction_time + running_seconds)
+
+
+@settings(max_examples=300, deadline=None)
+@given(max_speeds, speed_fractions, reaction_times, target_distances)
+def test_time_to_intercept_rival_reaches_a_far_target_at_the_unravelsports_time(
+    max_speed, speed_fraction, reaction_time, target_distance
+):
+    start_speed = speed_fraction * max_speed
+    if target_distance < start_speed * reaction_time:
+        return
+    arrival = unravelsports_time(start_speed, target_distance, reaction_time, max_speed)
+    distances = time_to_intercept_distance(np.array([arrival]), start_speed, reaction_time, max_speed)
+    assert abs(distances[0] - target_distance) < 1e-3
+
+
+@settings(max_examples=300, deadline=None)
+@given(max_speeds, speed_fractions, reaction_times)
+def test_time_to_intercept_rival_reaches_nothing_before_turning_and_reacting(
+    max_speed, speed_fraction, reaction_time
+):
+    start_speed = speed_fraction * max_speed
+    turning_seconds = max(-start_speed, 0.0)
+    running_start = turning_seconds + reaction_time
+    before_start = ELAPSED_SECONDS[running_start > ELAPSED_SECONDS + 1e-9]
+    distances = time_to_intercept_distance(before_start, start_speed, reaction_time, max_speed)
+    assert np.all(np.isneginf(distances))
