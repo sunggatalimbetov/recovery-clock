@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 from kloppy.domain import Frame, Orientation, Player, PositionType, Provider, TrackingDataset
 
-from recovery_clock.match_model import MatchTracking, PossessionLoss
+from recovery_clock.match_model import MatchTracking, PossessionLoss, blank_tracking_arrays
 
 REAL_SIDE_ORIENTATIONS = (Orientation.HOME_AWAY, Orientation.AWAY_HOME)
 
@@ -27,16 +27,6 @@ def dataset_players(dataset: TrackingDataset) -> list[Player]:
 
 def is_goalkeeper(player: Player) -> bool:
     return player.starting_position == PositionType.Goalkeeper
-
-
-def empty_arrays(frame_count: int, player_count: int) -> dict[str, np.ndarray]:
-    return {
-        "periods": np.zeros(frame_count, dtype=np.int8),
-        "ball_x": np.full(frame_count, np.nan, dtype=np.float32),
-        "ball_y": np.full(frame_count, np.nan, dtype=np.float32),
-        "player_x": np.full((frame_count, player_count), np.nan, dtype=np.float32),
-        "player_y": np.full((frame_count, player_count), np.nan, dtype=np.float32),
-    }
 
 
 def fill_kloppy_frame(arrays: dict[str, np.ndarray], row: int, frame: Frame, column_of: dict) -> None:
@@ -72,15 +62,13 @@ def match_tracking_from_kloppy(provider_dataset: TrackingDataset, match_id: str)
     column_of = {player.player_id: column for column, player in enumerate(players)}
     frame_rate = required_frame_rate(dataset)
     first_frame, frame_count = dataset_frame_span(dataset)
-    arrays = empty_arrays(frame_count, len(players))
+    arrays = blank_tracking_arrays(first_frame, frame_count, len(players))
     for frame in dataset.frames:
         fill_kloppy_frame(arrays, frame.frame_id - first_frame, frame, column_of)
     return MatchTracking(
         match_id=match_id,
-        frame_numbers=np.arange(first_frame, first_frame + frame_count),
         frame_rate=frame_rate,
         player_ids=np.array([integer_identifier(player.player_id) for player in players]),
-        player_detected=np.zeros_like(arrays["player_x"], dtype=bool),
         player_team_ids=np.array([integer_identifier(player.team.team_id) for player in players]),
         goalkeeper_mask=np.array([is_goalkeeper(player) for player in players]),
         **arrays,

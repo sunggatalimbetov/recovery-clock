@@ -44,6 +44,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `PossessionLoss`: one loss of the ball, its period, the losing team and when the window must end.
 - `RecoverySettings`: all tunable constants in seconds, metres and metres per second.
 - `TransitionWindow`: goal-ward tracks of the losing team and the ball after one loss.
+- `blank_tracking_arrays`: a blank tracking grid for a frame span and a player count: frame numbers, periods 0, positions NaN, nobody seen.
 
 ## src/recovery_clock/recovery.py
 - `LossOutcome`: one loss with its window rows, its records and why the code dropped it (no attack direction, window too short, ball missing for the whole window), or None when kept.
@@ -71,7 +72,6 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `match_frame_span`: first and last frame of the match periods.
 - `frame_rate_from_metadata`: frames per second from the period durations.
 - `player_columns`: player ids, team ids and goalkeeper flags in column order.
-- `empty_frame_arrays`: allocates the frame arrays.
 - `fill_frame`: writes one tracking frame into the arrays.
 - `load_match_tracking`: builds a `MatchTracking` from the tracking file and the already-read metadata.
 - `UnexpectedEventValueError`: an event column holds a value the adapter does not know.
@@ -105,7 +105,6 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `metric_centred_dataset`: any kloppy dataset in metres from the pitch centre, with real playing directions per period.
 - `dataset_players`: every player of both teams, in a fixed order.
 - `is_goalkeeper`: whether a kloppy player starts in goal.
-- `empty_arrays`: empty period, ball and player arrays for a frame grid.
 - `fill_kloppy_frame`: copies one kloppy frame into the arrays.
 - `required_frame_rate`: the dataset frame rate, or a clear error when it has none.
 - `dataset_frame_span`: first frame id and number of frames of a dataset.
@@ -335,9 +334,13 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_time_to_intercept_rival_reaches_nothing_before_turning_and_reacting`: no reach before the turning cost and reaction time.
 
 ## tests/test_kloppy_adapter.py
+- `two_team_metadata`: kloppy metadata for one period of two teams in SkillCorner coordinates.
+- `kloppy_frame`: one kloppy frame in the first period.
+- `dataset_with_a_missing_frame`: a two-player kloppy dataset with a frame missing and a ball and players absent.
 - `two_goalkeeper_match`: a match whose goalkeepers swap ends at half time.
 - `test_attack_side_follows_the_goalkeeper_in_each_period`: attack sides without events.
 - `test_losses_come_from_a_table_of_frames_and_teams`: the loss table and the window end.
+- `test_a_kloppy_dataset_fills_a_contiguous_grid_and_leaves_gaps_blank_and_unseen`: the kloppy frame grid, its types, blank gaps and nobody seen.
 
 ## tests/test_open_questions.py
 - `test_intraclass_correlation_matches_a_hand_computed_example`: ICC(1) formula.
@@ -388,6 +391,7 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `possession_rows`: fake player-possession events.
 - `write_match`: writes the tiny fake SkillCorner folder.
 - `test_tracking_is_loaded_on_a_contiguous_frame_grid`: adapter frame grid and columns.
+- `test_missing_tracking_values_stay_blank_and_unseen`: missing ball and player values stay NaN and unseen, with the grid's types.
 - `test_a_match_session_answers_losses_sides_names_and_pitch_from_one_folder`: one opened folder answers every per-match question.
 - `test_losses_are_found_where_the_other_team_regains`: adapter loss detection and window end.
 - `test_a_loss_with_no_later_possession_has_no_window_end`: no fake frame number when the losing team never has the ball again.

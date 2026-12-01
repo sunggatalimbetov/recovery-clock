@@ -49,3 +49,15 @@ class TransitionWindow:
     defender_goalward: np.ndarray
     defender_initial_goalward_speed: np.ndarray
     defender_seen: np.ndarray
+
+
+def blank_tracking_arrays(first_frame: int, frame_count: int, player_count: int) -> dict[str, np.ndarray]:
+    return {
+        "frame_numbers": np.arange(first_frame, first_frame + frame_count),
+        "periods": np.zeros(frame_count, dtype=np.int8),
+        "ball_x": np.full(frame_count, np.nan, dtype=np.float32),
+        "ball_y": np.full(frame_count, np.nan, dtype=np.float32),
+        "player_x": np.full((frame_count, player_count), np.nan, dtype=np.float32),
+        "player_y": np.full((frame_count, player_count), np.nan, dtype=np.float32),
+        "player_detected": np.zeros((frame_count, player_count), dtype=bool),
+    }

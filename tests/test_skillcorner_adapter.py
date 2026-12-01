@@ -1,5 +1,6 @@
 import json
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -91,6 +92,19 @@ def test_tracking_is_loaded_on_a_contiguous_frame_grid(tmp_path):
     assert match.player_x[:, 0].tolist() == [10.0, 11.0, 12.0, 13.0, 14.0]
     assert match.goalkeeper_mask.tolist() == [False, False, True]
     assert match.frame_rate == 10.0
+
+
+def test_missing_tracking_values_stay_blank_and_unseen(tmp_path):
+    write_match(tmp_path)
+    match_directory = discover_match_directories(tmp_path)[0]
+    match = open_match_session(match_directory).tracking
+    assert match.periods.dtype == np.int8
+    assert match.ball_y.dtype == np.float32
+    assert match.player_x.dtype == np.float32
+    assert np.isnan(match.ball_y).all()
+    assert np.isnan(match.player_x[:, 1:]).all()
+    assert match.player_detected[:, 0].all()
+    assert not match.player_detected[:, 1:].any()
 
 
 def test_a_match_session_answers_losses_sides_names_and_pitch_from_one_folder(tmp_path):
