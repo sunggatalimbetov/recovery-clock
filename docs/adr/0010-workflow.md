@@ -11,6 +11,7 @@ Tests attach only here, never below:
 3. The adapters: SkillCorner files and kloppy datasets, tested on tiny fake files written by the tests.
 4. Calibration (added 30 Nov 2026): the grid sweep and the pick rule, tested on small made-up tables.
 5. Pre-registered statistics (added 1 Dec 2026): the formulas in `PREREG.md`, tested on small made-up data with known answers.
+6. The violation rule (added 1 Dec 2026, phase 5 finding 10): when a recorded time counts as a violation of a bound, tested on one-row made-up tables.
 
 Every change is test-first: a failing test, then the smallest code that passes it.
 

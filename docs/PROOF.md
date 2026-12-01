@@ -38,7 +38,7 @@ Properties (they hold whenever A1 and A2 hold; on real data A1 or A2 failed on 0
 - **Theorem 3 (team clock).** For every `k`, the k-th actual recovery time is at or after the k-th possible one, and `N_actual(t) <= N_possible(t)` for every `t` (order statistics are monotone).
 - Monotone: `D_i` is non-decreasing in `a` and in `v_i`. Invariant: a common shift of player and ball leaves every time unchanged.
 
-Property-based tests (hypothesis, `tests/test_envelope_properties.py`, `tests/test_team_clock.py`) check Theorems 1 to 3, the monotonicity, the invariance and continuity at `tau_i`, on random runs that respect A1 and A2 (always including the flat-out run, and starts up to 1.5 times top speed) and on random ball paths. 9 property tests pass.
+Property-based tests (hypothesis, `tests/test_envelope_properties.py`, `tests/test_team_clock.py`) check Theorems 1 to 3, the monotonicity, the invariance and continuity at `tau_i`, on random runs that respect A1 and A2 (always including the flat-out run, and starts up to 1.5 times top speed) and on random ball paths. The two files hold 11 tests: 9 property tests on random inputs and 2 fixed examples (continuity at `tau_i`, team-clock steps); 2 of the property tests cover the time-to-intercept rival. All pass.
 
 Limits: the model is one-dimensional along the goal axis. Lateral motion can only make getting back harder, so the bound stays valid but can be loose. The ball path is the real one, so the clock is a hindsight tool, not a forecast.
 
@@ -77,7 +77,7 @@ Phase 2 model, locked numbers, 30 Nov 2026.
 - Theorem 2 on data: 0 breaches in 1,538 records. Theorem 3 on data: 0 order-statistic breaches in 275 losses.
 - Seen or guessed (ADR 0007): of the achieved recoveries, 501 were seen at the loss and when he got back, with 0.8% envelope violations; 94 were guessed at one of the two moments, with 0.0%. Over all records, 825 of 1,821 are guessed at the loss or at the end, mostly defenders who never got back and were off camera at the window end.
 - Descriptive: of 1,538 recoveries that were physically possible inside the window, 61% [58, 64] never happened; mean debt 2.9 s [2.7, 3.1]. Getting 3 players back took 1.79 s [1.49, 2.06] longer than possible when it happened, and never happened in 66% of those losses.
-- **No evidence of a stable player trait on build:** first-half versus second-half split-half reliability is r = 0.01 [-0.28, 0.35] over 54 player-matches. The interval is wide, so this is underpowered rather than a negative. The pre-registered match-to-match test found no trait either: ICC 0.03 [-0.14, 0.19] (section 10).
+- **No evidence of a stable player trait on build:** first-half versus second-half split-half reliability is r = 0.01 [-0.28, 0.35] over 54 player-matches. The interval is wide, so this is underpowered rather than a negative. `PREREG.md` quotes the prototype's r = -0.03 on build. The two come from different models: the phase 2 changes (past-only start velocity, one shared top speed, `a = 5.0`) change every debt value. The pre-registered match-to-match test found no trait either: ICC 0.03 [-0.14, 0.19] (section 10).
 
 ## 5. The gap (`mise run gap-check <match folder>`, `scripts/gap_check.py`)
 
@@ -108,7 +108,7 @@ Exploration history: these prototypes are not in this repo, so no command here r
 | K5 | Return-to-shape dynamics towards learned block slots (slot = linear in ball position from block phases) | Slot fit error in blocks 8.3 to 10.6 m; shape error after losses only falls from 12.4 m to 10.3 m over 12 s; recovery metrics split-half r 0.10 to 0.36. | Slots too noisy to be an attractor. |
 | K6 | Player "tracking back" effort (goal-ward speed, peak speed / psv99, turn time) | Residualised split-half r 0.45 to 0.68, but within-role r 0.29, correlates with HI distance out of possession (0.33) and psv99 (-0.28). | Mostly role and work rate, which SkillCorner already ships. |
 | K7 | Team transition reaction (mean goal-ward speed, time to turn, pressers at 1.5 s) | Team split-half r between -0.03 and 0.23 (12 team-matches). Only state at the loss is stable: players behind the ball r 0.76, loss location r 0.65. | No stable team signal in the response. |
-| K8 | Missed recoveries at 3 s as a danger predictor (outcome after 3 s, 726 losses, 65 positives) | ball 0.730, rival with players goal-side 0.721, +missed 0.717 AUC. | Danger follows the actual state, not the counterfactual. |
+| K8 | Missed recoveries at 3 s as a danger predictor (outcome after 3 s, 726 losses, 65 positives) | ball 0.730, rival with players goal-side 0.721, +missed 0.717 AUC. | Danger follows the actual state, not the counterfactual. K8's outcome was measured after the 3 s mark (its exact definition went with the throwaway script); `PREREG.md` counts any shot or box entry within 15 s of the loss, and finds 83 positives in the same 726 losses. The gap is not broken down further. |
 | K9 | Recovery debt as a player rating | split-half r -0.03 [-0.35, 0.34]. | No evidence of stability on build (underpowered); reopened as pre-registered question 2, which failed (section 10). |
 | K10 | Counter-press success classifier | Not built. | Brief trap (xPress on engagements). |
 | K11 | Rest-defence position optimiser | Not built. | Echo of the Cup 1.0 winner. |
