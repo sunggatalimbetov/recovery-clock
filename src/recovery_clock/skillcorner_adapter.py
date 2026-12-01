@@ -39,6 +39,16 @@ class Danger:
     kind: str
 
 
+@dataclass(frozen=True)
+class MatchSession:
+    directory: Path
+    metadata: dict
+    tracking: MatchTracking
+    timeline: PossessionTimeline
+    losses: list[PossessionLoss]
+    signs: dict[tuple[int, int], float]
+
+
 def discover_match_directories(data_directory: Path) -> list[Path]:
     matches_directory = data_directory / "matches"
     candidate_directories = sorted(path for path in matches_directory.iterdir() if path.is_dir())
@@ -113,8 +123,7 @@ def fill_frame(arrays: dict[str, np.ndarray], row: int, frame: dict, column_of: 
         arrays["player_detected"][row, column] = bool(player["is_detected"])
 
 
-def load_match_tracking(match_directory: Path) -> MatchTracking:
-    metadata = read_match_metadata(match_directory)
+def load_match_tracking(match_directory: Path, metadata: dict) -> MatchTracking:
     player_ids, team_ids, goalkeeper_mask = player_columns(metadata)
     column_of = {int(player_id): column for column, player_id in enumerate(player_ids)}
     first_frame, last_frame = match_frame_span(metadata)
@@ -211,19 +220,19 @@ def possession_loss_moments(timeline: PossessionTimeline) -> pd.DataFrame:
     return moments.rename(columns={"frame_start": "loss_frame", "team_shortname": "regaining_team"})
 
 
-def player_short_names(match_directory: Path) -> dict[int, str]:
-    metadata = read_match_metadata(match_directory)
+def player_short_names(session: MatchSession) -> dict[int, str]:
+    metadata = session.metadata
     return {int(player["id"]): player["short_name"] for player in metadata["players"]}
 
 
-def team_short_names(match_directory: Path) -> dict[int, str]:
-    metadata = read_match_metadata(match_directory)
+def team_short_names(session: MatchSession) -> dict[int, str]:
+    metadata = session.metadata
     teams = (metadata["home_team"], metadata["away_team"])
     return {int(team["id"]): team["short_name"] for team in teams}
 
 
-def pitch_half_dimensions(match_directory: Path) -> tuple[float, float]:
-    metadata = read_match_metadata(match_directory)
+def pitch_half_dimensions(session: MatchSession) -> tuple[float, float]:
+    metadata = session.metadata
     half_length = metadata["pitch_length"] / 2
     half_width = metadata["pitch_width"] / 2
     return half_length, half_width
@@ -236,8 +245,8 @@ def role_group(acronym: str) -> str | None:
     return None
 
 
-def player_role_groups(match_directory: Path) -> dict[int, str | None]:
-    metadata = read_match_metadata(match_directory)
+def player_role_groups(session: MatchSession) -> dict[int, str | None]:
+    metadata = session.metadata
     return {int(player["id"]): role_group(player["player_role"]["acronym"]) for player in metadata["players"]}
 
 
@@ -299,3 +308,13 @@ def block_depth_at_loss(timeline: PossessionTimeline, loss: PossessionLoss) -> f
     if rows.empty:
         return float("nan")
     return float(rows.iloc[0])
+
+
+def open_match_session(match_directory: Path) -> MatchSession:
+    metadata = read_match_metadata(match_directory)
+    tracking = load_match_tracking(match_directory, metadata)
+    events = read_dynamic_events(match_directory)
+    timeline = possession_timeline(events)
+    losses = find_possession_losses(timeline)
+    signs = attack_signs(timeline)
+    return MatchSession(match_directory, metadata, tracking, timeline, losses, signs)

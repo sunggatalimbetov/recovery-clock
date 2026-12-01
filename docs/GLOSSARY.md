@@ -8,6 +8,7 @@ One meaning per word. Code, tests and docs use these words. Entries marked *(pha
 | **losing team** | The team that lost the ball. Its outfield players are the defenders we track. |
 | **defender** | An outfield player of the losing team. Goalkeepers are excluded. |
 | **possession timeline** | One match's player possessions, read from the events, checked and sorted once. Losses, attack directions and danger all come from it. |
+| **match session** | One match folder opened once: its metadata, tracking, possession timeline, losses and attack directions. Every command starts from one. |
 | **danger** | After a loss, the team that won the ball shoots or ends a possession in the penalty box within 15 s, before the losing team wins it back. Each loss has at most one first danger: its frame and whether it was a shot or a box entry. |
 | **window** | The time after a loss that we study: up to 8 s, ended early if the losing team wins the ball back, or *(phase 2)* the period ends. Windows shorter than 2 s are skipped. |
 | **goal-ward** | The direction towards the losing team's own goal. Positions are measured along it. |

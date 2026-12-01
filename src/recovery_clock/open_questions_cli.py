@@ -1,6 +1,5 @@
 import argparse
 import json
-from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -23,33 +22,20 @@ from recovery_clock.open_questions import (
 )
 from recovery_clock.recovery import match_recovery_records, window_frame_range
 from recovery_clock.skillcorner_adapter import (
-    PossessionTimeline,
-    attack_signs,
+    MatchSession,
     block_depth_at_loss,
     discover_match_directories,
-    find_possession_losses,
     first_danger,
-    load_match_tracking,
+    open_match_session,
     pitch_half_dimensions,
     player_role_groups,
     possession_shares,
-    possession_timeline,
-    read_dynamic_events,
 )
 
 MINIMUM_UNIT_WINDOW_SECONDS = 3.0
 BASELINE_COLUMNS = ["distance_to_goal_line", "lateral_position", "upfield_count"]
 TEST_COLUMNS = [*BASELINE_COLUMNS, "missed_recoveries"]
 REFERENCE_ROLE_GROUP = "centre back"
-
-
-@dataclass(frozen=True)
-class MatchInputs:
-    match: MatchTracking
-    timeline: PossessionTimeline
-    records: pd.DataFrame
-    signs: dict[tuple[int, int], float]
-    half_length: float
 
 
 def window_exclusion_reason(match: MatchTracking, frame_range: tuple[int, int]) -> str | None:
@@ -64,19 +50,21 @@ def window_exclusion_reason(match: MatchTracking, frame_range: tuple[int, int]) 
     return None
 
 
-def unit_row(inputs: MatchInputs, loss: PossessionLoss, attack_sign: float, start_index: int) -> dict:
-    match = inputs.match
-    records = inputs.records
+def unit_row(
+    session: MatchSession, records: pd.DataFrame, loss: PossessionLoss, attack_sign: float, start_index: int
+) -> dict:
+    match = session.tracking
+    half_length, _ = pitch_half_dimensions(session)
     ball_x = float(match.ball_x[start_index])
     ball_y = float(match.ball_y[start_index])
     loss_records = records.loc[records["loss_frame"] == loss.frame_number] if len(records) else records
     missed = missed_recoveries(loss_records).get(loss.frame_number, 0) if len(loss_records) else 0
     guessed = int((~seen_at_both(loss_records)).sum()) if len(loss_records) else 0
-    danger = first_danger(inputs.timeline, loss, match.frame_rate)
+    danger = first_danger(session.timeline, loss, match.frame_rate)
     return {
         "status": "unit",
         "match_id": match.match_id,
-        "distance_to_goal_line": inputs.half_length - (-attack_sign * ball_x),
+        "distance_to_goal_line": half_length - (-attack_sign * ball_x),
         "lateral_position": abs(ball_y),
         "upfield_count": len(loss_records),
         "missed_recoveries": int(missed),
@@ -85,31 +73,27 @@ def unit_row(inputs: MatchInputs, loss: PossessionLoss, attack_sign: float, star
     }
 
 
-def loss_unit(inputs: MatchInputs, loss: PossessionLoss, settings: RecoverySettings) -> dict:
-    attack_sign = inputs.signs.get((loss.period, loss.losing_team_id))
-    frame_range = window_frame_range(inputs.match, loss, settings)
+def loss_unit(
+    session: MatchSession, records: pd.DataFrame, loss: PossessionLoss, settings: RecoverySettings
+) -> dict:
+    attack_sign = session.signs.get((loss.period, loss.losing_team_id))
+    frame_range = window_frame_range(session.tracking, loss, settings)
     if attack_sign is None:
         return {"status": "dropped by the code: no attack side"}
     if frame_range is None:
         return {"status": "dropped by the code: window under 2 s"}
-    status = window_exclusion_reason(inputs.match, frame_range)
+    status = window_exclusion_reason(session.tracking, frame_range)
     if status is not None:
         return {"status": status}
-    return unit_row(inputs, loss, attack_sign, frame_range[0])
+    return unit_row(session, records, loss, attack_sign, frame_range[0])
 
 
 def question_one_units(data_directory: Path, settings: RecoverySettings) -> pd.DataFrame:
     rows = []
     for match_directory in discover_match_directories(data_directory):
-        match = load_match_tracking(match_directory)
-        events = read_dynamic_events(match_directory)
-        timeline = possession_timeline(events)
-        losses = find_possession_losses(timeline)
-        signs = attack_signs(timeline)
-        records = match_recovery_records(match, losses, signs, settings)
-        half_length, _ = pitch_half_dimensions(match_directory)
-        inputs = MatchInputs(match, timeline, records, signs, half_length)
-        rows.extend(loss_unit(inputs, loss, settings) for loss in losses)
+        session = open_match_session(match_directory)
+        records = match_recovery_records(session.tracking, session.losses, session.signs, settings)
+        rows.extend(loss_unit(session, records, loss, settings) for loss in session.losses)
     return pd.DataFrame(rows)
 
 
@@ -173,17 +157,13 @@ def answer_question_one(data_directory: Path, settings: RecoverySettings) -> dic
 
 
 def match_player_records(match_directory: Path, settings: RecoverySettings) -> pd.DataFrame:
-    match = load_match_tracking(match_directory)
-    events = read_dynamic_events(match_directory)
-    timeline = possession_timeline(events)
-    losses = find_possession_losses(timeline)
-    signs = attack_signs(timeline)
-    records = match_recovery_records(match, losses, signs, settings)
+    session = open_match_session(match_directory)
+    records = match_recovery_records(session.tracking, session.losses, session.signs, settings)
     if records.empty:
         return records
-    depths = {loss.frame_number: block_depth_at_loss(timeline, loss) for loss in losses}
-    shares = possession_shares(timeline)
-    roles = player_role_groups(match_directory)
+    depths = {loss.frame_number: block_depth_at_loss(session.timeline, loss) for loss in session.losses}
+    shares = possession_shares(session.timeline)
+    roles = player_role_groups(session)
     records["block_depth"] = records["loss_frame"].map(depths)
     records["possession_share"] = records["team_id"].map(shares)
     records["role_group"] = records["player_id"].map(roles)

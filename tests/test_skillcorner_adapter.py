@@ -11,10 +11,14 @@ from recovery_clock.skillcorner_adapter import (
     discover_match_directories,
     find_possession_losses,
     first_danger,
-    load_match_tracking,
+    open_match_session,
+    pitch_half_dimensions,
+    player_role_groups,
+    player_short_names,
     possession_shares,
     possession_timeline,
     role_group,
+    team_short_names,
 )
 
 
@@ -35,6 +39,8 @@ def metadata() -> dict:
         ],
         "pitch_length": 105,
         "pitch_width": 68,
+        "home_team": {"id": 100, "short_name": "Home"},
+        "away_team": {"id": 200, "short_name": "Away"},
     }
 
 
@@ -79,11 +85,24 @@ def write_match(directory) -> None:
 
 def test_tracking_is_loaded_on_a_contiguous_frame_grid(tmp_path):
     write_match(tmp_path)
-    match = load_match_tracking(discover_match_directories(tmp_path)[0])
+    match_directory = discover_match_directories(tmp_path)[0]
+    match = open_match_session(match_directory).tracking
     assert match.frame_numbers.tolist() == [10, 11, 12, 13, 14]
     assert match.player_x[:, 0].tolist() == [10.0, 11.0, 12.0, 13.0, 14.0]
     assert match.goalkeeper_mask.tolist() == [False, False, True]
     assert match.frame_rate == 10.0
+
+
+def test_a_match_session_answers_losses_sides_names_and_pitch_from_one_folder(tmp_path):
+    write_match(tmp_path)
+    match_directory = discover_match_directories(tmp_path)[0]
+    session = open_match_session(match_directory)
+    assert [loss.frame_number for loss in session.losses] == [12, 14]
+    assert session.signs[(1, 200)] == -1.0
+    assert player_short_names(session) == {1: "P1", 2: "P2", 3: "P3"}
+    assert team_short_names(session) == {100: "Home", 200: "Away"}
+    assert pitch_half_dimensions(session) == (52.5, 34.0)
+    assert player_role_groups(session) == {1: "centre back", 2: "forward", 3: None}
 
 
 def test_losses_are_found_where_the_other_team_regains(tmp_path):

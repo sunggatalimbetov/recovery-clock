@@ -10,14 +10,7 @@ import pandas as pd
 from recovery_clock.evaluation import achieved_recoveries, add_slack_columns
 from recovery_clock.match_model import RecoverySettings
 from recovery_clock.recovery import match_recovery_records
-from recovery_clock.skillcorner_adapter import (
-    attack_signs,
-    discover_match_directories,
-    find_possession_losses,
-    load_match_tracking,
-    possession_timeline,
-    read_dynamic_events,
-)
+from recovery_clock.skillcorner_adapter import discover_match_directories, open_match_session
 
 ACCELERATION_GRID = np.arange(3.0, 7.01, 0.5)
 RIVAL_SPEED_GRID = np.arange(4.0, 9.01, 0.5)
@@ -49,14 +42,10 @@ def grid_records(data_directory: Path) -> dict[str, pd.DataFrame]:
     settings_by_parameter = grid_settings()
     tables = {parameter_column: [] for parameter_column in settings_by_parameter}
     for match_directory in discover_match_directories(data_directory):
-        match = load_match_tracking(match_directory)
-        events = read_dynamic_events(match_directory)
-        timeline = possession_timeline(events)
-        losses = find_possession_losses(timeline)
-        signs = attack_signs(timeline)
+        session = open_match_session(match_directory)
         for parameter_column, settings_list in settings_by_parameter.items():
             for settings in settings_list:
-                records = match_recovery_records(match, losses, signs, settings)
+                records = match_recovery_records(session.tracking, session.losses, session.signs, settings)
                 records[parameter_column] = getattr(settings, parameter_column)
                 tables[parameter_column].append(records)
     return {
