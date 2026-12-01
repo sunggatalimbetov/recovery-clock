@@ -44,7 +44,8 @@ def window_frame_range(
     start_index = loss.frame_number - first_frame
     horizon_frames = seconds_to_frames(settings.horizon_seconds, match.frame_rate)
     last_index = len(match.frame_numbers) - 1
-    possession_end_index = loss.window_end_frame - first_frame
+    window_end_frame = loss.window_end_frame
+    possession_end_index = last_index if window_end_frame is None else window_end_frame - first_frame
     end_index = min(start_index + horizon_frames, possession_end_index, last_index)
     minimum_frames = seconds_to_frames(settings.minimum_window_seconds, match.frame_rate)
     if start_index < 0 or end_index - start_index < minimum_frames:

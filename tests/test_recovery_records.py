@@ -36,14 +36,14 @@ def match_with_defender_path(defender_x: np.ndarray) -> MatchTracking:
 
 def records_for(defender_speed: float) -> dict:
     match = synthetic_match(defender_speed)
-    loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=10**9)
+    loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=None)
     records = match_recovery_records(match, [loss], {(1, 100): 1.0}, RecoverySettings())
     return records.iloc[0].to_dict()
 
 
 def test_only_the_outfield_defender_upfield_of_the_ball_is_recorded():
     match = synthetic_match(defender_speed=3.0)
-    loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=10**9)
+    loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=None)
     records = match_recovery_records(match, [loss], {(1, 100): 1.0}, RecoverySettings())
     assert records["player_id"].tolist() == [1]
 
@@ -66,7 +66,7 @@ def test_start_speed_uses_only_positions_before_the_loss():
     loss_seconds = 5.0
     sprint_seconds = np.clip(elapsed - loss_seconds, 0.0, None)
     match = match_with_defender_path(30.0 - 6.0 * sprint_seconds)
-    loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=10**9)
+    loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=None)
     records = match_recovery_records(match, [loss], {(1, 100): 1.0}, RecoverySettings())
     assert records.iloc[0]["initial_goalward_speed"] == 0.0
 
@@ -78,7 +78,7 @@ def test_without_player_speeds_every_defender_gets_the_shared_top_speed():
 
 def test_a_player_speed_overrides_the_shared_top_speed():
     match = synthetic_match(defender_speed=3.0)
-    loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=10**9)
+    loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=None)
     signs = {(1, 100): 1.0}
     records = match_recovery_records(match, [loss], signs, RecoverySettings(), player_top_speeds={1: 9.0})
     assert records.iloc[0]["top_speed"] == 9.0
@@ -89,7 +89,7 @@ def record_with_defender_unseen(defender_speed: float, unseen_frames: slice) -> 
     detected = np.ones_like(match.player_detected)
     detected[unseen_frames, 0] = False
     unseen_match = replace(match, player_detected=detected)
-    loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=10**9)
+    loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=None)
     records = match_recovery_records(unseen_match, [loss], {(1, 100): 1.0}, RecoverySettings())
     return records.iloc[0].to_dict()
 
@@ -117,7 +117,7 @@ def test_a_defender_who_never_got_back_is_judged_at_the_window_end():
 
 def time_to_intercept_record(defender_x: np.ndarray, reaction_time: float) -> dict:
     match = match_with_defender_path(defender_x)
-    loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=10**9)
+    loss = PossessionLoss(frame_number=50, period=1, losing_team_id=100, window_end_frame=None)
     settings = RecoverySettings(rival_reaction_time=reaction_time)
     records = match_recovery_records(match, [loss], {(1, 100): 1.0}, settings)
     return records.iloc[0].to_dict()

@@ -24,7 +24,7 @@ class PossessionLoss:
     frame_number: int
     period: int
     losing_team_id: int
-    window_end_frame: int
+    window_end_frame: int | None
 
 
 @dataclass(frozen=True)

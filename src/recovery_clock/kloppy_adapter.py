@@ -4,7 +4,6 @@ from kloppy.domain import Frame, Orientation, Player, PositionType, Provider, Tr
 
 from recovery_clock.match_model import MatchTracking, PossessionLoss
 
-NO_LATER_POSSESSION_FRAME = 10**9
 REAL_SIDE_ORIENTATIONS = (Orientation.HOME_AWAY, Orientation.AWAY_HOME)
 
 
@@ -103,7 +102,7 @@ def attack_signs_from_goalkeepers(match: MatchTracking) -> dict[tuple[int, int],
 
 def loss_from_row(row: pd.Series) -> PossessionLoss:
     regain_frame = row["regain_frame"]
-    window_end_frame = NO_LATER_POSSESSION_FRAME if pd.isna(regain_frame) else int(regain_frame) - 1
+    window_end_frame = None if pd.isna(regain_frame) else int(regain_frame) - 1
     return PossessionLoss(int(row["frame"]), int(row["period"]), int(row["losing_team_id"]), window_end_frame)
 
 

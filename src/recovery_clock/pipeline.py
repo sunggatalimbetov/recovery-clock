@@ -9,6 +9,7 @@ from recovery_clock.skillcorner_adapter import (
     discover_match_directories,
     find_possession_losses,
     load_match_tracking,
+    possession_timeline,
     read_dynamic_events,
 )
 
@@ -19,8 +20,9 @@ def match_directory_records(
 ) -> pd.DataFrame:
     match = load_match_tracking(match_directory)
     events = read_dynamic_events(match_directory)
-    losses = find_possession_losses(events)
-    signs = attack_signs(events)
+    timeline = possession_timeline(events)
+    losses = find_possession_losses(timeline)
+    signs = attack_signs(timeline)
     return match_recovery_records(match, losses, signs, settings)
 
 

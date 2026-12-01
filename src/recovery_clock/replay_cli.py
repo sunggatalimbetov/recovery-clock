@@ -13,7 +13,6 @@ from recovery_clock.evaluation import seen_at_both
 from recovery_clock.match_model import RecoverySettings
 from recovery_clock.skillcorner_adapter import (
     discover_match_directories,
-    first_danger_kind,
     pitch_half_dimensions,
     player_short_names,
 )
@@ -53,7 +52,6 @@ def build_scene(candidate: CounterCandidate, player_names: dict[int, str]) -> Re
         player_names.get(int(player_id), str(player_id)) if is_seen else ""
         for player_id, is_seen in zip(records["player_id"], seen, strict=True)
     ]
-    danger_kind = first_danger_kind(candidate.events, loss, match.frame_rate)
     return ReplayScene(
         candidate=candidate,
         plot_sign=candidate.signs[(loss.period, loss.losing_team_id)],
@@ -62,8 +60,8 @@ def build_scene(candidate: CounterCandidate, player_names: dict[int, str]) -> Re
         possible_times=records["envelope_time"].to_numpy(dtype=float),
         actual_times=records["actual_time"].to_numpy(dtype=float),
         names=names,
-        danger_label="shot" if danger_kind == "shoot" else "box entry",
-        headline=moment_title(candidate, danger_kind).splitlines()[0],
+        danger_label="shot" if candidate.danger_kind == "shoot" else "box entry",
+        headline=moment_title(candidate).splitlines()[0],
     )
 
 

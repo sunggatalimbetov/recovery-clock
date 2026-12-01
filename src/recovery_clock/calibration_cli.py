@@ -15,6 +15,7 @@ from recovery_clock.skillcorner_adapter import (
     discover_match_directories,
     find_possession_losses,
     load_match_tracking,
+    possession_timeline,
     read_dynamic_events,
 )
 
@@ -50,8 +51,9 @@ def grid_records(data_directory: Path) -> dict[str, pd.DataFrame]:
     for match_directory in discover_match_directories(data_directory):
         match = load_match_tracking(match_directory)
         events = read_dynamic_events(match_directory)
-        losses = find_possession_losses(events)
-        signs = attack_signs(events)
+        timeline = possession_timeline(events)
+        losses = find_possession_losses(timeline)
+        signs = attack_signs(timeline)
         for parameter_column, settings_list in settings_by_parameter.items():
             for settings in settings_list:
                 records = match_recovery_records(match, losses, signs, settings)

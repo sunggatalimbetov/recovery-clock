@@ -1,5 +1,6 @@
 import json
 from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -8,7 +9,6 @@ import pandas as pd
 from recovery_clock.match_model import MatchTracking, PossessionLoss
 
 REGAIN_START_TYPES = frozenset({"recovery", "pass_interception"})
-NO_LATER_POSSESSION_FRAME = 10**9
 ATTACKING_SIDES = frozenset({"left_to_right", "right_to_left"})
 FIRST_POSSESSION_FLAGS = frozenset({True, False})
 
@@ -26,6 +26,17 @@ DANGER_HORIZON_SECONDS = 15.0
 
 class UnexpectedEventValueError(ValueError):
     pass
+
+
+@dataclass(frozen=True)
+class PossessionTimeline:
+    possessions: pd.DataFrame
+
+
+@dataclass(frozen=True)
+class Danger:
+    frame: int
+    kind: str
 
 
 def discover_match_directories(data_directory: Path) -> list[Path]:
@@ -133,17 +144,17 @@ def check_column_values(possessions: pd.DataFrame, column: str, allowed_values: 
     raise UnexpectedEventValueError(message)
 
 
-def player_possessions(events: pd.DataFrame) -> pd.DataFrame:
+def possession_timeline(events: pd.DataFrame) -> PossessionTimeline:
     is_possession = events["event_type"] == "player_possession"
     possessions = events.loc[is_possession]
     check_column_values(possessions, "attacking_side", ATTACKING_SIDES)
     check_column_values(possessions, "first_player_possession_in_team_possession", FIRST_POSSESSION_FLAGS)
     sorted_possessions = possessions.sort_values("frame_start")
-    return sorted_possessions.reset_index(drop=True)
+    return PossessionTimeline(sorted_possessions.reset_index(drop=True))
 
 
-def attack_signs(events: pd.DataFrame) -> dict[tuple[int, int], float]:
-    possessions = player_possessions(events)
+def attack_signs(timeline: PossessionTimeline) -> dict[tuple[int, int], float]:
+    possessions = timeline.possessions
     grouped_sides = possessions.groupby(["period", "team_id"])["attacking_side"]
     dominant_sides = grouped_sides.agg(lambda sides: sides.mode().iloc[0]).reset_index()
     return {
@@ -160,12 +171,12 @@ def is_regain(possession: pd.Series, previous_possession: pd.Series) -> bool:
     return regain_start and first_in_team_possession and team_changed and same_period
 
 
-def next_possession_frame(possessions: pd.DataFrame, after_frame: int, team_id: int) -> int:
+def next_possession_frame(possessions: pd.DataFrame, after_frame: int, team_id: int) -> int | None:
     is_later = possessions["frame_start"] > after_frame
     is_team = possessions["team_id"] == team_id
     later_frames = possessions.loc[is_later & is_team, "frame_start"]
     if later_frames.empty:
-        return NO_LATER_POSSESSION_FRAME
+        return None
     return int(later_frames.min()) - 1
 
 
@@ -178,8 +189,8 @@ def regain_row_numbers(possessions: pd.DataFrame) -> list[int]:
     return row_numbers
 
 
-def find_possession_losses(events: pd.DataFrame) -> list[PossessionLoss]:
-    possessions = player_possessions(events)
+def find_possession_losses(timeline: PossessionTimeline) -> list[PossessionLoss]:
+    possessions = timeline.possessions
     team_ids = possessions["team_id"].to_numpy()
     losses = []
     for row_number in regain_row_numbers(possessions):
@@ -192,8 +203,8 @@ def find_possession_losses(events: pd.DataFrame) -> list[PossessionLoss]:
     return losses
 
 
-def possession_loss_moments(events: pd.DataFrame) -> pd.DataFrame:
-    possessions = player_possessions(events)
+def possession_loss_moments(timeline: PossessionTimeline) -> pd.DataFrame:
+    possessions = timeline.possessions
     regain_rows = possessions.iloc[regain_row_numbers(possessions)]
     moment_columns = ["frame_start", "minute_start", "second_start", "team_shortname", "lead_to_shot"]
     moments = regain_rows[moment_columns]
@@ -230,12 +241,20 @@ def player_role_groups(match_directory: Path) -> dict[int, str | None]:
     return {int(player["id"]): role_group(player["player_role"]["acronym"]) for player in metadata["players"]}
 
 
-def losing_team_regain_frame(possessions: pd.DataFrame, loss: PossessionLoss) -> float:
+def losing_team_regain_frame(possessions: pd.DataFrame, loss: PossessionLoss) -> int | None:
     same_period = possessions["period"] == loss.period
     is_losing_team = possessions["team_id"] == loss.losing_team_id
     later = possessions["frame_start"] > loss.frame_number
     losing_team_later = possessions.loc[same_period & is_losing_team & later, "frame_start"]
-    return losing_team_later.min() if not losing_team_later.empty else np.inf
+    if losing_team_later.empty:
+        return None
+    return int(losing_team_later.min())
+
+
+def starts_before(possessions: pd.DataFrame, frame: int | None) -> pd.Series:
+    if frame is None:
+        return pd.Series(True, index=possessions.index)
+    return possessions["frame_start"] < frame
 
 
 def shot_or_box_possessions(candidates: pd.DataFrame) -> pd.DataFrame:
@@ -244,44 +263,36 @@ def shot_or_box_possessions(candidates: pd.DataFrame) -> pd.DataFrame:
     return candidates.loc[is_shot | in_box]
 
 
-def danger_possessions(events: pd.DataFrame, loss: PossessionLoss, frame_rate: float) -> pd.DataFrame:
-    possessions = player_possessions(events)
+def danger_possessions(timeline: PossessionTimeline, loss: PossessionLoss, frame_rate: float) -> pd.DataFrame:
+    possessions = timeline.possessions
     same_period = possessions["period"] == loss.period
     after_loss = possessions["frame_start"] >= loss.frame_number
     is_losing_team = possessions["team_id"] == loss.losing_team_id
     regain_back_frame = losing_team_regain_frame(possessions, loss)
     horizon_frame = loss.frame_number + DANGER_HORIZON_SECONDS * frame_rate
     in_play = same_period & after_loss & ~is_losing_team
-    in_time = (possessions["frame_start"] <= horizon_frame) & (possessions["frame_start"] < regain_back_frame)
+    in_time = (possessions["frame_start"] <= horizon_frame) & starts_before(possessions, regain_back_frame)
     candidates = possessions.loc[in_play & in_time]
     return shot_or_box_possessions(candidates)
 
 
-def danger_followed(events: pd.DataFrame, loss: PossessionLoss, frame_rate: float) -> bool:
-    return not danger_possessions(events, loss, frame_rate).empty
-
-
-def first_danger_frame(events: pd.DataFrame, loss: PossessionLoss, frame_rate: float) -> int | None:
-    dangerous = danger_possessions(events, loss, frame_rate)
+def first_danger(timeline: PossessionTimeline, loss: PossessionLoss, frame_rate: float) -> Danger | None:
+    dangerous = danger_possessions(timeline, loss, frame_rate)
     if dangerous.empty:
         return None
-    return int(dangerous["frame_end"].min())
+    first_possession = dangerous.loc[dangerous["frame_end"].idxmin()]
+    kind = "shoot" if first_possession["end_type"] == "shot" else "reach the box"
+    return Danger(frame=int(first_possession["frame_end"]), kind=kind)
 
 
-def first_danger_kind(events: pd.DataFrame, loss: PossessionLoss, frame_rate: float) -> str:
-    dangerous = danger_possessions(events, loss, frame_rate)
-    first_danger = dangerous.loc[dangerous["frame_end"].idxmin()]
-    return "shoot" if first_danger["end_type"] == "shot" else "reach the box"
-
-
-def possession_shares(events: pd.DataFrame) -> dict[int, float]:
-    possessions = player_possessions(events)
+def possession_shares(timeline: PossessionTimeline) -> dict[int, float]:
+    possessions = timeline.possessions
     shares = possessions["team_id"].value_counts(normalize=True)
     return {int(team_id): float(share) for team_id, share in shares.items()}
 
 
-def block_depth_at_loss(events: pd.DataFrame, loss: PossessionLoss) -> float:
-    possessions = player_possessions(events)
+def block_depth_at_loss(timeline: PossessionTimeline, loss: PossessionLoss) -> float:
+    possessions = timeline.possessions
     starts_at_loss = possessions["frame_start"] == loss.frame_number
     is_regaining_team = possessions["team_id"] != loss.losing_team_id
     rows = possessions.loc[starts_at_loss & is_regaining_team, "last_defensive_line_x_start"]

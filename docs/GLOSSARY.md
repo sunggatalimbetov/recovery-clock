@@ -7,6 +7,8 @@ One meaning per word. Code, tests and docs use these words. Entries marked *(pha
 | **loss** | A change of team possession that starts with an opponent's recovery or interception (SkillCorner `start_type` recovery or pass_interception). Restarts and set pieces are not losses. Time 0 of a window. |
 | **losing team** | The team that lost the ball. Its outfield players are the defenders we track. |
 | **defender** | An outfield player of the losing team. Goalkeepers are excluded. |
+| **possession timeline** | One match's player possessions, read from the events, checked and sorted once. Losses, attack directions and danger all come from it. |
+| **danger** | After a loss, the team that won the ball shoots or ends a possession in the penalty box within 15 s, before the losing team wins it back. Each loss has at most one first danger: its frame and whether it was a shot or a box entry. |
 | **window** | The time after a loss that we study: up to 8 s, ended early if the losing team wins the ball back, or *(phase 2)* the period ends. Windows shorter than 2 s are skipped. |
 | **goal-ward** | The direction towards the losing team's own goal. Positions are measured along it. |
 | **goal-side** | A defender is goal-side when he is at least the margin (1 m) closer to his own goal than the ball. |
