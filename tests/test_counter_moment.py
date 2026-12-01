@@ -127,31 +127,7 @@ def test_the_title_names_the_match_the_clock_the_danger_and_the_counts(tmp_path)
     ]
 
 
-def calm_tracking_line(frame_number: int) -> str:
-    step = max(frame_number - 20, 0) * 0.5
-    players = [
-        {"player_id": 1, "x": 15.0 - step, "y": 5.0, "is_detected": True},
-        {"player_id": 2, "x": 16.0 - step, "y": -5.0, "is_detected": True},
-        {"player_id": 5, "x": 20.0, "y": 15.0, "is_detected": False},
-        {"player_id": 3, "x": -50.0, "y": 0.0, "is_detected": True},
-        {"player_id": 4, "x": -20.0, "y": 0.0, "is_detected": True},
-    ]
-    frame = {"frame": frame_number, "period": 1, "ball_data": {"x": 10.0, "y": 0.0}, "player_data": players}
-    return json.dumps(frame)
-
-
-def write_calm_match(directory):
-    match_directory = directory / "matches" / "88"
-    match_directory.mkdir(parents=True)
-    (match_directory / "88_match.json").write_text(json.dumps(fake_metadata()))
-    lines = [calm_tracking_line(frame_number) for frame_number in range(FRAME_COUNT)]
-    (match_directory / "88_tracking_extrapolated.jsonl").write_text("\n".join(lines) + "\n")
-    rows = [
-        (5, 15, 100, "Home", "pass_reception", "left_to_right", "pass", 0, 0),
-        (20, 90, 200, "Away", "recovery", "right_to_left", "pass", 0, 2),
-        (110, 125, 100, "Home", "pass_reception", "left_to_right", "pass", 0, 11),
-        (130, 180, 200, "Away", "recovery", "right_to_left", "pass", 0, 13),
-    ]
+def possessions_table(rows: list[tuple]) -> pd.DataFrame:
     columns = [
         "frame_start",
         "frame_end",
@@ -169,13 +145,54 @@ def write_calm_match(directory):
     table["first_player_possession_in_team_possession"] = True
     table["penalty_area_end"] = False
     table["lead_to_shot"] = False
-    table.to_csv(match_directory / "88_dynamic_events.csv", index=False)
+    return table
+
+
+def write_match_files(directory, match_id: str, lines: list[str], possessions: pd.DataFrame):
+    match_directory = directory / "matches" / match_id
+    match_directory.mkdir(parents=True)
+    metadata = fake_metadata()
+    metadata_text = json.dumps(metadata)
+    metadata_path = match_directory / f"{match_id}_match.json"
+    metadata_path.write_text(metadata_text)
+    tracking_text = "\n".join(lines) + "\n"
+    tracking_path = match_directory / f"{match_id}_tracking_extrapolated.jsonl"
+    tracking_path.write_text(tracking_text)
+    events_path = match_directory / f"{match_id}_dynamic_events.csv"
+    possessions.to_csv(events_path, index=False)
     return match_directory
+
+
+def calm_tracking_line(frame_number: int) -> str:
+    step = max(frame_number - 20, 0) * 0.5
+    players = [
+        {"player_id": 1, "x": 15.0 - step, "y": 5.0, "is_detected": True},
+        {"player_id": 2, "x": 16.0 - step, "y": -5.0, "is_detected": True},
+        {"player_id": 5, "x": 20.0, "y": 15.0, "is_detected": False},
+        {"player_id": 3, "x": -50.0, "y": 0.0, "is_detected": True},
+        {"player_id": 4, "x": -20.0, "y": 0.0, "is_detected": True},
+    ]
+    frame = {"frame": frame_number, "period": 1, "ball_data": {"x": 10.0, "y": 0.0}, "player_data": players}
+    return json.dumps(frame)
+
+
+def write_calm_match(directory):
+    lines = [calm_tracking_line(frame_number) for frame_number in range(FRAME_COUNT)]
+    rows = [
+        (5, 15, 100, "Home", "pass_reception", "left_to_right", "pass", 0, 0),
+        (20, 90, 200, "Away", "recovery", "right_to_left", "pass", 0, 2),
+        (110, 125, 100, "Home", "pass_reception", "left_to_right", "pass", 0, 11),
+        (130, 180, 200, "Away", "recovery", "right_to_left", "pass", 0, 13),
+    ]
+    possessions = possessions_table(rows)
+    return write_match_files(directory, "88", lines, possessions)
 
 
 def test_got_back_picks_a_calm_loss_where_no_seen_defender_missed_and_most_got_back(tmp_path):
     match_directory = write_calm_match(tmp_path)
-    moment = MOMENT_PICKERS["got-back"]([match_directory], RecoverySettings())
+    settings = RecoverySettings()
+    picker = MOMENT_PICKERS["got-back"]
+    moment = picker([match_directory], settings)
     assert moment.loss.frame_number == 20
     assert moment.danger_kind == ""
     assert moment.title_lines == [
@@ -198,11 +215,7 @@ def too_fast_tracking_line(frame_number: int) -> str:
 
 
 def write_too_fast_match(directory):
-    match_directory = directory / "matches" / "99"
-    match_directory.mkdir(parents=True)
-    (match_directory / "99_match.json").write_text(json.dumps(fake_metadata()))
     lines = [too_fast_tracking_line(frame_number) for frame_number in range(FRAME_COUNT)]
-    (match_directory / "99_tracking_extrapolated.jsonl").write_text("\n".join(lines) + "\n")
     rows = [
         (5, 15, 100, "Home", "pass_reception", "left_to_right", "pass", 0, 0),
         (20, 30, 200, "Away", "recovery", "right_to_left", "shot", 0, 2),
@@ -211,30 +224,15 @@ def write_too_fast_match(directory):
         (100, 110, 100, "Home", "recovery", "left_to_right", "shot", 0, 10),
         (140, 170, 200, "Away", "pass_reception", "right_to_left", "pass", 0, 14),
     ]
-    columns = [
-        "frame_start",
-        "frame_end",
-        "team_id",
-        "team_shortname",
-        "start_type",
-        "attacking_side",
-        "end_type",
-        "minute_start",
-        "second_start",
-    ]
-    table = pd.DataFrame(rows, columns=columns)
-    table["event_type"] = "player_possession"
-    table["period"] = 1
-    table["first_player_possession_in_team_possession"] = True
-    table["penalty_area_end"] = False
-    table["lead_to_shot"] = False
-    table.to_csv(match_directory / "99_dynamic_events.csv", index=False)
-    return match_directory
+    possessions = possessions_table(rows)
+    return write_match_files(directory, "99", lines, possessions)
 
 
 def test_too_fast_picks_a_far_counter_where_nobody_could_be_back_and_most_are_seen(tmp_path):
     match_directory = write_too_fast_match(tmp_path)
-    moment = MOMENT_PICKERS["too-fast"]([match_directory], RecoverySettings())
+    settings = RecoverySettings()
+    picker = MOMENT_PICKERS["too-fast"]
+    moment = picker([match_directory], settings)
     assert moment.loss.frame_number == 20
     assert moment.title_lines == [
         "Match 99. Home lose the ball at 0:02; Away shoot 1.0 s later.",

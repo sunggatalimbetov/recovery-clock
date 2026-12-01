@@ -240,6 +240,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `animation_writer`: an MP4 or GIF writer chosen by the file name.
 - `render_replay`: animates 2 s before the loss, the window and a 2 s hold, and saves it.
 - `chosen_match_directories`: match folders from one or more data folders, optionally one match.
+- `parse_arguments`: parses command-line options for the replay command.
 - `main`: picks the moment for the chosen state (time given away, got back, too fast) and writes the replay.
 
 ## src/recovery_clock/open_questions_cli.py
@@ -333,6 +334,8 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_the_loss_with_the_most_seen_defenders_who_could_have_stopped_the_danger_is_picked`: the pick rule and its count.
 - `test_a_loss_whose_danger_comes_after_the_window_is_not_picked`: danger after the window end is not a candidate.
 - `test_the_title_names_the_match_the_clock_the_danger_and_the_counts`: the two title lines.
+- `possessions_table`: builds a fake player-possession table from row tuples.
+- `write_match_files`: writes fake metadata, tracking and dynamic events into a match folder.
 - `calm_tracking_line`: one fake tracking frame where the seen home defenders get back in time.
 - `write_calm_match`: writes a fake match with two calm losses and no danger.
 - `test_got_back_picks_a_calm_loss_where_no_seen_defender_missed_and_most_got_back`: the got-back pick rule and calm title.

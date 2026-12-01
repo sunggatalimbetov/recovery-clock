@@ -204,13 +204,18 @@ def chosen_match_directories(data_directories: list[Path], match_id: str | None)
     return match_directories
 
 
-def main() -> None:
+def parse_arguments() -> argparse.Namespace:
+    states = sorted(MOMENT_PICKERS)
     parser = argparse.ArgumentParser(prog="recovery-clock-replay")
     parser.add_argument("--data-dir", type=Path, nargs="+", required=True)
     parser.add_argument("--match-id", type=str)
-    parser.add_argument("--state", choices=sorted(MOMENT_PICKERS), default="time-given-away")
+    parser.add_argument("--state", choices=states, default="time-given-away")
     parser.add_argument("--out", type=Path, required=True, help="a .gif, or a .mp4 (needs ffmpeg installed)")
-    arguments = parser.parse_args()
+    return parser.parse_args()
+
+
+def main() -> None:
+    arguments = parse_arguments()
     matplotlib.use("Agg")
     settings = RecoverySettings()
     match_directories = chosen_match_directories(arguments.data_dir, arguments.match_id)
