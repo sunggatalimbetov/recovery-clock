@@ -264,7 +264,8 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `player_problem`: the message for one player whose x or y differs between the two readers, or None.
 - `position_problems`: ball and player positions that differ between the two readers.
 - `record_problems`: recovery times that differ between the two readers.
-- `main`: compares both readers on one match and fails on any difference.
+- `parity_problems`: every difference between the two readers on one match, and a records-and-losses summary.
+- `main`: prints the differences and fails on any.
 
 ## scripts/check_real_data_output.py
 - `read_results`: reads the evaluation results file.

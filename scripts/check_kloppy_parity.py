@@ -97,8 +97,7 @@ def record_problems(skillcorner_records: pd.DataFrame, kloppy_records: pd.DataFr
     return problems
 
 
-def main() -> int:
-    match_directory = Path(sys.argv[1])
+def parity_problems(match_directory: Path) -> tuple[list[str], str]:
     settings = RecoverySettings()
     events = read_dynamic_events(match_directory)
     losses = find_possession_losses(events)
@@ -112,9 +111,15 @@ def main() -> int:
     skillcorner_records = match_recovery_records(skillcorner_tracking, losses, event_signs, settings)
     kloppy_records = match_recovery_records(kloppy_match, losses, goalkeeper_signs, settings)
     problems.extend(record_problems(skillcorner_records, kloppy_records))
+    summary = f"{len(skillcorner_records)} records, {len(losses)} losses"
+    return problems, summary
+
+
+def main() -> int:
+    match_directory = Path(sys.argv[1])
+    problems, summary = parity_problems(match_directory)
     for problem in problems:
         print(problem)
-    summary = f"{len(skillcorner_records)} records, {len(losses)} losses"
     print("kloppy parity failed" if problems else f"kloppy parity ok: {summary}")
     return 1 if problems else 0
 

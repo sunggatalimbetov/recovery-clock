@@ -27,3 +27,12 @@ One meaning per word. Code, tests and docs use these words. Entries marked *(pha
 | **build matches** | The 6 matches used to set numbers. |
 | **check matches** | The other 14 matches. Never used to set a number. |
 | **lock** | Fix a number in code and docs before any test that uses it. Never changed after seeing a result. |
+
+## Names in code and outputs
+
+Some code and output names predate this glossary. They are kept because saved results, scripts and `docs/PROOF.md` read them:
+
+- `envelope_time`: the possible time.
+- `max_speed`, `max_acceleration`: the top speed and the acceleration limit.
+- `ci_low`, `ci_high`: the ends of a 95% interval; `n`: the number of units it is computed over; `r`: a correlation.
+- `loss_frame`, `frame_number`, `start_index`, `end_index`: frame indices into the tracking arrays, never a duration.
