@@ -13,6 +13,7 @@ Tests attach only here, never below:
 5. Pre-registered statistics (added 1 Dec 2026): the formulas in `PREREG.md`, tested on small made-up data with known answers.
 6. The violation rule (added 1 Dec 2026, phase 5 finding 10): when a recorded time counts as a violation of a bound, tested on one-row made-up tables.
 7. Recovery record measures (added 1 Dec 2026): recovery debt, seen at both, and the could-be-back and was-back counts by a time, tested on small made-up tables.
+8. The counter moment (added 1 Dec 2026): which loss is picked for the figure and the replay, its could-have-stopped count and its title, tested on small made-up matches.
 
 Every change is test-first: a failing test, then the smallest code that passes it.
 

@@ -183,7 +183,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `main`: runs the calibration.
 
 ## src/recovery_clock/figure.py
-- `MomentView`: everything needed to draw one moment.
+- `MomentView`: everything needed to draw one moment: records in record order, their tracking columns and the order the figure lists them in.
 - `draw_pitch`: pitch outline and boxes.
 - `team_columns`: columns of one team or of the other team.
 - `draw_players`: paths and start positions of all players and the ball.
@@ -191,7 +191,6 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `draw_guessed_defenders`: draws guessed defenders in grey over the team colour.
 - `time_text`: seconds or "never".
 - `defender_line`: one line of the defender listing; guessed defenders are not named.
-- `ordered_records`: defenders sorted by how early they could be back.
 - `label_defenders`: numbers next to the defenders on the pitch.
 - `list_defenders`: the numbered listing panel.
 - `mark_danger`: dotted line at the shot or box entry.
@@ -199,20 +198,24 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `render_moment`: the three-panel figure.
 
 ## src/recovery_clock/counter_moment.py
-- `CounterCandidate`: one loss followed by danger inside the drawn window, with its match session, records, danger kind and score.
+- `CounterCandidate`: one loss followed by danger inside the drawn window, with its match session, records, attack direction, danger kind and score.
+- `CounterMoment`: the picked counter, complete for drawing: tracking, window, records in record order, their tracking columns, the listing order by possible time, attack direction, danger, title lines, score, player names and pitch size.
 - `could_have_stopped_count`: defenders seen at both moments who could have been back before the danger but were not.
-- `candidate_for_loss`: the counter candidate for one loss outcome, or None when it has no records or no danger inside the window.
+- `candidate_for_loss`: the counter candidate for one loss outcome, or None when it has no records, no attack direction or no danger inside the window.
 - `match_candidates`: every such loss in one match.
-- `moment_title`: the plain-English title.
-- `best_counter`: the counter with the most defenders who could have stopped it.
+- `moment_title_lines`: the plain-English title, as a headline and a count line.
+- `defender_columns`: the tracking column of each record's player, built from one lookup.
+- `listing_order`: positions of the moment's records sorted by possible time, for the figure's numbered list.
+- `counter_moment`: completes a candidate into the moment the figure and the replay draw.
+- `best_counter`: the moment with the most defenders who could have stopped it.
 
 ## src/recovery_clock/figure_cli.py
-- `build_view`: everything the moment figure needs for one counter.
+- `build_view`: the figure's view of the picked moment.
 - `main`: picks the counter in a data folder (or one match) and writes the PNG.
 
 ## src/recovery_clock/replay_cli.py
-- `ReplayScene`: one counter with its upfield defenders, whether each was seen, their names, the danger label and a one-line headline.
-- `build_scene`: the scene for a counter; guessed defenders get no name.
+- `ReplayScene`: the picked moment with whether each upfield defender was seen and his name.
+- `build_scene`: the scene for a moment; guessed defenders get no name.
 - `frame_positions`: player positions in one frame, flipped so the losing team defends the left goal.
 - `team_masks`: which players belong to the losing and the regaining team.
 - `status_text`: elapsed time and the could-be-back and actually-back counts.
@@ -302,6 +305,17 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_a_grid_with_no_valid_value_stops_with_a_clear_message`: no crash when nothing meets the target.
 - `test_a_reaction_time_within_the_violation_target_meets_the_rule`: the 1% rule applies to the rival's reaction time.
 - `test_with_no_valid_reaction_time_the_least_violated_one_is_used_and_flagged`: a rival that never meets the target is still locked at its least violated value (smaller slack on a tie), and flagged.
+
+## tests/test_counter_moment.py
+- `lineup_entry`: one fake lineup entry.
+- `fake_metadata`: a fake match with three home defenders, a home goalkeeper and one away forward.
+- `home_defender_x`: a home defender's x, jogging back slowly after the home loss.
+- `fake_tracking_line`: one fake tracking frame as a JSON line; one home defender is off camera.
+- `fake_possessions`: a home loss and an away loss, each followed by danger, with the home danger frame chosen by the test.
+- `write_fake_match`: writes the fake SkillCorner folder.
+- `test_the_loss_with_the_most_seen_defenders_who_could_have_stopped_the_danger_is_picked`: the pick rule and its count.
+- `test_a_loss_whose_danger_comes_after_the_window_is_not_picked`: danger after the window end is not a candidate.
+- `test_the_title_names_the_match_the_clock_the_danger_and_the_counts`: the two title lines.
 
 ## tests/test_evaluation.py
 - `one_achieved_recovery`: a one-row table of a made-up achieved recovery with a chosen possible time.
