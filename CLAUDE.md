@@ -8,12 +8,14 @@ After a ball loss, a physics bound on when each defender could be goal-side, aga
 - `docs/GLOSSARY.md`: use these words in code, tests and docs.
 - `docs/adr/`: decisions. Do not reverse one without a new ADR.
 - `PREREG.md`: never edit after it is merged; add a dated addendum instead.
+- `docs/REVIEW.md`: what a review checks and how many review agents a diff gets. Read it before reviewing or briefing a reviewer.
 
 ## Checks
 
 - `mise run setup` once after cloning: installs dependencies and the git hooks.
 - `mise run check` runs every check. It must pass before a change is done; CI runs the same command.
 - `mise run fix` applies safe autofixes. `mise run real-data` runs the tool on one public SkillCorner match. `mise run fetch-data <folder>` downloads all 20 matches into build and check folders.
+- `mise run compare-outputs <build folder>` proves a refactor changed no output. `mise run land <pr>` merges a reviewed PR once CI is green and cleans up its worktree.
 - `uv.lock` is generated: change it only through `uv add` or `uv lock`.
 - `pyproject.toml` has no type-check exceptions. Adding one follows the exception rule under Rules.
 

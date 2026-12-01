@@ -62,6 +62,14 @@ run = "bash scripts/real_data_run.sh"
 description = "Download the 20 public SkillCorner matches into build and check folders (ADR 0005 split)"
 run = "bash scripts/fetch_data.sh"
 
+[tasks.compare-outputs]
+description = "Run every command on a data folder at a base ref (default origin/main) and at the working tree, and compare the outputs byte for byte"
+run = "bash scripts/compare_outputs.sh"
+
+[tasks.land]
+description = "Wait for CI on a pull request's head, merge it, and remove its branch and worktree"
+run = "bash scripts/land.sh"
+
 [tasks.gap-check]
 description = "Search the main open football libraries for a tool that answers the recovery question"
 run = "uv run --no-project --isolated --with kloppy==3.19.1 --with databallpy==0.8.1 --with unravelsports==1.2.1 --with floodlight==1.2.0 python -I scripts/gap_check.py"
