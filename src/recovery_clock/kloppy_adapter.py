@@ -62,7 +62,9 @@ def required_frame_rate(dataset: TrackingDataset) -> float:
 
 def dataset_frame_span(dataset: TrackingDataset) -> tuple[int, int]:
     frame_ids = [frame.frame_id for frame in dataset.frames]
-    return min(frame_ids), max(frame_ids) - min(frame_ids) + 1
+    first_frame = min(frame_ids)
+    frame_count = max(frame_ids) - first_frame + 1
+    return first_frame, frame_count
 
 
 def match_tracking_from_kloppy(provider_dataset: TrackingDataset, match_id: str) -> MatchTracking:

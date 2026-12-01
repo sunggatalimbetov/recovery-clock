@@ -253,7 +253,8 @@ def danger_possessions(events: pd.DataFrame, loss: PossessionLoss, frame_rate: f
     horizon_frame = loss.frame_number + DANGER_HORIZON_SECONDS * frame_rate
     in_play = same_period & after_loss & ~is_losing_team
     in_time = (possessions["frame_start"] <= horizon_frame) & (possessions["frame_start"] < regain_back_frame)
-    return shot_or_box_possessions(possessions.loc[in_play & in_time])
+    candidates = possessions.loc[in_play & in_time]
+    return shot_or_box_possessions(candidates)
 
 
 def danger_followed(events: pd.DataFrame, loss: PossessionLoss, frame_rate: float) -> bool:

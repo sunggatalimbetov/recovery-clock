@@ -32,16 +32,15 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `smooth_match`: smooths positions once per match; start velocities use only earlier frames.
 - `window_frame_range`: start and end rows of the window after a loss, or None when too short.
 - `losing_team_outfield_columns`: columns of the losing team's outfield players.
-- `goalward_ball_track`: the ball's goal-ward positions over one window, from the attack direction.
-- `defender_goalward_tracks`: smoothed goal-ward tracks of the given defenders over one window.
+- `window_from_frames`: the transition window's goal-ward tracks, start velocities and seen flags over a found frame range.
 - `extract_window`: cuts the goal-ward window for one loss.
 - `seen_at_end`: whether the defender was seen when he got back, or at the window end if he never did.
-- `seen_flags`: whether the defender was seen at the loss and when he got back.
+- `seen_flags`: two flags: whether the defender was seen at the loss and when he got back.
 - `bound_times`: when each bound (envelope, top speed, constant speed, time to intercept) first covers the required distance.
 - `defender_recovery_record`: actual, envelope and rival goal-side times for one defender, or None when already goal-side.
 - `window_recovery_records`: records for every defender in one window, each with his own top speed if given, else the shared one.
-- `tag_loss_records`: stamps match, loss frame, period and team onto the records of one loss.
-- `loss_recovery_records`: records for one loss, or none when its attack direction or window is missing.
+- `tag_loss_records`: stamps match, loss frame, period and team onto the records of one loss, in place.
+- `loss_recovery_records`: records for one loss, or an empty list when its attack direction or window is missing.
 - `match_recovery_records`: records for every loss in one match.
 
 ## src/recovery_clock/skillcorner_adapter.py (SkillCorner only)
