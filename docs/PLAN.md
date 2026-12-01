@@ -62,6 +62,8 @@ Clean install from a fresh clone (`pip install ".[kloppy,replay]"`) passed: all 
 
 Coding-rules sweep (1 Dec 2026): two read-only agents checked the code against the rules tooling cannot check. Long functions were split with every output on the build matches byte-identical (PRs #39, #40); ruff now caps functions at 15 statements. Not changed, by the author's decision: frame numbers inside the code (every duration in settings and outputs is already in seconds; frame numbers only name moments, and the rule now says so) and output key names (mapped in the glossary instead). Remaining judgement-only findings were left as they are.
 
+Phase 6 README (1 Dec 2026, PR #42): 982 words with both figures under `docs/figures/`; every command checked in a clean environment.
+
 ## Out of scope
 
 - Off-ball run blame (exploration entry D). It shares the reach maths and may become a later PR.
