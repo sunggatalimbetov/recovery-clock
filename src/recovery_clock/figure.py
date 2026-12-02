@@ -148,16 +148,23 @@ def draw_clock(axis: plt.Axes, view: MomentView) -> None:
     mark_danger(axis, view.danger_seconds, view.danger_label)
 
 
-def render_moment(view: MomentView, half_length: float, half_width: float) -> plt.Figure:
-    figure, (pitch_axis, clock_axis, listing_axis) = plt.subplots(
-        1, 3, figsize=(16, 5), gridspec_kw={"width_ratios": [1.7, 1, 0.75]}
-    )
+def draw_moment_row(
+    axes: tuple[plt.Axes, plt.Axes, plt.Axes], view: MomentView, half_length: float, half_width: float
+) -> None:
+    pitch_axis, clock_axis, listing_axis = axes
     draw_pitch(pitch_axis, half_length, half_width)
     draw_players(pitch_axis, view)
     draw_guessed_defenders(pitch_axis, view)
     label_defenders(pitch_axis, view)
     draw_clock(clock_axis, view)
     list_defenders(listing_axis, view)
+
+
+def render_moment(view: MomentView, half_length: float, half_width: float) -> plt.Figure:
+    figure, (pitch_axis, clock_axis, listing_axis) = plt.subplots(
+        1, 3, figsize=(16, 5), gridspec_kw={"width_ratios": [1.7, 1, 0.75]}
+    )
+    draw_moment_row((pitch_axis, clock_axis, listing_axis), view, half_length, half_width)
     figure.suptitle(view.title, fontsize=11)
     figure.tight_layout()
     return figure
