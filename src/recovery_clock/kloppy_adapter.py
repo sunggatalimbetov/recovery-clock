@@ -1,8 +1,9 @@
 import numpy as np
 import pandas as pd
-from kloppy.domain import Frame, Orientation, Player, PositionType, Provider, TrackingDataset
+from kloppy.domain import BallState, Frame, Orientation, Player, PositionType, Provider, TrackingDataset
 
 from recovery_clock.match_model import MatchTracking, PossessionLoss, blank_tracking_arrays
+from recovery_clock.runreach import OffBallRun
 
 REAL_SIDE_ORIENTATIONS = (Orientation.HOME_AWAY, Orientation.AWAY_HOME)
 
@@ -96,3 +97,86 @@ def loss_from_row(row: pd.Series) -> PossessionLoss:
 
 def losses_from_table(table: pd.DataFrame) -> list[PossessionLoss]:
     return [loss_from_row(row) for _, row in table.iterrows()]
+
+
+def find_window_end_frame(
+    frames: list[Frame],
+    start_position: int,
+    period: int,
+    losing_team_id: int,
+) -> int | None:
+    previous_frame_id = frames[start_position].frame_id
+    for frame in frames[start_position + 1 :]:
+        if frame.period.id != period:
+            return previous_frame_id
+        if frame.ball_state == BallState.DEAD:
+            return frame.frame_id - 1
+        if frame.ball_owning_team is not None:
+            owner_id = integer_identifier(frame.ball_owning_team.team_id)
+            if owner_id == losing_team_id:
+                return frame.frame_id - 1
+        previous_frame_id = frame.frame_id
+    return None
+
+
+def loss_at_switch(
+    frames: list[Frame],
+    position: int,
+    period: int,
+    losing_team_id: int,
+) -> PossessionLoss:
+    frame_number = frames[position].frame_id
+    window_end = find_window_end_frame(frames, position, period, losing_team_id)
+    return PossessionLoss(frame_number, period, losing_team_id, window_end)
+
+
+def losses_from_ball_owning_team(dataset: TrackingDataset) -> list[PossessionLoss]:
+    frames = sorted(dataset.frames, key=lambda frame: frame.frame_id)
+    losses: list[PossessionLoss] = []
+    previous_period: int | None = None
+    previous_owner: int | None = None
+    for position, frame in enumerate(frames):
+        period = frame.period.id
+        if period != previous_period or frame.ball_state == BallState.DEAD:
+            previous_period, previous_owner = period, None
+        if frame.ball_state == BallState.DEAD or frame.ball_owning_team is None:
+            continue
+        owner = integer_identifier(frame.ball_owning_team.team_id)
+        if previous_owner is not None and owner != previous_owner:
+            loss = loss_at_switch(frames, position, period, previous_owner)
+            losses.append(loss)
+        previous_owner = owner
+    return losses
+
+
+def optional_string(row: pd.Series, column: str) -> str:
+    if column not in row.index or pd.isna(row[column]):
+        return ""
+    return str(row[column])
+
+
+def optional_flag(row: pd.Series, column: str) -> bool:
+    if column not in row.index or pd.isna(row[column]):
+        return False
+    return bool(row[column])
+
+
+def run_from_row(row: pd.Series) -> OffBallRun:
+    subtype = optional_string(row, "subtype")
+    targeted = optional_flag(row, "targeted")
+    received = optional_flag(row, "received")
+    return OffBallRun(
+        run_id=str(row["run_id"]),
+        period=int(row["period"]),
+        frame_start=int(row["frame_start"]),
+        critical_frame=int(row["critical_frame"]),
+        runner_id=int(row["runner_id"]),
+        attacking_team_id=int(row["attacking_team_id"]),
+        subtype=subtype,
+        targeted=targeted,
+        received=received,
+    )
+
+
+def runs_from_table(table: pd.DataFrame) -> list[OffBallRun]:
+    return [run_from_row(row) for _, row in table.iterrows()]
