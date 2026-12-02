@@ -1,3 +1,9 @@
+from recovery_clock.debrief import (
+    DebriefOptions,
+    debrief_markdown,
+    debrief_timeline_frame,
+    match_debrief,
+)
 from recovery_clock.envelope import (
     first_goal_side_time,
     first_time_reaching,
@@ -26,6 +32,7 @@ __all__ = [
     "COACHABLE",
     "TRACKED",
     "UNREACHABLE",
+    "DebriefOptions",
     "LossOutcome",
     "MatchTracking",
     "OffBallRun",
@@ -33,12 +40,15 @@ __all__ = [
     "ReachLens",
     "RecoverySettings",
     "RunReachSettings",
+    "debrief_markdown",
+    "debrief_timeline_frame",
     "distance_to_lens",
     "first_goal_side_time",
     "first_time_reaching",
     "goal_side_counts",
     "inside_lens",
     "kth_recovery_time",
+    "match_debrief",
     "match_loss_outcomes",
     "match_recovery_records",
     "match_run_verdicts",
