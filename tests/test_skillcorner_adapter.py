@@ -297,6 +297,13 @@ def run_match_tracking_line(frame_number: int) -> str:
     return json.dumps(frame)
 
 
+def run_match_events() -> pd.DataFrame:
+    possessions = possession_rows()
+    all_runs = off_ball_run_events()
+    first_run_and_pass = all_runs.iloc[:2]
+    return pd.concat([possessions, first_run_and_pass], ignore_index=True)
+
+
 def write_run_match(directory):
     match_directory = directory / "matches" / "88"
     match_directory.mkdir(parents=True)
@@ -317,9 +324,7 @@ def write_run_match(directory):
     tracking_text = "\n".join(lines) + "\n"
     tracking_path = match_directory / "88_tracking_extrapolated.jsonl"
     tracking_path.write_text(tracking_text)
-    possessions = possession_rows()
-    runs_table = off_ball_run_events().iloc[:2]
-    combined_events = pd.concat([possessions, runs_table], ignore_index=True)
+    combined_events = run_match_events()
     events_path = match_directory / "88_dynamic_events.csv"
     combined_events.to_csv(events_path, index=False)
     return match_directory

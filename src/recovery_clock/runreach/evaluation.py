@@ -32,6 +32,13 @@ def empty_rival_fields() -> dict:
     }
 
 
+def dropped_evaluation_row(match_id: str, run: OffBallRun, horizon_seconds: float, drop_reason: str) -> dict:
+    row = dropped_run_row(match_id, run, horizon_seconds, drop_reason)
+    rivals = empty_rival_fields()
+    row.update(rivals)
+    return row
+
+
 def single_evaluation_row(
     tracking: SmoothedTracking2D,
     run: OffBallRun,
@@ -41,15 +48,11 @@ def single_evaluation_row(
     match = tracking.match
     indices = frame_indices(match, run)
     if indices is None:
-        row = dropped_run_row(match.match_id, run, np.nan, FRAMES_OUT_OF_RANGE)
-        row.update(empty_rival_fields())
-        return row
+        return dropped_evaluation_row(match.match_id, run, np.nan, FRAMES_OUT_OF_RANGE)
     horizon_seconds = (indices[1] - indices[0]) / match.frame_rate
     moment_or_reason = build_run_moment(tracking, run, indices, player_top_speeds, settings)
     if isinstance(moment_or_reason, str):
-        row = dropped_run_row(match.match_id, run, horizon_seconds, moment_or_reason)
-        row.update(empty_rival_fields())
-        return row
+        return dropped_evaluation_row(match.match_id, run, horizon_seconds, moment_or_reason)
     row = evaluated_run_row(match.match_id, run, moment_or_reason, settings)
     rivals = rival_run_fields(moment_or_reason, settings)
     row.update(rivals)

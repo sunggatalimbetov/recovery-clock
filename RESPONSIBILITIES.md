@@ -103,6 +103,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 
 ## src/recovery_clock/runreach/evaluation.py (off-ball run evaluation)
 - `empty_rival_fields`: default rival fields for dropped runs.
+- `dropped_evaluation_row`: output row for a dropped run including default rival fields.
 - `single_evaluation_row`: evaluates one off-ball run together with rival metrics and monotonicity checks.
 - `match_run_evaluation_rows`: evaluates every off-ball run in a match with rival columns.
 - `bootstrap_or_empty`: match-bootstrap mean and 95% interval, or NaN summary when empty.
@@ -522,6 +523,7 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `off_ball_run_events`: fake SkillCorner off-ball run and passing option rows.
 - `test_off_ball_runs_use_targeted_pass_frame_when_linked_else_run_end`: critical frame selection for targeted and untargeted runs.
 - `run_match_tracking_line`: one fake tracking frame where the defender is off camera at run start.
+- `run_match_events`: combines fake possession rows with a linked off-ball run and passing option.
 - `write_run_match`: writes a fake SkillCorner match folder containing off-ball runs and passing options.
 - `test_skillcorner_runs_preserve_seen_flags_into_run_verdicts`: end-to-end seen flag propagation from SkillCorner JSONL into `match_run_verdicts`.
 
