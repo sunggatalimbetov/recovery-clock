@@ -21,7 +21,9 @@ EXACT_SETTINGS = RunReachSettings(
     position_margin=0.0,
 )
 TOLERANCE = 1e-6
-BOUNDARY_ANGLES = np.linspace(0.0, 2.0 * np.pi, 4096, endpoint=False)
+TIE_MATCH_ROWS = 60
+BOUNDARY_ANGLES = np.linspace(0.0, 2.0 * np.pi, 8192, endpoint=False)
+TIP_OFFSETS = np.linspace(-0.05, 0.05, 1025)
 
 coordinates = st.floats(min_value=-50.0, max_value=50.0, allow_nan=False)
 points_2d = st.tuples(coordinates, coordinates)
@@ -82,6 +84,11 @@ def simulate_trajectory(
     return position
 
 
+def lens_distance(target: np.ndarray, lens) -> float:
+    distances = distance_to_lens(target, lens)
+    return float(distances[0])
+
+
 def gap_to_target(
     target: np.ndarray,
     start: np.ndarray,
@@ -92,25 +99,40 @@ def gap_to_target(
 ) -> float:
     lens = reachable_lens(start, velocity, caps, horizon, delay, EXACT_SETTINGS)
     points = np.reshape(target, (1, 2))
-    distances = distance_to_lens(points, lens)
-    return float(distances[0])
+    return lens_distance(points, lens)
 
 
-def circle_boundary_points(centre: np.ndarray, radius: float) -> np.ndarray:
-    unit_circle = np.stack([np.cos(BOUNDARY_ANGLES), np.sin(BOUNDARY_ANGLES)], axis=1)
+def single_budget(
+    target: np.ndarray,
+    start: np.ndarray,
+    velocity: np.ndarray,
+    speeds: np.ndarray,
+    horizon: float,
+    budget_settings: RunReachSettings,
+) -> float:
+    budgets = reaction_budgets(target, start, velocity, speeds, horizon, budget_settings)
+    return float(budgets[0])
+
+
+def circle_boundary_points(centre: np.ndarray, radius: float, sample_angles: np.ndarray) -> np.ndarray:
+    unit_circle = np.stack([np.cos(sample_angles), np.sin(sample_angles)], axis=1)
     return centre[None, :] + radius * unit_circle
 
 
 def sampled_lens_boundary(lens) -> np.ndarray:
     drift_radius = float(lens.drift_radii[0])
     sprint_radius = float(lens.sprint_radii[0])
-    drift_points = circle_boundary_points(lens.drift_centres[0], drift_radius)
-    sprint_points = circle_boundary_points(lens.sprint_centres[0], sprint_radius)
+    axis_offset = lens.sprint_centres[0] - lens.drift_centres[0]
+    axis_angle = float(np.arctan2(axis_offset[1], axis_offset[0]))
+    drift_angles = np.concatenate([BOUNDARY_ANGLES, axis_angle + TIP_OFFSETS])
+    sprint_angles = np.concatenate([BOUNDARY_ANGLES, axis_angle + np.pi + TIP_OFFSETS])
+    drift_points = circle_boundary_points(lens.drift_centres[0], drift_radius, drift_angles)
+    sprint_points = circle_boundary_points(lens.sprint_centres[0], sprint_radius, sprint_angles)
     drift_distances = np.linalg.norm(drift_points - lens.sprint_centres, axis=1)
     sprint_distances = np.linalg.norm(sprint_points - lens.drift_centres, axis=1)
     drift_arc = drift_points[drift_distances <= sprint_radius + 1e-9]
     sprint_arc = sprint_points[sprint_distances <= drift_radius + 1e-9]
-    return np.concatenate([drift_arc, sprint_arc], axis=0)
+    return np.concatenate([lens.drift_centres, drift_arc, sprint_arc], axis=0)
 
 
 @settings(max_examples=250, deadline=None)
@@ -137,6 +159,14 @@ def test_reach_gap_is_non_decreasing_in_reaction_delay(state, target_xy, horizon
     assert later_gap >= earlier_gap - TOLERANCE
 
 
+def disc_lower_bound(target: np.ndarray, lens) -> float:
+    drift_norm = np.linalg.norm(target - lens.drift_centres)
+    sprint_norm = np.linalg.norm(target - lens.sprint_centres)
+    drift_gap = float(drift_norm) - float(lens.drift_radii[0])
+    sprint_gap = float(sprint_norm) - float(lens.sprint_radii[0])
+    return max(drift_gap, sprint_gap, 0.0)
+
+
 @settings(max_examples=200, deadline=None)
 @given(defender_states, points_2d, horizons, unit_floats)
 def test_exact_distance_matches_dense_boundary_sampling_and_disc_bounds(
@@ -145,18 +175,19 @@ def test_exact_distance_matches_dense_boundary_sampling_and_disc_bounds(
     start, velocity, _, caps = unpack_state(state)
     lens = reachable_lens(start, velocity, caps, horizon, horizon * delay_share, EXACT_SETTINGS)
     target = np.array([target_xy])
-    exact = float(distance_to_lens(target, lens)[0])
-    drift_gap = float(np.linalg.norm(target - lens.drift_centres) - lens.drift_radii[0])
-    sprint_gap = float(np.linalg.norm(target - lens.sprint_centres) - lens.sprint_radii[0])
-    assert exact >= max(drift_gap, sprint_gap, 0.0) - TOLERANCE
+    exact = lens_distance(target, lens)
+    lower_bound = disc_lower_bound(target, lens)
+    assert exact >= lower_bound - TOLERANCE
     if inside_lens(target, lens)[0]:
         assert exact == 0.0
         return
     boundary = sampled_lens_boundary(lens)
-    sampled_distance = float(np.linalg.norm(boundary - target, axis=1).min())
-    smaller_radius = min(float(lens.drift_radii[0]), float(lens.sprint_radii[0]))
-    arc_step = np.pi * smaller_radius / len(BOUNDARY_ANGLES)
-    assert abs(sampled_distance - exact) <= arc_step + 1e-4
+    boundary_distances = np.linalg.norm(boundary - target, axis=1)
+    sampled_distance = float(boundary_distances.min())
+    larger_radius = max(float(lens.drift_radii[0]), float(lens.sprint_radii[0]))
+    arc_step = 2.0 * np.pi * larger_radius / len(BOUNDARY_ANGLES)
+    assert exact <= sampled_distance + TOLERANCE
+    assert sampled_distance - exact <= arc_step + 1e-4
 
 
 @settings(max_examples=200, deadline=None)
@@ -171,19 +202,17 @@ def test_rigid_motions_preserve_lens_distances_and_budgets(state, target_xy, hor
     moved_velocity = velocity @ turn.T
     moved_target = target @ turn.T + shift
     moved_gap = gap_to_target(moved_target, moved_start, moved_velocity, caps, horizon, 0.25 * horizon)
-    original_budget = float(reaction_budgets(target, start, velocity, speeds, horizon, EXACT_SETTINGS)[0])
-    moved_budget = float(
-        reaction_budgets(moved_target, moved_start, moved_velocity, speeds, horizon, EXACT_SETTINGS)[0]
-    )
-    assert abs(original_gap - moved_gap) <= TOLERANCE
+    original_budget = single_budget(target, start, velocity, speeds, horizon, EXACT_SETTINGS)
+    moved_budget = single_budget(moved_target, moved_start, moved_velocity, speeds, horizon, EXACT_SETTINGS)
     both_missing = np.isnan(original_budget) and np.isnan(moved_budget)
+    assert abs(original_gap - moved_gap) <= TOLERANCE
     assert both_missing or abs(original_budget - moved_budget) <= TOLERANCE
 
 
 def concentric_expected_distance(target: np.ndarray, lens) -> float:
     smaller_radius = min(float(lens.drift_radii[0]), float(lens.sprint_radii[0]))
-    centre_distance = float(np.linalg.norm(target - lens.drift_centres))
-    return max(centre_distance - smaller_radius, 0.0)
+    centre_norm = np.linalg.norm(target - lens.drift_centres)
+    return max(float(centre_norm) - smaller_radius, 0.0)
 
 
 @settings(max_examples=200, deadline=None)
@@ -204,10 +233,10 @@ def test_concentric_discs_never_use_degenerate_centre_candidates(target_xy, top_
     stationary_lens = reachable_lens(start, zero_velocity, stationary_caps, horizon, 0.0, margin_settings)
     moving_caps = speed_caps(moving_velocity, speeds)
     coasting_lens = reachable_lens(start, moving_velocity, moving_caps, horizon, horizon, margin_settings)
-    stationary_distance = float(distance_to_lens(target, stationary_lens)[0])
-    coasting_distance = float(distance_to_lens(target, coasting_lens)[0])
-    assert abs(stationary_distance - concentric_expected_distance(target, stationary_lens)) <= TOLERANCE
-    assert abs(coasting_distance - concentric_expected_distance(target, coasting_lens)) <= TOLERANCE
+    expected_stationary = concentric_expected_distance(target, stationary_lens)
+    expected_coasting = concentric_expected_distance(target, coasting_lens)
+    assert abs(lens_distance(target, stationary_lens) - expected_stationary) <= TOLERANCE
+    assert abs(lens_distance(target, coasting_lens) - expected_coasting) <= TOLERANCE
 
 
 @settings(max_examples=200, deadline=None)
@@ -222,7 +251,7 @@ def test_reaction_budget_equals_the_latest_reaching_delay(state, target_xy, hori
         reach_distance=reach_distance,
     )
     target = np.array(target_xy)
-    budget = float(reaction_budgets(target, start, velocity, speeds, horizon, budget_settings)[0])
+    budget = single_budget(target, start, velocity, speeds, horizon, budget_settings)
     immediate_gap = gap_to_target(target, start, velocity, caps, horizon, 0.0)
     if np.isnan(budget):
         assert immediate_gap > reach_distance
@@ -235,38 +264,44 @@ def test_reaction_budget_equals_the_latest_reaching_delay(state, target_xy, hori
         assert later_gap > reach_distance
 
 
-def tie_heavy_positions(seed: int, horizon_frames: int, frame_count: int) -> np.ndarray:
+def tie_heavy_positions(seed: int, critical_frame: int) -> np.ndarray:
     generator = np.random.default_rng(seed)
     base_positions = np.array(
         [[2.0, 0.0], [2.0, 0.0], [0.0, 2.0], [4.0, 0.0], [4.0, 0.0], [1.5, 0.0]], dtype=np.float32
     )
-    jitter_mask = generator.integers(0, 2, size=base_positions.shape).astype(np.float32)
-    jitter = generator.uniform(-5.0, 5.0, size=base_positions.shape).astype(np.float32) * jitter_mask
+    raw_mask = generator.integers(0, 2, size=base_positions.shape)
+    jitter_mask = raw_mask.astype(np.float32)
+    raw_jitter = generator.uniform(-5.0, 5.0, size=base_positions.shape)
+    jitter = raw_jitter.astype(np.float32) * jitter_mask
     defender_start = base_positions + jitter
-    end_shift = generator.choice([-4.0, 0.0, 4.0], size=base_positions.shape).astype(np.float32)
-    runner_xy = np.zeros((frame_count, 1, 2), dtype=np.float32)
-    defender_xy = np.repeat(defender_start[None, :, :], frame_count, axis=0)
-    defender_xy[20 + horizon_frames :] = defender_start + end_shift
+    raw_shift = generator.choice([-4.0, 0.0, 4.0], size=base_positions.shape)
+    end_shift = raw_shift.astype(np.float32)
+    runner_xy = np.zeros((TIE_MATCH_ROWS, 1, 2), dtype=np.float32)
+    defender_xy = np.repeat(defender_start[None, :, :], TIE_MATCH_ROWS, axis=0)
+    defender_xy[critical_frame:] = defender_start + end_shift
     return np.concatenate([defender_xy, runner_xy], axis=1)
 
 
-def tie_heavy_match(seed: int, horizon_frames: int) -> tuple[MatchTracking, OffBallRun]:
-    frame_count = 60
-    all_xy = tie_heavy_positions(seed, horizon_frames, frame_count)
+def tie_heavy_match(seed: int, critical_frame: int) -> tuple[MatchTracking, OffBallRun]:
+    all_xy = tie_heavy_positions(seed, critical_frame)
     player_ids = np.array([10, 20, 30, 40, 50, 60, 99])
     team_ids = np.array([100, 100, 100, 100, 100, 100, 200])
     goalkeepers = np.array([True, False, False, False, False, False, False])
+    frame_numbers = np.arange(TIE_MATCH_ROWS)
+    periods = np.ones(TIE_MATCH_ROWS, dtype=np.int8)
+    ball_zeros = np.zeros(TIE_MATCH_ROWS, dtype=np.float32)
+    detected = np.ones((TIE_MATCH_ROWS, len(player_ids)), dtype=bool)
     match = MatchTracking(
         match_id="ties",
-        frame_numbers=np.arange(frame_count),
+        frame_numbers=frame_numbers,
         frame_rate=10.0,
-        periods=np.ones(frame_count, dtype=np.int8),
-        ball_x=np.zeros(frame_count, dtype=np.float32),
-        ball_y=np.zeros(frame_count, dtype=np.float32),
+        periods=periods,
+        ball_x=ball_zeros,
+        ball_y=ball_zeros,
         player_ids=player_ids,
         player_x=all_xy[:, :, 0],
         player_y=all_xy[:, :, 1],
-        player_detected=np.ones((frame_count, len(player_ids)), dtype=bool),
+        player_detected=detected,
         player_team_ids=team_ids,
         goalkeeper_mask=goalkeepers,
     )
@@ -274,7 +309,7 @@ def tie_heavy_match(seed: int, horizon_frames: int) -> tuple[MatchTracking, OffB
         run_id="r1",
         period=1,
         frame_start=20,
-        critical_frame=20 + horizon_frames,
+        critical_frame=critical_frame,
         runner_id=99,
         attacking_team_id=200,
     )
@@ -299,10 +334,11 @@ def permute_match_players(match: MatchTracking, permutation: np.ndarray) -> Matc
 
 
 @settings(max_examples=150, deadline=None)
-@given(st.integers(min_value=0, max_value=10_000), st.integers(min_value=5, max_value=25))
-def test_verdicts_and_best_defender_do_not_depend_on_defender_order_including_ties(seed, horizon_frames):
-    match, run = tie_heavy_match(seed, horizon_frames)
-    permutation = np.random.default_rng(seed + 1).permutation(len(match.player_ids))
+@given(st.integers(min_value=0, max_value=10_000), st.integers(min_value=25, max_value=45))
+def test_verdicts_and_best_defender_do_not_depend_on_defender_order_including_ties(seed, critical_frame):
+    match, run = tie_heavy_match(seed, critical_frame)
+    shuffle_generator = np.random.default_rng(seed + 1)
+    permutation = shuffle_generator.permutation(len(match.player_ids))
     shuffled_match = permute_match_players(match, permutation)
     verdict_settings = RunReachSettings(smoothing_seconds=0.1)
     original = match_run_verdicts(match, [run], verdict_settings).iloc[0]

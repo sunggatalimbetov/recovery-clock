@@ -71,6 +71,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `runner_positions`: smoothed 2D runner positions at start and critical frames, or None when missing.
 - `valid_defender_columns`: opponent columns with finite start position, start velocity and critical position.
 - `defender_kinematics`: onset positions, past-only onset velocities and critical positions for valid defenders.
+- `defender_top_speeds`: top speed array for valid defenders using caller overrides or the shared default.
 - `pack_run_moment`: assembles a validated `RunMoment` with seen flags and horizon.
 - `build_run_moment`: builds a `RunMoment` for one run, or returns its explicit drop reason.
 - `closest_defender_index`: defender index with smallest distance, breaking ties by smallest defender ID.
@@ -488,11 +489,14 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `clip_velocity_norm`: clips a 2D velocity vector to a speed cap by Euclidean projection.
 - `step_acceleration`: zero acceleration while coasting, or bounded 2D push afterwards.
 - `simulate_trajectory`: simulates an admissible discrete-time 2D trajectory with coasting and speed cap.
+- `lens_distance`: exact distance from a single 2D target array to a reachable lens.
 - `gap_to_target`: exact distance from a target to the zero-margin reachable lens at a given reaction delay.
+- `single_budget`: bisected reaction budget for a single defender and target.
 - `circle_boundary_points`: dense sample of points around a circle.
 - `sampled_lens_boundary`: dense boundary points of the intersection of the drift and sprint discs.
 - `test_every_admissible_trajectory_ends_inside_the_lens`: soundness of the 2D reachable lens over simulated runs.
 - `test_reach_gap_is_non_decreasing_in_reaction_delay`: monotonicity of reach gap in coasting reaction delay.
+- `disc_lower_bound`: max signed distance outside the drift and sprint discs.
 - `test_exact_distance_matches_dense_boundary_sampling_and_disc_bounds`: exact lens distance versus dense boundary sampling and disc lower bounds.
 - `test_rigid_motions_preserve_lens_distances_and_budgets`: translation and rotation invariance of lens distance and reaction budget.
 - `concentric_expected_distance`: exact radial distance when drift and sprint discs share a centre.

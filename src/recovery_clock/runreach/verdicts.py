@@ -96,16 +96,18 @@ def frame_indices(match: MatchTracking, run: OffBallRun) -> tuple[int, int] | No
 
 
 def runner_positions(
-    tracking: SmoothedTracking2D, runner_col: int, start_index: int, critical_index: int
+    tracking: SmoothedTracking2D, runner_column: int, start_index: int, critical_index: int
 ) -> tuple[np.ndarray, np.ndarray] | None:
-    onset = np.array(
-        [tracking.smoothed_x[start_index, runner_col], tracking.smoothed_y[start_index, runner_col]],
-        dtype=float,
-    )
-    critical = np.array(
-        [tracking.smoothed_x[critical_index, runner_col], tracking.smoothed_y[critical_index, runner_col]],
-        dtype=float,
-    )
+    onset_pair = [
+        tracking.smoothed_x[start_index, runner_column],
+        tracking.smoothed_y[start_index, runner_column],
+    ]
+    critical_pair = [
+        tracking.smoothed_x[critical_index, runner_column],
+        tracking.smoothed_y[critical_index, runner_column],
+    ]
+    onset = np.array(onset_pair, dtype=float)
+    critical = np.array(critical_pair, dtype=float)
     if not (np.isfinite(onset).all() and np.isfinite(critical).all()):
         return None
     return onset, critical
@@ -141,11 +143,18 @@ def defender_kinematics(
     return onset, velocities, critical
 
 
+def defender_top_speeds(
+    defender_ids: np.ndarray, player_top_speeds: dict[int, float], default_speed: float
+) -> np.ndarray:
+    speed_list = [player_top_speeds.get(int(defender_id), default_speed) for defender_id in defender_ids]
+    return np.array(speed_list, dtype=float)
+
+
 def pack_run_moment(
     tracking: SmoothedTracking2D,
     columns: np.ndarray,
     indices: tuple[int, int],
-    runner_col: int,
+    runner_column: int,
     runner_pair: tuple[np.ndarray, np.ndarray],
     speeds: np.ndarray,
 ) -> RunMoment:
@@ -154,8 +163,8 @@ def pack_run_moment(
     onset, velocities, critical = defender_kinematics(tracking, columns, start_index, critical_index)
     seen_start = match.player_detected[start_index, columns].astype(bool)
     seen_end = match.player_detected[critical_index, columns].astype(bool)
-    runner_seen_start = bool(match.player_detected[start_index, runner_col])
-    runner_seen_end = bool(match.player_detected[critical_index, runner_col])
+    runner_seen_start = bool(match.player_detected[start_index, runner_column])
+    runner_seen_end = bool(match.player_detected[critical_index, runner_column])
     horizon_seconds = (critical_index - start_index) / match.frame_rate
     return RunMoment(
         defender_ids=match.player_ids[columns],
@@ -186,20 +195,20 @@ def build_run_moment(
     horizon_seconds = (critical_index - start_index) / match.frame_rate
     if horizon_seconds < settings.minimum_horizon_seconds:
         return HORIZON_TOO_SHORT
-    runner_col = player_column(match, run.runner_id)
+    runner_column = player_column(match, run.runner_id)
     runner_pair = (
-        None if runner_col is None else runner_positions(tracking, runner_col, start_index, critical_index)
+        None
+        if runner_column is None
+        else runner_positions(tracking, runner_column, start_index, critical_index)
     )
-    if runner_col is None or runner_pair is None:
+    if runner_column is None or runner_pair is None:
         return RUNNER_MISSING
     columns = valid_defender_columns(tracking, run.attacking_team_id, start_index, critical_index)
     if len(columns) < settings.minimum_defenders:
         return TOO_FEW_DEFENDERS
     defender_ids = match.player_ids[columns]
-    speeds = np.array(
-        [player_top_speeds.get(int(pid), settings.top_speed) for pid in defender_ids], dtype=float
-    )
-    return pack_run_moment(tracking, columns, indices, runner_col, runner_pair, speeds)
+    speeds = defender_top_speeds(defender_ids, player_top_speeds, settings.top_speed)
+    return pack_run_moment(tracking, columns, indices, runner_column, runner_pair, speeds)
 
 
 def closest_defender_index(distances: np.ndarray, defender_ids: np.ndarray) -> int:
@@ -243,8 +252,8 @@ def verdict_seen_flags(
     moment: RunMoment, verdict: str, best_index: int, closest_start: int, closest_end: int
 ) -> dict:
     has_responsible = best_index >= 0
-    resp_start = bool(moment.seen_at_start[best_index]) if has_responsible else False
-    resp_end = bool(moment.seen_at_end[best_index]) if has_responsible else False
+    responsible_start = bool(moment.seen_at_start[best_index]) if has_responsible else False
+    responsible_end = bool(moment.seen_at_end[best_index]) if has_responsible else False
     all_start = bool(moment.seen_at_start.all())
     all_end = bool(moment.seen_at_end.all())
     closest_start_seen = bool(moment.seen_at_start[closest_start])
@@ -252,15 +261,15 @@ def verdict_seen_flags(
         focal_start = bool(moment.seen_at_start[closest_end])
         focal_end = bool(moment.seen_at_end[closest_end])
     elif verdict == COACHABLE:
-        focal_start, focal_end = resp_start, resp_end
+        focal_start, focal_end = responsible_start, responsible_end
     else:
         focal_start, focal_end = all_start, all_end
     return {
         "seen_at_start": focal_start,
         "seen_at_end": focal_end,
         "closest_seen_at_start": closest_start_seen,
-        "responsible_seen_at_start": resp_start,
-        "responsible_seen_at_end": resp_end,
+        "responsible_seen_at_start": responsible_start,
+        "responsible_seen_at_end": responsible_end,
         "all_defenders_seen_at_start": all_start,
         "all_defenders_seen_at_end": all_end,
         "runner_seen_at_start": moment.runner_seen_at_start,
@@ -374,7 +383,7 @@ def single_run_row(
     match = tracking.match
     indices = frame_indices(match, run)
     if indices is None:
-        return dropped_run_row(match.match_id, run, float("nan"), FRAMES_OUT_OF_RANGE)
+        return dropped_run_row(match.match_id, run, np.nan, FRAMES_OUT_OF_RANGE)
     horizon_seconds = (indices[1] - indices[0]) / match.frame_rate
     moment_or_reason = build_run_moment(tracking, run, indices, player_top_speeds, settings)
     if isinstance(moment_or_reason, str):
