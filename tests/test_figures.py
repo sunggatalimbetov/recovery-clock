@@ -3,8 +3,20 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from recovery_clock.proof_figure_cli import render_proof, render_two_panel_proof
-from recovery_clock.run_figure import RunClipView, draw_run_row, lens_polygon
-from recovery_clock.runreach.lens import RunReachSettings, inside_lens, reachable_lens, reaction_budgets
+from recovery_clock.run_figure import (
+    GUESSED_COLOUR,
+    RunClipView,
+    budget_bar_colour,
+    draw_run_row,
+    lens_polygon,
+)
+from recovery_clock.runreach.lens import (
+    ReachLens,
+    RunReachSettings,
+    inside_lens,
+    reachable_lens,
+    reaction_budgets,
+)
 from recovery_clock.runreach.verdicts import OffBallRun, RunMoment
 
 
@@ -56,29 +68,52 @@ def sample_runreach_evidence() -> dict:
     }
 
 
-def synthetic_run_clip_view() -> RunClipView:
-    settings = RunReachSettings()
+def synthetic_run_moment(nearest_seen_at_end: bool, settings: RunReachSettings) -> RunMoment:
     positions = np.array([[0.0, 0.0], [18.0, 12.0], [2.0, -3.0]], dtype=float)
     velocities = np.array([[3.0, 0.0], [-4.0, 0.0], [1.0, 0.0]], dtype=float)
     top_speeds = np.full(3, settings.top_speed)
     horizon = 1.5
     target = np.array([6.0, 0.0], dtype=float)
-    lens = reachable_lens(positions, velocities, top_speeds, horizon, 0.0, settings)
-    budgets = reaction_budgets(target, positions, velocities, top_speeds, horizon, settings)
-    moment = RunMoment(
-        defender_ids=np.array([10, 20, 30]),
-        goalkeeper=np.array([False, False, False]),
+    defender_ids = np.array([10, 20, 30])
+    goalkeeper = np.array([False, False, False])
+    runner_onset = np.array([4.0, 0.0], dtype=float)
+    seen_at_start = np.array([True, True, False])
+    seen_at_end = np.array([True, nearest_seen_at_end, True])
+    return RunMoment(
+        defender_ids=defender_ids,
+        goalkeeper=goalkeeper,
         onset_positions=positions,
         onset_velocities=velocities,
         critical_positions=positions + velocities * horizon,
         top_speeds=top_speeds,
-        runner_onset=np.array([4.0, 0.0], dtype=float),
+        runner_onset=runner_onset,
         runner_critical=target,
-        seen_at_start=np.array([True, True, False]),
-        seen_at_end=np.array([True, True, True]),
+        seen_at_start=seen_at_start,
+        seen_at_end=seen_at_end,
         runner_seen_at_start=True,
         runner_seen_at_end=True,
         horizon_seconds=horizon,
+    )
+
+
+def synthetic_run_clip_view(nearest_seen_at_end: bool = True) -> RunClipView:
+    settings = RunReachSettings()
+    moment = synthetic_run_moment(nearest_seen_at_end, settings)
+    lens = reachable_lens(
+        moment.onset_positions,
+        moment.onset_velocities,
+        moment.top_speeds,
+        moment.horizon_seconds,
+        0.0,
+        settings,
+    )
+    budgets = reaction_budgets(
+        moment.runner_critical,
+        moment.onset_positions,
+        moment.onset_velocities,
+        moment.top_speeds,
+        moment.horizon_seconds,
+        settings,
     )
     run = OffBallRun("r1", 1, 0, 15, 99, 2, "behind", True, False)
     names = {10: "Seen Best", 20: "Seen Nearest", 30: "Secret Guessed", 99: "Fast Runner"}
@@ -107,36 +142,44 @@ def test_lens_polygon_stays_inside_reachable_lens() -> None:
     lens = reachable_lens(positions, velocities, caps, 1.5, 0.0, settings)
     polygon = lens_polygon(lens, 0)
     assert len(polygon) > 50
-    repeated_drift = np.repeat(lens.drift_centres, len(polygon), axis=0)
-    repeated_sprint = np.repeat(lens.sprint_centres, len(polygon), axis=0)
-    repeated_lens = type(lens)(
+    point_count = len(polygon)
+    repeated_drift = np.repeat(lens.drift_centres, point_count, axis=0)
+    repeated_sprint = np.repeat(lens.sprint_centres, point_count, axis=0)
+    drift_radii = np.full(point_count, lens.drift_radii[0])
+    sprint_radii = np.full(point_count, lens.sprint_radii[0])
+    repeated_lens = ReachLens(
         drift_centres=repeated_drift,
-        drift_radii=np.full(len(polygon), lens.drift_radii[0]),
+        drift_radii=drift_radii,
         sprint_centres=repeated_sprint,
-        sprint_radii=np.full(len(polygon), lens.sprint_radii[0]),
+        sprint_radii=sprint_radii,
     )
-    assert bool(inside_lens(polygon, repeated_lens).all())
+    inside_flags = inside_lens(polygon, repeated_lens)
+    assert bool(inside_flags.all())
 
 
 def test_run_row_never_names_guessed_defenders() -> None:
     matplotlib.use("Agg")
-    view = synthetic_run_clip_view()
+    view = synthetic_run_clip_view(nearest_seen_at_end=False)
     figure, axes = plt.subplots(1, 3, figsize=(16, 5))
     draw_run_row((axes[0], axes[1], axes[2]), view)
     all_texts = [text.get_text() for axis in axes for text in axis.texts]
     tick_texts = [label.get_text() for label in axes[1].get_yticklabels()]
     combined = "\n".join(all_texts + tick_texts)
     assert "Secret Guessed" not in combined
+    assert "Seen Nearest" not in combined
     assert "Seen Best" in combined
     assert "guessed (off camera)" in combined
+    assert budget_bar_colour(view, 1, 0, 1) == GUESSED_COLOUR
     plt.close(figure)
 
 
 def test_two_panel_proof_figure_renders_both_axes() -> None:
     matplotlib.use("Agg")
-    single = render_proof(sample_transition_evidence())
+    transition_evidence = sample_transition_evidence()
+    runreach_evidence = sample_runreach_evidence()
+    single = render_proof(transition_evidence)
     assert len(single.axes) == 1
     plt.close(single)
-    combined = render_two_panel_proof(sample_transition_evidence(), sample_runreach_evidence())
+    combined = render_two_panel_proof(transition_evidence, runreach_evidence)
     assert len(combined.axes) == 2
     plt.close(combined)

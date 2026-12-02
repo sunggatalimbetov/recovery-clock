@@ -331,6 +331,7 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `render_combined_moment`: two-row figure pairing the transition moment with the off-ball run clip.
 - `parse_arguments`: parses `--data-dir`, `--match-id`, `--with-run` and `--out`.
 - `selected_match_directories`: discovers match folders and optionally filters to one match ID.
+- `save_combined_moment`: builds and saves the two-panel transition and off-ball run figure.
 - `main`: picks the counter (and optionally the off-ball run) and writes the PNG.
 
 ## src/recovery_clock/replay_cli.py
@@ -679,6 +680,7 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 ## tests/test_figures.py
 - `sample_transition_evidence`: synthetic transition evaluation dictionary for proof figure tests.
 - `sample_runreach_evidence`: synthetic off-ball run evaluation dictionary for proof figure tests.
+- `synthetic_run_moment`: synthetic `RunMoment` with configurable seen flags for figure tests.
 - `synthetic_run_clip_view`: synthetic off-ball run clip with both seen and guessed defenders.
 - `test_lens_polygon_stays_inside_reachable_lens`: verifies sampled lens boundary vertices lie inside the 2D reachable lens.
 - `test_run_row_never_names_guessed_defenders`: verifies ADR 0007 name hiding on rendered off-ball run panels.

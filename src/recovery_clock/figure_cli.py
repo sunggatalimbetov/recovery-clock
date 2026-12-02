@@ -63,19 +63,31 @@ def selected_match_directories(data_directory: Path, match_id: str | None) -> li
     return match_directories
 
 
+def save_combined_moment(
+    view: MomentView,
+    half_length: float,
+    half_width: float,
+    match_directories: list[Path],
+    output_path: Path,
+) -> None:
+    run_settings = RunReachSettings()
+    run_view = best_run_moment(match_directories, run_settings)
+    figure = render_combined_moment(view, half_length, half_width, run_view)
+    figure.savefig(output_path, dpi=150, bbox_inches="tight")
+    print(view.title)
+    print(run_view.title)
+
+
 def main() -> None:
     arguments = parse_arguments()
     matplotlib.use("Agg")
     match_directories = selected_match_directories(arguments.data_dir, arguments.match_id)
-    moment = best_counter(match_directories, RecoverySettings())
+    recovery_settings = RecoverySettings()
+    moment = best_counter(match_directories, recovery_settings)
     view = build_view(moment)
     half_length, half_width = moment.pitch_half_dimensions
     if arguments.with_run:
-        run_view = best_run_moment(match_directories, RunReachSettings())
-        figure = render_combined_moment(view, half_length, half_width, run_view)
-        figure.savefig(arguments.out, dpi=150, bbox_inches="tight")
-        print(view.title)
-        print(run_view.title)
+        save_combined_moment(view, half_length, half_width, match_directories, arguments.out)
         return
     figure = render_moment(view, half_length, half_width)
     figure.savefig(arguments.out, dpi=150)

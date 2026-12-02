@@ -63,7 +63,10 @@ class RunClipView:
 
 def circle_points(centre: np.ndarray, radius: float, sample_count: int) -> np.ndarray:
     angles = np.linspace(0.0, 2.0 * np.pi, sample_count, endpoint=False)
-    offsets = np.column_stack([np.cos(angles), np.sin(angles)]) * radius
+    cosines = np.cos(angles)
+    sines = np.sin(angles)
+    unit_circle = np.column_stack([cosines, sines])
+    offsets = unit_circle * radius
     return centre + offsets
 
 
@@ -128,7 +131,9 @@ def run_title(session: MatchSession, run: OffBallRun, row: pd.Series, moment: Ru
     defending_name = teams[defending_ids[0]] if defending_ids else "Defending team"
     clock = match_clock_label(run.frame_start, run.period, session.tracking.frame_rate)
     subtype = run.subtype.replace("_", " ") if run.subtype else "off-ball run"
-    guessed_count = int((~(moment.seen_at_start & moment.seen_at_end)).sum())
+    seen_both = moment.seen_at_start & moment.seen_at_end
+    guessed_mask = ~seen_both
+    guessed_count = int(guessed_mask.sum())
     horizon = float(row["horizon_seconds"])
     budget = float(row["reaction_budget"])
     line_one = (
@@ -300,9 +305,17 @@ def annotate_key_defenders(axis: plt.Axes, view: RunClipView) -> None:
     nearest_index = defender_index(view, view.nearest_defender_id)
     highlights = (("1", best_index, BEST_LENS_COLOUR), ("2", nearest_index, NEAREST_LENS_COLOUR))
     for label, index, colour in highlights:
+        seen = bool(view.moment.seen_at_start[index] and view.moment.seen_at_end[index])
+        marker_colour = colour if seen else GUESSED_COLOUR
         position = view.moment.onset_positions[index]
         axis.scatter(
-            [position[0]], [position[1]], s=65, color=colour, edgecolor="white", linewidth=1.2, zorder=5
+            [position[0]],
+            [position[1]],
+            s=65,
+            color=marker_colour,
+            edgecolor="white",
+            linewidth=1.2,
+            zorder=5,
         )
         axis.annotate(
             label,
@@ -324,7 +337,9 @@ def shown_defender_name(view: RunClipView, index: int) -> str:
 
 def shown_budget_indices(view: RunClipView) -> list[int]:
     nearest_index = defender_index(view, view.nearest_defender_id)
-    reachable_indices = [int(index) for index in np.flatnonzero(np.isfinite(view.budgets))]
+    finite_mask = np.isfinite(view.budgets)
+    finite_indices = np.flatnonzero(finite_mask)
+    reachable_indices = [int(index) for index in finite_indices]
     ordered = sorted(
         reachable_indices,
         key=lambda index: (-float(view.budgets[index]), int(view.moment.defender_ids[index])),
@@ -336,12 +351,14 @@ def shown_budget_indices(view: RunClipView) -> list[int]:
 
 
 def budget_bar_colour(view: RunClipView, index: int, best_index: int, nearest_index: int) -> str:
+    seen = bool(view.moment.seen_at_start[index] and view.moment.seen_at_end[index])
+    if not seen:
+        return GUESSED_COLOUR
     if index == best_index:
         return BEST_LENS_COLOUR
     if index == nearest_index:
         return NEAREST_LENS_COLOUR
-    seen = bool(view.moment.seen_at_start[index] and view.moment.seen_at_end[index])
-    return DEFENDING_COLOUR if seen else GUESSED_COLOUR
+    return DEFENDING_COLOUR
 
 
 def budget_bar_label(view: RunClipView, index: int, best_index: int, nearest_index: int) -> str:
@@ -354,6 +371,10 @@ def budget_bar_label(view: RunClipView, index: int, best_index: int, nearest_ind
 
 
 def annotate_budget_bars(axis: plt.Axes, view: RunClipView, chosen: list[int]) -> None:
+    x_limit = max(view.moment.horizon_seconds * 1.28, 0.5)
+    axis.set_xlim(0, x_limit)
+    axis.margins(y=0.25)
+    axis.spines[["top", "right"]].set_visible(False)
     for row_number, index in enumerate(chosen):
         budget = float(view.budgets[index])
         text = "cannot reach" if np.isnan(budget) else f"{budget:.2f} s"
@@ -374,9 +395,6 @@ def draw_budget_bars(axis: plt.Axes, view: RunClipView) -> None:
     axis.invert_yaxis()
     axis.set_yticks(y_positions, labels, fontsize=8.5)
     axis.set_xlabel("reaction budget before 3 m reach is lost (s)")
-    axis.set_xlim(0, max(view.moment.horizon_seconds * 1.28, 0.5))
-    axis.margins(y=0.25)
-    axis.spines[["top", "right"]].set_visible(False)
     annotate_budget_bars(axis, view, chosen)
 
 
@@ -405,8 +423,9 @@ def draw_run_legend(axis: plt.Axes, view: RunClipView) -> None:
         "",
         "Grey markers: guessed (off camera)",
     ]
+    legend_text = "\n".join(lines)
     axis.axis("off")
-    axis.text(0.0, 0.5, "\n".join(lines), transform=axis.transAxes, ha="left", va="center", fontsize=8.5)
+    axis.text(0.0, 0.5, legend_text, transform=axis.transAxes, ha="left", va="center", fontsize=8.5)
 
 
 def draw_run_row(axes: tuple[plt.Axes, plt.Axes, plt.Axes], view: RunClipView) -> None:

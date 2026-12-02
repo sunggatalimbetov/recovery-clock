@@ -196,11 +196,11 @@ def draw_transition_panel(axis: plt.Axes, evidence: dict, title_prefix: str = ""
 def draw_runreach_method(axis: plt.Axes, soundness: dict, unreachable: dict, style: dict) -> None:
     x_value = (1.0 - soundness[style["soundness_key"]]) * 100.0
     y_value = unreachable["mean"] * 100.0
-    y_err = interval_arms(unreachable, 100.0)
+    y_error_arms = interval_arms(unreachable, 100.0)
     axis.errorbar(
         x_value,
         y_value,
-        yerr=y_err,
+        yerr=y_error_arms,
         fmt=style["marker"],
         color=style["colour"],
         markersize=9,
@@ -282,9 +282,11 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True)
     arguments = parser.parse_args()
     matplotlib.use("Agg")
-    evidence = json.loads(arguments.results.read_text())
+    results_text = arguments.results.read_text()
+    evidence = json.loads(results_text)
     if arguments.runreach_results is not None:
-        runreach_evidence = json.loads(arguments.runreach_results.read_text())
+        runreach_text = arguments.runreach_results.read_text()
+        runreach_evidence = json.loads(runreach_text)
         figure = render_two_panel_proof(evidence, runreach_evidence)
     else:
         figure = render_proof(evidence)
