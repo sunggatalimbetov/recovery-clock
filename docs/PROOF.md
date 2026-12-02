@@ -179,3 +179,51 @@ Result (run once, 1 Dec 2026, commit `e49302e`): **the 1% rule fails narrowly.**
 - Time-to-intercept rival (ADR 0013, reaction time 0 s locked on build before this measurement, run once at commit `ffa7394`): violations **14.4%** [12.0, 16.6], mean slack 1.40 s [1.27, 1.53], against the envelope's 1.2% and 1.49 s. Players beat it about twelve times as often as the envelope, which is 0.10 s [0.03, 0.17] looser on average. On build the misses all came from the turning cost, which makes the rival too late for defenders running upfield. The envelope is the only method near the 1% target that is also tighter than the constant-speed rival. The proof figure (`uv run recovery-clock-proof-figure --results <results.json> --out <png>`) shows all four methods.
 - Superseded: the earlier reaction-delay rival (ADR 0012, stand still 0.15 s then top speed, run once at commit `0bca2ef`) gave 0.4% violations and 2.08 s slack. It was not the upstream formula.
 - The evaluation report also prints a within-match split-half player reliability (r = 0.37). It is not pre-registered and is superseded by the registered match-to-match test in section 10 (ICC 0.03).
+
+## 12. Off-ball run reachability (`recovery_clock.runreach`, [ADR 0015](adr/0015-unified-reachability-and-slices.md), [ADR 0016](adr/0016-runreach-lock.md))
+
+The independent off-ball run slice answers the 2D physical counterfactual for every qualifying SkillCorner `off_ball_run` (`horizon >= 0.5 s`; critical frame is the linked targeted `passing_option` end frame when targeted, else run end): given each defender's smoothed 2D position and strictly past-only smoothed 2D velocity at run start, could any defender physically have reached within `3.0 m` of the runner at the critical frame?
+
+It uses the shared `7.9 m/s` top speed default ([ADR 0004](adr/0004-shared-top-speed.md), not calibrated), `speed_margin = 0.0`, and the shared past-only velocity pipeline (`smoothing_seconds = 0.5 s`, `velocity_lag_seconds = 0.2 s`), with zero `psv99` dependency. Seven Hypothesis property tests (`tests/test_runreach_properties.py`) verify trajectory soundness, monotonicity in reaction delay, exact lens distance against dense boundary sampling and disc bounds, rigid-motion invariance, concentric-disc accuracy, exact reaction-budget optimality, and permutation invariance under exact budget ties.
+
+### Build-only calibration (`uv run python scripts/runreach_calibrate.py --data-dir <build-data> --out out/runreach-calibration`)
+
+Swept on the 6 build matches only (2,840 qualifying runs, 2,093 free runs, 31,240 defender-run pairs) across `max_acceleration in (5.0, 6.0, 7.0, 8.0)`, `velocity_margin in (0.0, 0.25, 0.5, 0.75, 1.0)`, and `position_margin in (0.1, 0.2, 0.3, 0.5)` (80 combinations). Pick rule: highest `unreachable_of_free` share among combinations with defender-pair violation rate `<= 0.01`, ties broken by smallest `(max_acceleration, velocity_margin, position_margin)`.
+
+Locked before touching the 14 check matches ([ADR 0016](adr/0016-runreach-lock.md), commit `978a0c6`): **`max_acceleration = 5.0 m/s^2`, `velocity_margin = 0.25 m/s`, `position_margin = 0.1 m`**.
+
+Top valid grid points on build (defender-pair violation rate `<= 0.01`):
+
+| A (m/s^2) | e_v (m/s) | e_p (m) | pair soundness | pair violations | run soundness | unreachable of free |
+|---|---|---|---|---|---|---|
+| **5.0** | **0.25** | **0.1** | **0.9908** | **0.0092** | **0.9151** | **0.2083** |
+| 5.0 | 0.25 | 0.2 | 0.9922 | 0.0078 | 0.9257 | 0.2050 |
+| 5.0 | 0.00 | 0.5 | 0.9932 | 0.0069 | 0.9335 | 0.2016 |
+| 5.0 | 0.25 | 0.3 | 0.9933 | 0.0067 | 0.9352 | 0.1973 |
+| 5.0 | 0.50 | 0.1 | 0.9935 | 0.0065 | 0.9380 | 0.1954 |
+
+### Build evaluation (`uv run python scripts/runreach_evaluate.py --data-dir <build-data> --out out/runreach-build`)
+
+6 matches, 3,072 runs (2,840 judged; 232 dropped: 220 horizon too short, 12 too few defenders; 747 tracked, 436 unreachable, 1,657 coachable; 2,093 free runs):
+
+- Soundness: defender-pair soundness **99.08%** (0.92% violations), tracked-run soundness **99.73%** [99.44%, 100.0%], all-defenders run soundness **91.51%** [90.47%, 92.59%]. Rivals' pair soundness: speed-only disc 99.94%, momentum-only drift disc 99.14%, 2D `unravelsports.time_to_intercept` (defaults 0.7 s, 12.0 m/s) 83.47%.
+- Unreachable share of free runs: lens **20.8%** [18.7%, 22.7%] versus speed-only disc **9.6%** [7.8%, 11.2%] (paired gain **+11.3 pp** [10.0, 12.6]), momentum-only drift disc **19.0%** [17.0%, 21.0%] (paired gain **+1.9 pp** [1.2, 2.7]), and 2D `time_to_intercept` **37.9%** [35.4%, 40.1%] (at 16.5% pair violations).
+- SkillCorner nearest-defender-at-run-start baseline (1,657 coachable runs): nearest defender is not best-placed on **49.5%** [47.4%, 51.5%], cannot physically reach on **5.9%** [4.8%, 7.1%], and gives away **+0.45 s** [0.41, 0.48] reaction budget when both reach (`n = 1,559`).
+- Property checks on build: **0** monotonicity breaches, **0** speed-disc dominance breaches, **0** drift-disc dominance breaches.
+
+### Held-out check evaluation (`uv run python scripts/runreach_evaluate.py --data-dir <the 14 check matches> --out out/runreach-check`)
+
+Run once on the 14 held-out check matches on 2 Dec 2026 at locked commit `978a0c6` with zero tuning: 6,826 total runs (6,334 judged; 492 dropped: 450 horizon too short, 35 too few defenders, 7 runner missing; 1,610 tracked, 1,081 unreachable, 3,643 coachable; 4,724 free runs; 69,674 defender-run pairs).
+
+- **Headline (`horizon >= 0.5 s`):**
+  - Soundness: defender-pair soundness **98.92%** (1.08% violations, narrowly above the 1% build target; holds on about 99% of defender-run pairs), tracked-run soundness **99.88%** [99.69%, 100.0%] (1,608 of 1,610 tracked runs had a reaching defender), all-defenders run soundness **90.45%** [89.60%, 91.27%]. Rivals' pair soundness: speed-only disc **99.94%**, momentum-only drift disc **98.98%**, 2D `unravelsports.time_to_intercept` **82.30%** (17.7% pair violations).
+  - Unreachable share of free runs (`n = 4,724`): lens **22.9%** [21.1%, 24.9%] versus speed-only disc **10.7%** [9.0%, 12.7%] (paired gain **+12.2 pp** [10.9, 13.4]), momentum-only drift disc **21.4%** [19.7%, 23.3%] (paired gain **+1.5 pp** [1.2, 1.8]), and 2D `time_to_intercept` **40.3%** [38.3%, 42.7%] (at 17.7% pair violations).
+  - SkillCorner nearest-defender-at-run-start baseline (`n = 3,643` coachable runs): nearest defender is not best-placed on **45.8%** [44.2%, 47.4%], cannot physically reach on **5.5%** [4.9%, 6.1%], and gives away **+0.41 s** [0.38, 0.43] reaction budget when both reach (`n = 3,441`).
+  - Property checks on check matches: **0** monotonicity breaches, **0** speed-disc dominance breaches, **0** drift-disc dominance breaches.
+- **Longer-horizon subset (`horizon >= 1.0 s`, `n = 5,508` runs, `4,137` free runs, `60,588` pairs):**
+  - Defender-pair soundness **99.37%** (0.63% violations), tracked-run soundness **99.93%** [99.77%, 100.0%] (1,370 of 1,371).
+  - Unreachable share of free runs: lens **16.7%** [15.0%, 18.7%] versus speed-only disc **8.1%** [6.4%, 10.1%] (paired gain **+8.6 pp** [7.5, 9.6]) and momentum-only drift disc **15.0%** [13.4%, 16.8%] (paired gain **+1.7 pp** [1.3, 2.1]).
+  - Nearest defender not best-placed on **47.2%** [45.6%, 48.9%], cannot reach on **5.1%** [4.5%, 5.7%], paired budget gain **+0.43 s** [0.40, 0.45] (`n = 3,270`); 0 property-check breaches.
+- **Seen-only breakdown (ADR 0007):**
+  - All 11 defenders and runner seen at run start (`all_seen_at_start`, `n = 211` runs, `128` free runs, `2,321` pairs): pair soundness **99.10%** (0.90% violations), tracked-run soundness **100.0%** (83 of 83), unreachable share **21.9%** [16.7%, 25.8%] (paired gain **+13.3 pp** [9.6, 16.4] vs speed disc, **+0.8 pp** [0.0, 2.5] vs drift disc), nearest defender not best-placed on **46.0%** [36.9%, 58.0%] (`n = 100`), 0 property-check breaches.
+  - Focal defender seen at both start and critical frame (`seen_at_both`, `n = 4,337` runs: `1,410` tracked, `2,907` coachable, `20` all-seen unreachable): pair soundness **99.14%**, tracked-run soundness **99.86%** (1,408 of 1,410), nearest defender not best-placed on **43.3%** [41.8%, 44.9%], cannot reach on **5.3%** [4.7%, 5.9%], paired budget gain **+0.35 s** [0.33, 0.38] (`n = 2,754`), 0 property-check breaches.
