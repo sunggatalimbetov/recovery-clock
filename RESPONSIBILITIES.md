@@ -355,6 +355,36 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `render_proof`: the proof figure from an evaluation `results.json`, labels from its saved settings.
 - `main`: reads the results file and writes the PNG.
 
+## src/recovery_clock/debrief.py
+- `DebriefOptions`: settings, optional player/team names and per-player top speeds for a single-match debrief.
+- `resolved_team_name`: team name from the optional lookup, or a fallback label.
+- `resolved_player_name`: player name from the optional lookup, or a fallback label.
+- `classify_transition_bucket`: classifies a transition into `structurally_exposed`, `recoverable_missed` or `well_recovered`.
+- `seen_missed_defender_entry`: formatted dictionary for one seen-at-both missed defender.
+- `seen_missed_defender_rows`: seen-at-both missed defenders for one transition moment, obeying ADR 0007.
+- `transition_summary_text`: one-line plain-English summary for a transition moment without naming guessed defenders.
+- `transition_counts`: upfield, feasible, recovered, missed and guessed defender counts for one transition.
+- `transition_moment_entry`: structured shortlist entry for one kept transition moment.
+- `sort_transition_bucket`: orders transition moments within a bucket without ranking players across moments.
+- `bucket_transitions`: groups kept transitions into the three debrief buckets and counts dropped losses.
+- `run_summary_text`: one-line plain-English summary for an off-ball run without naming guessed defenders.
+- `coachable_defender_identity`: best-placed defender ID and name only when seen at both run start and critical frame (ADR 0007).
+- `optional_rounded_seconds`: rounds a numeric duration in seconds to two decimal places, or returns None when missing.
+- `run_moment_entry`: structured shortlist entry for one unreachable or coachable off-ball run.
+- `sort_run_bucket`: orders off-ball runs within a bucket without ranking players across moments.
+- `bucket_off_ball_runs`: groups off-ball runs into `unreachable` and `coachable` and counts tracked and dropped runs.
+- `timeline_rows`: chronologically ordered Sportscode/Metrica timeline rows across transition and run buckets.
+- `debrief_timeline_frame`: DataFrame with exact columns `start_seconds`, `end_seconds`, `category` and `summary`.
+- `moment_bullet_lines`: Markdown shortlist bullet lines for one debrief bucket.
+- `debrief_markdown`: renders the single-match debrief shortlist in Markdown.
+- `guessed_summary_counts`: total guessed transition defender records and guessed shortlisted runs for the debrief summary.
+- `match_debrief`: one provider-free call producing the structured transition/run shortlist and timeline for a match.
+
+## src/recovery_clock/debrief_cli.py
+- `parse_arguments`: parses `--match-dir` and `--out` for `recovery-clock-debrief`.
+- `write_debrief_outputs`: writes `debrief.json`, `debrief.md` and `timeline.csv` into the output folder.
+- `main`: runs `match_debrief` on one SkillCorner match folder and writes all three debrief outputs.
+
 ## scripts/check_no_data.py
 - `tracked_files`: every path git tracks.
 - `data_files`: the paths that look like data files.
@@ -468,6 +498,18 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `tiny_match`: minimal synthetic match built through the top-level package API.
 - `test_top_level_package_runs_transition_recovery_alone`: transition recovery called solely via top-level `recovery_clock` exports.
 - `test_top_level_package_runs_off_ball_reachability_alone`: off-ball run reachability called solely via top-level `recovery_clock` exports.
+
+## tests/test_debrief.py
+- `synthetic_debrief_positions`: synthetic ball and player tracks spanning all three transition buckets and both run buckets.
+- `synthetic_debrief_match`: synthetic match with configurable camera detection on the key defender.
+- `synthetic_losses`: three synthetic possession losses covering well-recovered, recoverable-missed and structurally-exposed states.
+- `synthetic_runs`: two synthetic off-ball runs covering coachable and unreachable verdicts.
+- `debrief_options`: named player and team options for testing seen-only naming.
+- `run_synthetic_debrief`: runs `match_debrief` on the synthetic debrief match with configurable defender visibility.
+- `test_match_debrief_buckets_transitions_runs_and_builds_chronological_timeline`: transition and run bucketing plus seen naming.
+- `test_match_debrief_hides_guessed_player_names_per_adr_0007`: guessed defenders stay unnamed with hidden IDs across JSON, Markdown and CSV.
+- `test_match_debrief_has_sportscode_csv_columns_and_no_player_rankings_per_adr_0014`: Sportscode/Metrica CSV schema and ADR 0014 compliance.
+- `test_match_debrief_handles_empty_inputs_and_default_options`: empty inputs and default fallback team/player labels.
 
 ## tests/test_open_questions.py
 - `test_intraclass_correlation_matches_a_hand_computed_example`: ICC(1) formula.

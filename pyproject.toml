@@ -24,6 +24,7 @@ recovery-clock-figure = "recovery_clock.figure_cli:main"
 recovery-clock-open-questions = "recovery_clock.open_questions_cli:main"
 recovery-clock-proof-figure = "recovery_clock.proof_figure_cli:main"
 recovery-clock-replay = "recovery_clock.replay_cli:main"
+recovery-clock-debrief = "recovery_clock.debrief_cli:main"
 
 [project.optional-dependencies]
 kloppy = [
@@ -78,9 +79,10 @@ type = "layers"
 containers = ["recovery_clock"]
 exhaustive = true
 layers = [
-    "cli : calibration_cli : figure_cli : open_questions_cli : proof_figure_cli : replay_cli",
+    "cli : calibration_cli : figure_cli : open_questions_cli : proof_figure_cli : replay_cli : debrief_cli",
     "pipeline : figure : counter_moment",
     "skillcorner_adapter : kloppy_adapter",
+    "debrief",
     "evidence : runreach",
     "evaluation",
     "recovery : statistics : report : open_questions",
@@ -145,6 +147,7 @@ source_modules = [
     "recovery_clock.record_measures",
     "recovery_clock.attack_direction",
     "recovery_clock.runreach",
+    "recovery_clock.debrief",
 ]
 forbidden_modules = ["matplotlib", "mplsoccer"]
 
