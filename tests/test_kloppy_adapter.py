@@ -3,6 +3,7 @@ from datetime import timedelta
 import numpy as np
 import pandas as pd
 from kloppy.domain import (
+    BallState,
     DatasetFlag,
     Frame,
     Ground,
@@ -22,15 +23,19 @@ from kloppy.domain import (
 
 from recovery_clock.kloppy_adapter import (
     attack_signs_from_goalkeepers,
+    losses_from_ball_owning_team,
     losses_from_table,
     match_tracking_from_kloppy,
+    runs_from_table,
 )
 from recovery_clock.match_model import MatchTracking, PossessionLoss
+from recovery_clock.runreach import OffBallRun
 
 FRAME_COUNT = 20
 PERIOD_START = timedelta(0)
 PERIOD_END = timedelta(seconds=1)
 FIRST_PERIOD = Period(id=1, start_timestamp=PERIOD_START, end_timestamp=PERIOD_END)
+SECOND_PERIOD = Period(id=2, start_timestamp=PERIOD_START, end_timestamp=PERIOD_END)
 
 
 def two_team_metadata(home: Team, away: Team) -> Metadata:
@@ -133,3 +138,106 @@ def test_a_kloppy_dataset_fills_a_contiguous_grid_and_leaves_gaps_blank_and_unse
     assert match.player_detected.shape == (3, 2)
     assert not match.player_detected.any()
     assert match.goalkeeper_mask.tolist() == [True, False]
+
+
+def possession_frame(
+    frame_id: int,
+    period: Period,
+    ball_owning_team: Team | None,
+    ball_state: BallState | None,
+) -> Frame:
+    elapsed_seconds = frame_id / 10
+    timestamp = timedelta(seconds=elapsed_seconds)
+    ball_coordinates = Point3D(0.0, 0.0, 0.0)
+    return Frame(
+        period=period,
+        timestamp=timestamp,
+        statistics=[],
+        ball_owning_team=ball_owning_team,
+        ball_state=ball_state,
+        frame_id=frame_id,
+        players_data={},
+        other_data={},
+        ball_coordinates=ball_coordinates,
+    )
+
+
+def possession_switch_dataset() -> TrackingDataset:
+    home = Team(team_id="100", name="Home", ground=Ground.HOME)
+    away = Team(team_id="200", name="Away", ground=Ground.AWAY)
+    alive = BallState.ALIVE
+    dead = BallState.DEAD
+    schedule = [
+        (0, FIRST_PERIOD, home, alive),
+        (1, FIRST_PERIOD, home, alive),
+        (2, FIRST_PERIOD, None, alive),
+        (3, FIRST_PERIOD, away, alive),
+        (4, FIRST_PERIOD, away, alive),
+        (5, FIRST_PERIOD, home, alive),
+        (6, FIRST_PERIOD, None, dead),
+        (7, FIRST_PERIOD, away, alive),
+        (8, FIRST_PERIOD, home, alive),
+        (9, FIRST_PERIOD, home, dead),
+        (10, FIRST_PERIOD, away, alive),
+        (11, FIRST_PERIOD, home, alive),
+        (12, SECOND_PERIOD, away, alive),
+        (13, SECOND_PERIOD, home, None),
+    ]
+    frames = [possession_frame(*entry) for entry in schedule]
+    metadata = two_team_metadata(home, away)
+    return TrackingDataset(records=frames, metadata=metadata)
+
+
+def test_losses_from_ball_owning_team_tracks_live_switches_and_resets_on_dead_ball_or_period_change():
+    dataset = possession_switch_dataset()
+    losses = losses_from_ball_owning_team(dataset)
+    expected = [
+        PossessionLoss(frame_number=3, period=1, losing_team_id=100, window_end_frame=4),
+        PossessionLoss(frame_number=5, period=1, losing_team_id=200, window_end_frame=5),
+        PossessionLoss(frame_number=8, period=1, losing_team_id=200, window_end_frame=8),
+        PossessionLoss(frame_number=11, period=1, losing_team_id=200, window_end_frame=11),
+        PossessionLoss(frame_number=13, period=2, losing_team_id=200, window_end_frame=None),
+    ]
+    assert losses == expected
+
+
+def test_runs_from_table_reads_required_and_optional_columns():
+    minimal = pd.DataFrame(
+        {
+            "run_id": ["run-1"],
+            "period": [1],
+            "frame_start": [20],
+            "critical_frame": [35],
+            "runner_id": [9],
+            "attacking_team_id": [100],
+        }
+    )
+    minimal_runs = runs_from_table(minimal)
+    assert minimal_runs == [
+        OffBallRun(
+            run_id="run-1",
+            period=1,
+            frame_start=20,
+            critical_frame=35,
+            runner_id=9,
+            attacking_team_id=100,
+        )
+    ]
+    detailed = pd.DataFrame(
+        {
+            "run_id": ["run-2", "run-3"],
+            "period": [1, 2],
+            "frame_start": [40, 80],
+            "critical_frame": [55, 95],
+            "runner_id": [11, 7],
+            "attacking_team_id": [200, 100],
+            "subtype": ["behind", np.nan],
+            "targeted": [True, np.nan],
+            "received": [False, True],
+        }
+    )
+    detailed_runs = runs_from_table(detailed)
+    assert detailed_runs == [
+        OffBallRun("run-2", 1, 40, 55, 11, 200, subtype="behind", targeted=True, received=False),
+        OffBallRun("run-3", 2, 80, 95, 7, 100, subtype="", targeted=False, received=True),
+    ]

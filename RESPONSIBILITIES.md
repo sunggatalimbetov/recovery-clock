@@ -185,6 +185,13 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `attack_signs_from_goalkeepers`: attack side of each team in each period, from where its goalkeeper stands.
 - `loss_from_row`: one loss from a row of the loss table.
 - `losses_from_table`: losses from a table of frame, period, losing team and the frame the ball is won back.
+- `find_window_end_frame`: frame before the losing team regains possession, play goes dead or the period ends, or None.
+- `loss_at_switch`: builds one `PossessionLoss` with its window end at a live possession switch.
+- `losses_from_ball_owning_team`: derives possession losses from live `ball_owning_team` switches, resetting on dead balls and period changes.
+- `optional_string`: reads an optional string column from a table row, defaulting to an empty string when absent or missing.
+- `optional_flag`: reads an optional boolean column from a table row, defaulting to False when absent or missing.
+- `run_from_row`: one off-ball run from a row of a runs table.
+- `runs_from_table`: off-ball runs from a table of run identity, frames, runner, attacking team and optional metadata.
 
 ## src/recovery_clock/pipeline.py
 - `match_directory_records`: records for one match folder.
@@ -451,6 +458,16 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_attack_side_follows_the_goalkeeper_in_each_period`: attack sides without events.
 - `test_losses_come_from_a_table_of_frames_and_teams`: the loss table and the window end.
 - `test_a_kloppy_dataset_fills_a_contiguous_grid_and_leaves_gaps_blank_and_unseen`: the kloppy frame grid, its types, blank gaps and nobody seen.
+- `possession_frame`: one kloppy frame with a given period, ball-owning team and ball state.
+- `possession_switch_dataset`: fake kloppy dataset with live possession switches, loose-ball gaps, dead-ball stoppages and a half-time switch.
+- `test_losses_from_ball_owning_team_tracks_live_switches_and_resets_on_dead_ball_or_period_change`: `ball_owning_team` loss derivation, window ends and dead-ball/period resets.
+- `test_runs_from_table_reads_required_and_optional_columns`: off-ball run table loading with required and optional columns.
+
+## tests/test_public_api.py
+- `tiny_match_positions`: 2D player position arrays for the minimal synthetic match.
+- `tiny_match`: minimal synthetic match built through the top-level package API.
+- `test_top_level_package_runs_transition_recovery_alone`: transition recovery called solely via top-level `recovery_clock` exports.
+- `test_top_level_package_runs_off_ball_reachability_alone`: off-ball run reachability called solely via top-level `recovery_clock` exports.
 
 ## tests/test_open_questions.py
 - `test_intraclass_correlation_matches_a_hand_computed_example`: ICC(1) formula.
