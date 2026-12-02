@@ -11,8 +11,8 @@ class RunReachSettings:
     max_acceleration: float = 5.0
     top_speed: float = 7.9
     speed_margin: float = 0.0
-    velocity_margin: float = 0.5
-    position_margin: float = 0.3
+    velocity_margin: float = 0.25
+    position_margin: float = 0.1
     reach_distance: float = 3.0
     minimum_horizon_seconds: float = 0.5
     smoothing_seconds: float = 0.5

@@ -1,3 +1,19 @@
+from recovery_clock.runreach.calibration import (
+    ACCELERATION_GRID,
+    POSITION_MARGIN_GRID,
+    VELOCITY_MARGIN_GRID,
+    VIOLATION_TARGET,
+    NoValidRunReachParameterError,
+    extract_match_run_moments,
+    pick_calibrated_parameters,
+    runreach_parameter_grid,
+    sweep_runreach_grid,
+)
+from recovery_clock.runreach.evaluation import (
+    build_runreach_evidence,
+    match_run_evaluation_rows,
+    summarize_runreach_subset,
+)
 from recovery_clock.runreach.lens import (
     ReachLens,
     RunReachSettings,
@@ -20,20 +36,32 @@ from recovery_clock.runreach.verdicts import (
 )
 
 __all__ = [
+    "ACCELERATION_GRID",
     "COACHABLE",
     "FRAMES_OUT_OF_RANGE",
     "HORIZON_TOO_SHORT",
+    "POSITION_MARGIN_GRID",
     "RUNNER_MISSING",
     "TOO_FEW_DEFENDERS",
     "TRACKED",
     "UNREACHABLE",
+    "VELOCITY_MARGIN_GRID",
+    "VIOLATION_TARGET",
+    "NoValidRunReachParameterError",
     "OffBallRun",
     "ReachLens",
     "RunReachSettings",
+    "build_runreach_evidence",
     "distance_to_lens",
+    "extract_match_run_moments",
     "inside_lens",
+    "match_run_evaluation_rows",
     "match_run_verdicts",
+    "pick_calibrated_parameters",
     "reachable_lens",
     "reaction_budgets",
+    "runreach_parameter_grid",
     "speed_caps",
+    "summarize_runreach_subset",
+    "sweep_runreach_grid",
 ]

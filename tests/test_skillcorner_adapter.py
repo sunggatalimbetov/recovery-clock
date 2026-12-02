@@ -5,13 +5,16 @@ import pandas as pd
 import pytest
 
 from recovery_clock.match_model import PossessionLoss
+from recovery_clock.runreach import OffBallRun, RunReachSettings, match_run_verdicts
 from recovery_clock.skillcorner_adapter import (
     Danger,
     UnexpectedEventValueError,
     attack_signs,
     discover_match_directories,
+    find_off_ball_runs,
     find_possession_losses,
     first_danger,
+    load_match_off_ball_runs,
     open_match_session,
     pitch_half_dimensions,
     player_role_groups,
@@ -242,3 +245,100 @@ def test_a_danger_with_no_later_regain_by_the_losing_team_still_counts():
     events = danger_events(danger_frame=180, losing_team_regain_frame=90)
     timeline = possession_timeline(events)
     assert first_danger(timeline, loss, frame_rate=10.0) == Danger(frame=185, kind="shot")
+
+
+def off_ball_run_events() -> pd.DataFrame:
+    rows = [
+        ("r1", "off_ball_run", "behind", 1, 20, 45, 2, 200, True, True, None),
+        ("p1", "passing_option", "pass", 1, 22, 35, 2, 200, True, True, "r1"),
+        ("r2", "off_ball_run", "support", 1, 50, 70, 2, 200, False, False, None),
+        ("r3", "off_ball_run", "behind", 1, 80, 95, 2, 200, True, False, None),
+    ]
+    columns = [
+        "event_id",
+        "event_type",
+        "event_subtype",
+        "period",
+        "frame_start",
+        "frame_end",
+        "player_id",
+        "team_id",
+        "targeted",
+        "received",
+        "associated_off_ball_run_event_id",
+    ]
+    return pd.DataFrame(rows, columns=columns)
+
+
+def test_off_ball_runs_use_targeted_pass_frame_when_linked_else_run_end():
+    events = off_ball_run_events()
+    runs = find_off_ball_runs(events)
+    expected = [
+        OffBallRun("r1", 1, 20, 35, 2, 200, "behind", True, True),
+        OffBallRun("r2", 1, 50, 70, 2, 200, "support", False, False),
+        OffBallRun("r3", 1, 80, 95, 2, 200, "behind", True, False),
+    ]
+    assert runs == expected
+
+
+def run_match_tracking_line(frame_number: int) -> str:
+    defender_seen = frame_number != 20
+    players = [
+        {"player_id": 1, "x": 0.0, "y": 0.0, "is_detected": defender_seen},
+        {"player_id": 2, "x": 6.0, "y": 0.0, "is_detected": True},
+        {"player_id": 3, "x": -40.0, "y": 0.0, "is_detected": True},
+    ]
+    frame = {
+        "frame": frame_number,
+        "period": 1,
+        "ball_data": {"x": 0.0, "y": 0.0},
+        "player_data": players,
+    }
+    return json.dumps(frame)
+
+
+def run_match_events() -> pd.DataFrame:
+    possessions = possession_rows()
+    all_runs = off_ball_run_events()
+    first_run_and_pass = all_runs.iloc[:2]
+    return pd.concat([possessions, first_run_and_pass], ignore_index=True)
+
+
+def write_run_match(directory):
+    match_directory = directory / "matches" / "88"
+    match_directory.mkdir(parents=True)
+    match_metadata = {
+        "players": [player_entry(1, 100, "CB"), player_entry(2, 200, "CF"), player_entry(3, 100, "GK")],
+        "match_periods": [
+            {"start_frame": 0, "end_frame": 59, "duration_frames": 60, "duration_minutes": 0.1}
+        ],
+        "pitch_length": 105,
+        "pitch_width": 68,
+        "home_team": {"id": 100, "short_name": "Home"},
+        "away_team": {"id": 200, "short_name": "Away"},
+    }
+    metadata_text = json.dumps(match_metadata)
+    metadata_path = match_directory / "88_match.json"
+    metadata_path.write_text(metadata_text)
+    lines = [run_match_tracking_line(frame_number) for frame_number in range(60)]
+    tracking_text = "\n".join(lines) + "\n"
+    tracking_path = match_directory / "88_tracking_extrapolated.jsonl"
+    tracking_path.write_text(tracking_text)
+    combined_events = run_match_events()
+    events_path = match_directory / "88_dynamic_events.csv"
+    combined_events.to_csv(events_path, index=False)
+    return match_directory
+
+
+def test_skillcorner_runs_preserve_seen_flags_into_run_verdicts(tmp_path):
+    match_directory = write_run_match(tmp_path)
+    session = open_match_session(match_directory)
+    runs = load_match_off_ball_runs(match_directory)
+    settings = RunReachSettings(smoothing_seconds=0.1)
+    verdicts = match_run_verdicts(session.tracking, runs, settings)
+    row = verdicts.iloc[0]
+    assert row["run_id"] == "r1"
+    assert row["critical_frame"] == 35
+    assert not row["seen_at_start"]
+    assert row["seen_at_end"]
+    assert not row["all_defenders_seen_at_start"]
