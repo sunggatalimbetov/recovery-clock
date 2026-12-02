@@ -80,7 +80,7 @@ containers = ["recovery_clock"]
 exhaustive = true
 layers = [
     "cli : calibration_cli : figure_cli : open_questions_cli : proof_figure_cli : replay_cli : debrief_cli",
-    "pipeline : figure : counter_moment",
+    "pipeline : figure : run_figure : counter_moment",
     "skillcorner_adapter : kloppy_adapter",
     "debrief",
     "evidence : runreach",

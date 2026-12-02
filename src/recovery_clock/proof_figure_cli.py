@@ -36,6 +36,39 @@ def method_styles(settings: dict) -> dict[str, dict]:
     }
 
 
+def runreach_method_styles() -> dict[str, dict]:
+    return {
+        "ours": {
+            "label": "Reachable lens (ours)",
+            "colour": "#257de0",
+            "marker": "o",
+            "soundness_key": "ours_pair_soundness",
+            "offset": (10, 6),
+        },
+        "drift_disc": {
+            "label": "Momentum drift disc",
+            "colour": "#f47230",
+            "marker": "s",
+            "soundness_key": "drift_disc_pair_soundness",
+            "offset": (10, -14),
+        },
+        "speed_disc": {
+            "label": "Speed-only disc",
+            "colour": "#f2a600",
+            "marker": "D",
+            "soundness_key": "speed_disc_pair_soundness",
+            "offset": (10, 4),
+        },
+        "unravel": {
+            "label": "2D time to intercept",
+            "colour": "#00b894",
+            "marker": "^",
+            "soundness_key": "unravel_pair_soundness",
+            "offset": (-10, 6),
+        },
+    }
+
+
 def interval_arms(summary: dict, scale: float) -> tuple[list[float], list[float]]:
     lower_arm = (summary["mean"] - summary["ci_low"]) * scale
     upper_arm = (summary["ci_high"] - summary["mean"]) * scale
@@ -94,22 +127,28 @@ def draw_target(axis: plt.Axes) -> None:
     )
 
 
-def label_axis(axis: plt.Axes, match_count: int, recovery_count: int) -> None:
+def label_axis(axis: plt.Axes, match_count: int, recovery_count: int, title_prefix: str = "") -> None:
     axis.set_xlabel("Wrong: recoveries where a player beat the method's time (%)", color=TEXT_COLOUR)
     y_label = "Loose: mean seconds between the method's time\nand the actual recovery"
     axis.set_ylabel(y_label, color=TEXT_COLOUR)
+    heading = (
+        f"{title_prefix}Transition recovery"
+        if title_prefix
+        else "How often each method is wrong, and how loose it is"
+    )
     axis.set_title(
-        f"How often each method is wrong, and how loose it is\n"
-        f"{match_count} matches, {recovery_count} recoveries, match-bootstrap 95% intervals",
+        f"{heading}\n{match_count} matches, {recovery_count} recoveries, match-bootstrap 95% intervals",
         fontsize=11,
         color=TEXT_COLOUR,
     )
 
 
-def note_better_corner(axis: plt.Axes) -> None:
+def note_better_corner(
+    axis: plt.Axes, text: str = "better: rarely wrong and tight", y_fraction: float = 0.1
+) -> None:
     axis.annotate(
-        "better: rarely wrong and tight",
-        (0.02, 0.1),
+        text,
+        (0.02, y_fraction),
         xycoords="axes fraction",
         fontsize=9,
         color=MUTED_TEXT_COLOUR,
@@ -133,8 +172,8 @@ def style_spines_and_ticks(axis: plt.Axes) -> None:
     axis.tick_params(colors=MUTED_TEXT_COLOUR)
 
 
-def style_axis(axis: plt.Axes, match_count: int, recovery_count: int) -> None:
-    label_axis(axis, match_count, recovery_count)
+def style_axis(axis: plt.Axes, match_count: int, recovery_count: int, title_prefix: str = "") -> None:
+    label_axis(axis, match_count, recovery_count, title_prefix)
     note_better_corner(axis)
     limit_axis_and_grid(axis)
     style_spines_and_ticks(axis)
@@ -144,15 +183,94 @@ def violation_percent(summary: dict) -> float:
     return summary["violation_rate"]["mean"] * 100
 
 
-def render_proof(evidence: dict) -> plt.Figure:
-    figure, axis = plt.subplots(figsize=(9, 5.5))
+def draw_transition_panel(axis: plt.Axes, evidence: dict, title_prefix: str = "") -> None:
     draw_target(axis)
     styles = method_styles(evidence["settings"])
     for method_name, style in styles.items():
         draw_method(axis, evidence["methods"][method_name], style)
-    style_axis(axis, evidence["matches"], evidence["achieved_recoveries"])
+    style_axis(axis, evidence["matches"], evidence["achieved_recoveries"], title_prefix)
     for method_name, style in styles.items():
         label_method(axis, evidence["methods"][method_name], style)
+
+
+def draw_runreach_method(axis: plt.Axes, soundness: dict, unreachable: dict, style: dict) -> None:
+    x_value = (1.0 - soundness[style["soundness_key"]]) * 100.0
+    y_value = unreachable["mean"] * 100.0
+    y_error_arms = interval_arms(unreachable, 100.0)
+    axis.errorbar(
+        x_value,
+        y_value,
+        yerr=y_error_arms,
+        fmt=style["marker"],
+        color=style["colour"],
+        markersize=9,
+        markeredgecolor="white",
+        markeredgewidth=2,
+        elinewidth=2,
+        capsize=0,
+        zorder=3,
+    )
+
+
+def label_runreach_method(axis: plt.Axes, soundness: dict, unreachable: dict, style: dict) -> None:
+    x_value = (1.0 - soundness[style["soundness_key"]]) * 100.0
+    y_value = unreachable["mean"] * 100.0
+    axis_left, axis_right = axis.get_xlim()
+    label_on_left = x_value > (axis_left + axis_right) / 2
+    axis.annotate(
+        style["label"],
+        (x_value, y_value),
+        xytext=style["offset"],
+        textcoords="offset points",
+        horizontalalignment="right" if label_on_left else "left",
+        fontsize=10,
+        color=TEXT_COLOUR,
+        bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.5},
+        zorder=4,
+    )
+
+
+def style_runreach_axis(axis: plt.Axes, match_count: int, pair_count: int, free_count: int) -> None:
+    axis.set_xlabel("Wrong: defender-run pairs beating the method (%)", color=TEXT_COLOUR)
+    axis.set_ylabel("Tight: free runs proven unreachable (%)", color=TEXT_COLOUR)
+    axis.set_title(
+        f"B. Off-ball run reachability\n"
+        f"{match_count} matches, {pair_count:,} pairs, {free_count:,} free runs, 95% intervals",
+        fontsize=11,
+        color=TEXT_COLOUR,
+    )
+    note_better_corner(axis, "better: rarely wrong and high", y_fraction=0.88)
+    limit_axis_and_grid(axis)
+    axis.set_ylim(0, 48)
+    style_spines_and_ticks(axis)
+
+
+def draw_runreach_panel(axis: plt.Axes, runreach_evidence: dict) -> None:
+    headline = runreach_evidence["headline"]
+    soundness = headline["soundness"]
+    unreachable = headline["unreachable_of_free"]
+    styles = runreach_method_styles()
+    draw_target(axis)
+    for method_name, style in styles.items():
+        draw_runreach_method(axis, soundness, unreachable[method_name], style)
+    style_runreach_axis(
+        axis, runreach_evidence["matches"], soundness["defender_pairs"], unreachable["free_runs"]
+    )
+    for method_name, style in styles.items():
+        label_runreach_method(axis, soundness, unreachable[method_name], style)
+
+
+def render_proof(evidence: dict) -> plt.Figure:
+    figure, axis = plt.subplots(figsize=(9, 5.5))
+    draw_transition_panel(axis, evidence)
+    figure.tight_layout()
+    return figure
+
+
+def render_two_panel_proof(evidence: dict, runreach_evidence: dict) -> plt.Figure:
+    figure, (left_axis, right_axis) = plt.subplots(1, 2, figsize=(15, 5.5))
+    draw_transition_panel(left_axis, evidence, title_prefix="A. ")
+    draw_runreach_panel(right_axis, runreach_evidence)
     figure.tight_layout()
     return figure
 
@@ -160,9 +278,16 @@ def render_proof(evidence: dict) -> plt.Figure:
 def main() -> None:
     parser = argparse.ArgumentParser(prog="recovery-clock-proof-figure")
     parser.add_argument("--results", type=Path, required=True)
+    parser.add_argument("--runreach-results", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     arguments = parser.parse_args()
     matplotlib.use("Agg")
-    evidence = json.loads(arguments.results.read_text())
-    figure = render_proof(evidence)
+    results_text = arguments.results.read_text()
+    evidence = json.loads(results_text)
+    if arguments.runreach_results is not None:
+        runreach_text = arguments.runreach_results.read_text()
+        runreach_evidence = json.loads(runreach_text)
+        figure = render_two_panel_proof(evidence, runreach_evidence)
+    else:
+        figure = render_proof(evidence)
     figure.savefig(arguments.out, dpi=150)

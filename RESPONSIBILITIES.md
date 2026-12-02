@@ -274,7 +274,33 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `list_defenders`: the numbered listing panel.
 - `mark_danger`: dotted line at the shot or box entry.
 - `draw_clock`: could-be versus actually step curves.
+- `draw_moment_row`: draws pitch, clock and defender listing onto a three-axis row.
 - `render_moment`: the three-panel figure.
+
+## src/recovery_clock/run_figure.py
+- `RunClipView`: everything needed to draw one off-ball run clip: moment, lenses, reaction budgets, player names and title.
+- `circle_points`: evenly spaced points on a 2D circle boundary.
+- `arc_inside_other_disc`: points on one circle boundary that lie inside the other disc.
+- `lens_polygon`: ordered convex boundary polygon of a defender's 2D reachable lens.
+- `candidate_runs_table`: filters coachable targeted seen runs where the nearest defender at run start cannot reach.
+- `match_clock_label`: formats a match period and frame number as a `MM:SS` clock string.
+- `run_title`: two-line plain-English title for the picked off-ball run panel, including guessed count.
+- `build_run_clip_view`: reconstructs smoothed 2D lenses and reaction budgets for one picked run.
+- `pick_best_run_candidate`: deterministically picks the qualifying run with the largest reaction budget across matches.
+- `best_run_moment`: picks and builds the showcase off-ball run clip across match directories.
+- `draw_run_pitch_outline`: draws the pitch outline and penalty boxes for the run panel.
+- `defender_index`: array index of one defender ID inside a `RunClipView`.
+- `draw_lenses_and_target`: draws the best-placed lens, nearest-defender lens and 3 m target ring.
+- `draw_run_paths`: draws seen defenders in blue, guessed defenders in grey and the runner path in red.
+- `annotate_key_defenders`: highlights and numbers the best-placed and nearest defenders on the pitch.
+- `shown_defender_name`: player short name when seen at both frames, else `"guessed (off camera)"` (ADR 0007).
+- `shown_budget_indices`: defender indices displayed in the reaction-budget bar chart.
+- `budget_bar_colour`: bar colour for best-placed, nearest, seen or guessed defenders.
+- `budget_bar_label`: bar y-axis label with numbered prefix and ADR 0007 name hiding.
+- `annotate_budget_bars`: value labels (`s` or `"cannot reach"`) beside each reaction-budget bar.
+- `draw_budget_bars`: horizontal bar chart of reaction budgets for reaching defenders and the nearest defender.
+- `draw_run_legend`: plain-English legend panel explaining the runner, lenses, budgets and guessed markers.
+- `draw_run_row`: draws the off-ball run pitch, reaction-budget bars and legend onto a three-axis row.
 
 ## src/recovery_clock/counter_moment.py
 - `CounterCandidate`: one loss candidate (dangerous counter or calm window), with its match session, records, attack direction, danger kind and score.
@@ -302,7 +328,11 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 
 ## src/recovery_clock/figure_cli.py
 - `build_view`: the figure's view of the picked moment.
-- `main`: picks the counter in a data folder (or one match) and writes the PNG.
+- `render_combined_moment`: two-row figure pairing the transition moment with the off-ball run clip.
+- `parse_arguments`: parses `--data-dir`, `--match-id`, `--with-run` and `--out`.
+- `selected_match_directories`: discovers match folders and optionally filters to one match ID.
+- `save_combined_moment`: builds and saves the two-panel transition and off-ball run figure.
+- `main`: picks the counter (and optionally the off-ball run) and writes the PNG.
 
 ## src/recovery_clock/replay_cli.py
 - `ReplayScene`: the picked moment with whether each upfield defender was seen, his name, two-line headline, lead-in start row, filled ball tracks and goal-side margin.
@@ -341,19 +371,26 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `main`: runs one question and writes `question_<n>.json`.
 
 ## src/recovery_clock/proof_figure_cli.py
-- `method_styles`: label, colour and marker for each method, in fixed order, from the run's settings.
+- `method_styles`: label, colour and marker for each transition method, in fixed order, from the run's settings.
+- `runreach_method_styles`: label, colour, marker, soundness key and offset for each off-ball run method.
 - `interval_arms`: lower and upper error-bar lengths from a bootstrap summary.
-- `draw_method`: one method's point and intervals.
-- `label_method`: one method's direct label, on the side of its point facing the middle of the axis.
+- `draw_method`: one transition method's point and intervals.
+- `label_method`: one transition method's direct label, on the side of its point facing the middle of the axis.
 - `draw_target`: the dashed 1% violation line.
-- `label_axis`: axis labels and title.
+- `label_axis`: transition panel axis labels and title.
 - `note_better_corner`: the note marking the better corner.
 - `limit_axis_and_grid`: axis limits and quiet grid.
 - `style_spines_and_ticks`: hides top and right spines, greys the others and the ticks.
-- `style_axis`: axis labels, title, note, limits, grid, spines and ticks.
-- `violation_percent`: one method's mean violation rate in percent.
-- `render_proof`: the proof figure from an evaluation `results.json`, labels from its saved settings.
-- `main`: reads the results file and writes the PNG.
+- `style_axis`: transition axis labels, title, note, limits, grid, spines and ticks.
+- `violation_percent`: one transition method's mean violation rate in percent.
+- `draw_transition_panel`: draws Panel A (transition recovery methods and 95% intervals) onto one axis.
+- `draw_runreach_method`: one off-ball run method's pair-violation rate and unreachable share with 95% interval.
+- `label_runreach_method`: direct label for one off-ball run method.
+- `style_runreach_axis`: off-ball run panel axis labels, title, note, limits, grid, spines and ticks.
+- `draw_runreach_panel`: draws Panel B (off-ball run methods and 95% intervals) onto one axis.
+- `render_proof`: the single-panel transition proof figure from an evaluation `results.json`.
+- `render_two_panel_proof`: the two-panel proof figure combining transition and off-ball run evaluation results.
+- `main`: reads the results file (and optional off-ball run results) and writes the PNG.
 
 ## src/recovery_clock/debrief.py
 - `DebriefOptions`: settings, optional player/team names and per-player top speeds for a single-match debrief.
@@ -639,3 +676,12 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_seen_at_end_flags_reflect_camera_detection`: camera detection flags at critical frame.
 - `test_budget_ties_prefer_closer_critical_position_before_smaller_defender_id`: critical-distance tie-break precedes defender ID.
 - `test_per_player_top_speed_overrides_the_shared_default`: caller per-player top speeds override the shared default.
+
+## tests/test_figures.py
+- `sample_transition_evidence`: synthetic transition evaluation dictionary for proof figure tests.
+- `sample_runreach_evidence`: synthetic off-ball run evaluation dictionary for proof figure tests.
+- `synthetic_run_moment`: synthetic `RunMoment` with configurable seen flags for figure tests.
+- `synthetic_run_clip_view`: synthetic off-ball run clip with both seen and guessed defenders.
+- `test_lens_polygon_stays_inside_reachable_lens`: verifies sampled lens boundary vertices lie inside the 2D reachable lens.
+- `test_run_row_never_names_guessed_defenders`: verifies ADR 0007 name hiding on rendered off-ball run panels.
+- `test_two_panel_proof_figure_renders_both_axes`: verifies single-panel and two-panel proof figure rendering.
