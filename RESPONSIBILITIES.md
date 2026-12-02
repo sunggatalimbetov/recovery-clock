@@ -46,6 +46,44 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `TransitionWindow`: goal-ward tracks of the losing team and the ball after one loss.
 - `blank_tracking_arrays`: a blank tracking grid for a frame span and a player count: frame numbers, periods 0, positions NaN, nobody seen.
 
+## src/recovery_clock/runreach/lens.py (off-ball run core maths)
+- `RunReachSettings`: tunable and locked constants for 2D off-ball run reachability.
+- `ReachLens`: the drift disc and sprint disc whose intersection is each defender's reachable 2D lens.
+- `DefenderLensInputs`: defender positions, velocities, speed caps, horizon and settings bundled for delay evaluation.
+- `speed_caps`: each defender's speed cap from the shared or per-player top speed, current speed and speed margin.
+- `reachable_lens`: each defender's drift disc and sprint disc after a coasting reaction delay over a horizon.
+- `inside_disc`: whether each 2D point lies inside its disc within tolerance.
+- `project_onto_disc`: radial projection of each 2D point onto its disc.
+- `inside_lens`: whether each 2D point lies inside both discs of the reachable lens.
+- `circle_crossings`: boundary intersection points of non-concentric drift and sprint circles, guarded against concentric degeneracy.
+- `candidate_distance`: Euclidean distance to boundary candidates where valid, or infinity otherwise.
+- `distance_to_lens`: exact Euclidean distance from each 2D point to the reachable lens.
+- `delay_reaches_target`: whether each defender's lens at a given reaction delay reaches within the reach distance of the target.
+- `reaction_budgets`: bisected latest reaction delay within the horizon from which each defender can still reach the target, or NaN.
+
+## src/recovery_clock/runreach/verdicts.py (off-ball run verdicts)
+- `OffBallRun`: one off-ball run with its start frame, critical frame, runner, attacking team and metadata.
+- `SmoothedTracking2D`: a match with centred smoothed 2D positions and past-only smoothed 2D velocities.
+- `RunMoment`: validated defender and runner positions, past-only velocities, top speeds, seen flags and horizon for one run.
+- `smooth_match_2d`: smooths 2D positions once per match and computes strictly past-only 2D velocities.
+- `player_column`: tracking column index for a player ID, or None when absent.
+- `frame_indices`: start and critical array indices for a run, or None when out of bounds.
+- `runner_positions`: smoothed 2D runner positions at start and critical frames, or None when missing.
+- `valid_defender_columns`: opponent columns with finite start position, start velocity and critical position.
+- `defender_kinematics`: onset positions, past-only onset velocities and critical positions for valid defenders.
+- `pack_run_moment`: assembles a validated `RunMoment` with seen flags and horizon.
+- `build_run_moment`: builds a `RunMoment` for one run, or returns its explicit drop reason.
+- `closest_defender_index`: defender index with smallest distance, breaking ties by smallest defender ID.
+- `choose_best_defender`: deterministic best-placed reaching defender (outfield preferred over goalkeeper; ties broken by budget, reach gap, critical distance, defender ID).
+- `classify_run`: classifies a run as `tracked`, `unreachable` or `coachable`.
+- `verdict_seen_flags`: per-verdict and summary `seen` flags at run start and critical frame.
+- `base_run_fields`: run identity, metadata and horizon fields shared by kept and dropped rows.
+- `dropped_run_row`: output row for a dropped run with `verdict=None` and its `drop_reason`.
+- `moment_distances_and_lens`: zero-delay reachable lens plus reach gaps, critical distances and start distances.
+- `evaluated_run_row`: full verdict, gaps, reaction budget, best defender, soundness counts and seen flags for a kept run.
+- `single_run_row`: evaluates or drops one off-ball run.
+- `match_run_verdicts`: evaluates every off-ball run in a match into a one-row-per-run table.
+
 ## src/recovery_clock/recovery.py
 - `LossOutcome`: one loss with its window rows, its records and why the code dropped it (no attack direction, window too short, ball missing for the whole window), or None when kept.
 - `SmoothedTracking`: a match with smoothed x positions and x velocities.
@@ -443,3 +481,40 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_actual_count_never_exceeds_possible_count`: Theorem 3 for counts.
 - `test_kth_actual_recovery_never_precedes_kth_possible`: Theorem 3 for order statistics.
 - `test_counts_step_up_at_each_reach_time`: worked example of the counts.
+
+## tests/test_runreach_properties.py
+- `polar_vector`: 2D vector from length and angle.
+- `unpack_state`: unpacks a Hypothesis defender state into start position, velocity, top speed and speed cap.
+- `clip_velocity_norm`: clips a 2D velocity vector to a speed cap by Euclidean projection.
+- `step_acceleration`: zero acceleration while coasting, or bounded 2D push afterwards.
+- `simulate_trajectory`: simulates an admissible discrete-time 2D trajectory with coasting and speed cap.
+- `gap_to_target`: exact distance from a target to the zero-margin reachable lens at a given reaction delay.
+- `circle_boundary_points`: dense sample of points around a circle.
+- `sampled_lens_boundary`: dense boundary points of the intersection of the drift and sprint discs.
+- `test_every_admissible_trajectory_ends_inside_the_lens`: soundness of the 2D reachable lens over simulated runs.
+- `test_reach_gap_is_non_decreasing_in_reaction_delay`: monotonicity of reach gap in coasting reaction delay.
+- `test_exact_distance_matches_dense_boundary_sampling_and_disc_bounds`: exact lens distance versus dense boundary sampling and disc lower bounds.
+- `test_rigid_motions_preserve_lens_distances_and_budgets`: translation and rotation invariance of lens distance and reaction budget.
+- `concentric_expected_distance`: exact radial distance when drift and sprint discs share a centre.
+- `test_concentric_discs_never_use_degenerate_centre_candidates`: concentric-disc guard when stationary or coasting for the full horizon.
+- `test_reaction_budget_equals_the_latest_reaching_delay`: bisected reaction budget is the latest delay within reach distance.
+- `tie_heavy_positions`: synthetic multi-defender trajectories engineered to produce frequent exact budget and distance ties.
+- `tie_heavy_match`: synthetic match and off-ball run with goalkeeper and tied outfield defenders.
+- `permute_match_players`: permutes the player columns of a `MatchTracking` instance.
+- `test_verdicts_and_best_defender_do_not_depend_on_defender_order_including_ties`: permutation invariance of verdicts, best defender and reaction budget.
+
+## tests/test_run_verdicts.py
+- `make_match`: builds a synthetic `MatchTracking` from player IDs, teams, goalkeeper mask and 2D tracks.
+- `static_match`: builds a stationary synthetic match from 2D coordinates.
+- `standard_run`: builds a synthetic `OffBallRun` between two frames.
+- `test_a_run_where_a_defender_ends_within_reach_distance_is_tracked`: `tracked` verdict when actual critical distance is at most reach distance.
+- `test_a_run_beyond_every_defender_lens_is_unreachable`: `unreachable` verdict when no defender lens reaches within reach distance.
+- `test_a_coachable_run_gives_the_hand_computed_reaction_budget`: `coachable` verdict and exact hand-computed reaction budget.
+- `test_start_velocity_uses_only_positions_before_run_start`: sprint after run start does not leak into start velocity.
+- `test_outfield_defender_is_preferred_over_goalkeeper_unless_only_goalkeeper_can_reach`: goalkeeper preference rule.
+- `test_exact_ties_break_by_reach_gap_then_actual_distance_then_defender_id`: deterministic tie-breaking by smallest defender ID when symmetric.
+- `test_runs_shorter_than_minimum_horizon_are_dropped_with_reason`: `minimum_horizon_seconds` drop reason and override.
+- `test_seen_at_start_flags_reflect_camera_detection`: camera detection flags at run start.
+- `test_seen_at_end_flags_reflect_camera_detection`: camera detection flags at critical frame.
+- `test_budget_ties_prefer_closer_critical_position_before_smaller_defender_id`: critical-distance tie-break precedes defender ID.
+- `test_per_player_top_speed_overrides_the_shared_default`: caller per-player top speeds override the shared default.
