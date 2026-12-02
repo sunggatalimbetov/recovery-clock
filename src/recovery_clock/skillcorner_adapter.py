@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 
 from recovery_clock.match_model import MatchTracking, PossessionLoss, blank_tracking_arrays
+from recovery_clock.runreach import OffBallRun
 
 REGAIN_START_TYPES = frozenset({"recovery", "pass_interception"})
 ATTACKING_SIDES = frozenset({"left_to_right", "right_to_left"})
@@ -305,3 +306,59 @@ def open_match_session(match_directory: Path) -> MatchSession:
     losses = find_possession_losses(timeline)
     signs = attack_signs(timeline)
     return MatchSession(metadata, tracking, timeline, losses, signs)
+
+
+def event_flag_series(events: pd.DataFrame, column: str) -> pd.Series:
+    filled = events[column].fillna(False)
+    return filled.astype(bool)
+
+
+def targeted_pass_frames(events: pd.DataFrame) -> dict[str, int]:
+    is_option = events["event_type"] == "passing_option"
+    is_targeted = event_flag_series(events, "targeted")
+    options = events.loc[is_option & is_targeted]
+    linked = options.dropna(subset=["associated_off_ball_run_event_id", "frame_end"])
+    first_links = linked.drop_duplicates("associated_off_ball_run_event_id")
+    run_ids = first_links["associated_off_ball_run_event_id"].astype(str)
+    end_frames = first_links["frame_end"].astype(int)
+    return dict(zip(run_ids, end_frames, strict=True))
+
+
+def off_ball_run_from_row(row: pd.Series, pass_frames: dict[str, int]) -> OffBallRun:
+    run_id = str(row["event_id"])
+    frame_start = int(row["frame_start"])
+    frame_end = int(row["frame_end"])
+    targeted = False if pd.isna(row["targeted"]) else bool(row["targeted"])
+    received = False if pd.isna(row["received"]) else bool(row["received"])
+    subtype = "" if pd.isna(row["event_subtype"]) else str(row["event_subtype"])
+    linked_frame = pass_frames.get(run_id)
+    raw_critical = linked_frame if (targeted and linked_frame is not None) else frame_end
+    critical_frame = max(raw_critical, frame_start + 1)
+    period = int(row["period"])
+    runner_id = int(row["player_id"])
+    attacking_team_id = int(row["team_id"])
+    return OffBallRun(
+        run_id=run_id,
+        period=period,
+        frame_start=frame_start,
+        critical_frame=critical_frame,
+        runner_id=runner_id,
+        attacking_team_id=attacking_team_id,
+        subtype=subtype,
+        targeted=targeted,
+        received=received,
+    )
+
+
+def find_off_ball_runs(events: pd.DataFrame) -> list[OffBallRun]:
+    is_run = events["event_type"] == "off_ball_run"
+    runs_table = events.loc[is_run]
+    if runs_table.empty:
+        return []
+    pass_frames = targeted_pass_frames(events)
+    return [off_ball_run_from_row(row, pass_frames) for _, row in runs_table.iterrows()]
+
+
+def load_match_off_ball_runs(match_directory: Path) -> list[OffBallRun]:
+    events = read_dynamic_events(match_directory)
+    return find_off_ball_runs(events)

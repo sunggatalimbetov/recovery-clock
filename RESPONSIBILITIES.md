@@ -85,6 +85,34 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `single_run_row`: evaluates or drops one off-ball run.
 - `match_run_verdicts`: evaluates every off-ball run in a match into a one-row-per-run table.
 
+## src/recovery_clock/runreach/rivals.py (off-ball run rivals)
+- `speed_disc_gaps`: distance from 2D points to each defender's speed-only disc.
+- `drift_disc_gaps`: distance from 2D points to each defender's momentum-only drift disc.
+- `unravel_time_to_intercept`: exact 2D unravelsports `time_to_intercept` arrival times.
+- `monotonicity_breaches`: counts decreases in reach gap across increasing reaction delays for one run.
+- `rival_run_fields`: soundness, unreachable flags and monotonicity breaches for all off-ball run rivals on one run.
+
+## src/recovery_clock/runreach/calibration.py (off-ball run calibration)
+- `NoValidRunReachParameterError`: raised when no `(max_acceleration, velocity_margin, position_margin)` tuple meets the violation target.
+- `runreach_parameter_grid`: Cartesian grid of candidate `(max_acceleration, velocity_margin, position_margin)` settings.
+- `extract_match_run_moments`: extracts validated `RunMoment` instances from one match for calibration.
+- `moment_candidate_counts`: per-run soundness and unreachable counts for one candidate setting.
+- `evaluate_grid_candidate`: aggregates soundness and unreachable share across moments for one candidate setting.
+- `sweep_runreach_grid`: evaluates every candidate in the calibration grid.
+- `pick_calibrated_parameters`: picks the tightest valid `(max_acceleration, velocity_margin, position_margin)` within the 1% pair-violation target.
+
+## src/recovery_clock/runreach/evaluation.py (off-ball run evaluation)
+- `empty_rival_fields`: default rival fields for dropped runs.
+- `single_evaluation_row`: evaluates one off-ball run together with rival metrics and monotonicity checks.
+- `match_run_evaluation_rows`: evaluates every off-ball run in a match with rival columns.
+- `bootstrap_or_empty`: match-bootstrap mean and 95% interval, or NaN summary when empty.
+- `soundness_summary`: pair soundness, run soundness and tracked-run soundness across the lens and rivals.
+- `unreachable_summary`: unreachable share of free runs and paired gains versus speed disc, drift disc and 2D time to intercept.
+- `nearest_defender_summary`: comparison of SkillCorner's nearest-at-start defender against the best-placed defender on coachable runs.
+- `property_checks_summary`: monotonicity and lens-vs-disc dominance breach counts on data.
+- `summarize_runreach_subset`: complete evidence summary for one subset of kept runs.
+- `build_runreach_evidence`: headline (`>= 0.5 s`), `>= 1.0 s` horizon, and seen-only evidence summaries.
+
 ## src/recovery_clock/recovery.py
 - `LossOutcome`: one loss with its window rows, its records and why the code dropped it (no attack direction, window too short, ball missing for the whole window), or None when kept.
 - `SmoothedTracking`: a match with smoothed x positions and x velocities.
@@ -138,6 +166,11 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `possession_shares`: each team's share of player possessions in a match.
 - `block_depth_at_loss`: the losing team's last defensive line at the loss, goal-ward.
 - `open_match_session`: opens a match folder once: reads the metadata, tracking and events and finds the losses and attack signs.
+- `event_flag_series`: fills missing boolean event flags with False.
+- `targeted_pass_frames`: maps each targeted off-ball run event ID to its linked passing option's end frame.
+- `off_ball_run_from_row`: builds an `OffBallRun` from one SkillCorner dynamic-event row and pass-frame lookup.
+- `find_off_ball_runs`: extracts all `off_ball_run` events from a SkillCorner dynamic-events table with pass-frame critical frames.
+- `load_match_off_ball_runs`: reads a match folder's dynamic events and returns its off-ball runs.
 
 ## src/recovery_clock/kloppy_adapter.py (kloppy only)
 - `integer_identifier`: a kloppy player or team id as an integer, or a clear error if it is not numeric.
@@ -352,6 +385,16 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `problems_in`: what is wrong with a one-match real-data run.
 - `main`: fails when the real-data run looks wrong.
 
+## scripts/runreach_calibrate.py
+- `parse_arguments`: parses `--data-dir` and `--out` for off-ball run calibration.
+- `load_all_run_moments`: loads validated off-ball run moments across all matches in a data folder.
+- `main`: sweeps the `(max_acceleration, velocity_margin, position_margin)` grid on build matches and writes `grid.csv` and `calibration.json`.
+
+## scripts/runreach_evaluate.py
+- `parse_arguments`: parses `--data-dir` and `--out` for off-ball run evaluation.
+- `evaluate_all_matches`: evaluates every off-ball run and rival across all matches in a data folder.
+- `main`: computes match-bootstrap evidence and writes `run_verdicts.csv` and `results.json`.
+
 Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 
 ## tests/test_calibration.py
@@ -476,6 +519,19 @@ Theorems 1 to 3 are stated and proved in `docs/PROOF.md` section 2.
 - `test_the_first_danger_is_the_end_frame_and_kind_of_the_first_dangerous_possession`: the danger moment and its kind.
 - `test_a_box_entry_is_a_danger_of_its_own_kind`: a box entry is reported as one.
 - `test_a_danger_with_no_later_regain_by_the_losing_team_still_counts`: no regain means no cut-off.
+- `off_ball_run_events`: fake SkillCorner off-ball run and passing option rows.
+- `test_off_ball_runs_use_targeted_pass_frame_when_linked_else_run_end`: critical frame selection for targeted and untargeted runs.
+- `run_match_tracking_line`: one fake tracking frame where the defender is off camera at run start.
+- `write_run_match`: writes a fake SkillCorner match folder containing off-ball runs and passing options.
+- `test_skillcorner_runs_preserve_seen_flags_into_run_verdicts`: end-to-end seen flag propagation from SkillCorner JSONL into `match_run_verdicts`.
+
+## tests/test_runreach_calibration.py
+- `test_parameter_grid_sweeps_every_acceleration_velocity_and_position_margin`: full Cartesian grid sweep.
+- `test_pick_rule_chooses_the_highest_unreachable_share_within_one_percent_violations`: pick rule within the 1% pair-violation target.
+- `test_pick_rule_breaks_unreachable_ties_by_smallest_limits`: deterministic tie-breaking by smallest limits.
+- `test_pick_rule_stops_clearly_when_no_parameter_meets_the_violation_target`: clear error when no candidate meets the target.
+- `synthetic_rival_match`: synthetic match where a defender runs away from an off-ball runner.
+- `test_lens_dominates_speed_and_drift_discs_and_records_zero_monotonicity_breaches`: rival metrics, soundness and zero monotonicity breaches.
 
 ## tests/test_team_clock.py
 - `actual_times_after`: actual times that are never earlier than the bounds.
