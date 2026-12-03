@@ -41,7 +41,7 @@ def render_combined_moment(
     )
     draw_moment_row((axes[0, 0], axes[0, 1], axes[0, 2]), view, half_length, half_width)
     draw_run_row((axes[1, 0], axes[1, 1], axes[1, 2]), run_view)
-    figure.text(0.5, 0.96, f"A. Transition recovery — {view.title}", ha="center", va="top", fontsize=11)
+    figure.text(0.5, 0.96, f"A. Transition recovery: {view.title}", ha="center", va="top", fontsize=11)
     figure.text(0.5, 0.48, run_view.title, ha="center", va="top", fontsize=11)
     figure.subplots_adjust(top=0.89, bottom=0.06, left=0.04, right=0.98)
     return figure
