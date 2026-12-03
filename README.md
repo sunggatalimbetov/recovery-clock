@@ -1,68 +1,63 @@
 # recovery-clock
 
-After a ball loss or an off-ball run, which defenders **could** physically have got there in time, and which **did**?
+After a possession loss, coaches want to know which defenders caught upfield could have recovered goal-side in time. When an opponent makes an off-ball run and receives free in space, they want to know whether any defender could have physically reached the runner. `recovery-clock` answers both questions from tracking data with one physics model, separating unreachable situations from missed recoveries without black-box training or player rankings.
 
-`recovery-clock` is a provider-free physical reachability engine for football tracking data, built for the SkillCorner x PySport Analytics Cup 2.0 on SkillCorner's 20 open A-League matches. From each defender's start position, start speed, acceleration limit, and top speed, it answers two video-room hindsight questions:
+## The football question
 
-1. **Transition recovery (1D goal-ward):** for each outfield defender caught upfield at a ball loss, the earliest he **could** have been goal-side (1 m nearer his own goal than the moving ball) versus when he **was**.
-2. **Off-ball run reachability (2D):** for each off-ball run, whether any defender **could** physically have reached within 3 m of the runner at the critical frame, and his **reaction budget** (how long he could delay before losing reach).
+Watching video alone rarely settles either question. After a turnover, it is hard to see which upfield defenders could have recovered before the box entry; on an off-ball run, the nearest defender at run start often gets blamed even when his momentum made reaching the runner impossible.
 
-For a club, this separates "could he have got back?" from "should he have?" in the video debrief, from tracking it already receives. It rules out a physical excuse when a defender had seconds to spare, and protects him when getting goal-side or reaching a run was physically impossible.
+Open football libraries like `kloppy`, `databallpy`, `unravelsports`, and `floodlight` cover pitch control, ball-carrier pressure, and straight-line `time_to_intercept`, while SkillCorner labels transition phases and on-ball engagements. None gives a calibrated physical lower bound on defender recovery or 2D off-ball run reachability.
 
-## Examples: one transition and one off-ball run
+## How the physics works
 
-![Panel A: Match 2007721 transition recovery clock; Panel B: Match 1986691 off-ball run 2D reachable lenses](docs/figures/moment.png)
+Both slices share past-only start velocity, computed from a 0.5 s trailing mean and a 0.2 s backward difference, plus one uncalibrated top speed default of 7.9 m/s. Acceleration limits are calibrated on 6 build matches to keep violations at or under 1%, then locked before touching the 14 held-out check matches.
 
-- **Panel A (Transition):** Match 2007721, 6:21. CC Mariners lose the ball; Auckland FC reach the box 7.8 s later. Of 8 defenders caught upfield (1 **guessed**, off camera), all 8 could have been back goal-side; 3 got there. The shaded gap in the team clock of the defenders caught upfield is time given away.
-- **Panel B (Off-ball run):** Match 1986691, 22:36. Auckland FC run ahead of the ball (1.5 s horizon; 3.5 m actual gap). The nearest Western Sydney defender at run start (2, dashed orange lens) cannot reach the 3 m ring, while the best-placed defender (1, solid blue lens) has a 1.50 s reaction budget. Six guessed defenders are grey and unnamed ([ADR 0007](docs/adr/0007-seen-or-guessed.md)).
+After a loss such as an opponent recovery or interception, a defender is goal-side when he is at least 1 m closer to his own goal than the ball. For every defender caught upfield, a 1D acceleration-and-speed envelope gives the **possible earliest time** he could be back along the real ball path, against the **actual time** he was back inside an 8s window. **Recovery debt is actual time minus possible time**. Stacking all upfield defenders yields the team clock: how many of the defenders caught upfield could be back at each second versus how many were back.
 
-Both clips come from fixed rules, so named **seen** (on-camera) players appear at their worst: Panel A has the most seen defenders who could have been back before a shot or box entry and were not; Panel B has the largest reaction budget among targeted coachable runs (`>= 1.2 s`) with seen runner, best-placed and nearest defender where the nearest cannot reach ([ADR 0014](docs/adr/0014-players-in-one-moment.md)).
+For an opponent's off-ball run lasting at least 0.5 s, `runreach` computes each defender's 2D reachable lens by the **linked pass end** which was selected as a critical frame. A **reachable lens** is the overlap of two discs: how far the defender can steer from his coasting momentum under `a = 5.0 m/s^2` and how far he can sprint at 7.9 m/s. Shrinking that lens with coasting delay gives each defender's reaction budget: the longest he could wait and still finish within 3.0 m of the runner. Every run gets one verdict:
 
-## How it works
+- `tracked`: a defender finished within 3.0 m of the runner.
+- `unreachable`: the runner finished free and no defender's reachable lens reached within 3.0 m.
+- `coachable`: the runner finished free and at least one defender's lens reached within 3.0 m, naming the best-placed seen defender and his reaction budget.
 
-Both slices share a strictly past-only smoothed start velocity (`0.5 s` window, `0.2 s` lag) and a shared `7.9 m/s` top-speed default ([ADR 0004](docs/adr/0004-shared-top-speed.md), not calibrated).
+Players detected by camera at both start and end, marked `seen at both`, can be named in one moment. Extrapolated off-camera players, marked `guessed`, stay grey and unnamed.
 
-- **Transitions:** towards goal, a defender starting at speed `u` with max acceleration `a` covers at most `D(t) = integral of min(u + a·s, max(v, u)) ds` from `0` to `t`. His **possible time** is the first `t` reaching the ball plus 1 m. On 6 calibration matches, `a = 5.0 m/s²` was locked at `<= 1%` violations ([ADR 0011](docs/adr/0011-phase-2-lock.md)). Theorems 1–3 (`docs/PROOF.md`) never broke on data.
-- **Off-ball runs:** over horizon `T >= 0.5 s`, a defender's 2D reachable set is the **reachable lens** intersecting his momentum drift disc and sprint disc. On the same 6 matches, `a = 5.0 m/s²`, `velocity_margin = 0.25 m/s`, and `position_margin = 0.1 m` were locked at `<= 1%` pair violations ([ADR 0016](docs/adr/0016-runreach-lock.md)), classifying each run as `tracked`, `unreachable`, or `coachable`.
+![Two build-match moments: a transition team clock and a zoomed runreach off-ball run](docs/figures/moment.png)
 
-## Does it hold on new matches?
+Both moments come deterministically from the 6 build matches: the transition with the most seen upfield defenders who could have recovered before the box entry but did not, and the targeted seen run with the largest reaction budget where the nearest defender at start could not reach.
 
-![Panel A: 14-match holdout proof for transitions; Panel B: 14-match holdout proof for off-ball runs](docs/figures/proof.png)
+## Held-out proof
 
-Run once on the 14 held-out matches:
+Locked parameters ran once on the 14 held-out check matches with zero tuning.
 
-- **Transitions (1,626 recoveries):** players beat their possible time on **1.23%** [0.6, 1.9] (narrowly above the 1% target; holds on about 99%). Constant speed (`5.5 m/s`, calibrated): 2.4% wrong, 0.28 s looser. Top speed only: 0% wrong, 0.75 s looser. 1D `unravelsports` `time_to_intercept` (`0 s`, failing the 1% rule): 14.4% wrong, 0.10 s tighter.
-- **Off-ball runs (6,334 judged, 4,724 free, 69,674 pairs):** pair violations are **1.08%** (holds on about 99%); tracked-run soundness is **99.88%** [99.69, 100.0]. The lens proves **22.9%** [21.1, 24.9] of free runs unreachable versus speed-only disc 10.7% (+12.2 pp), drift disc 21.4% (+1.5 pp), and 2D `time_to_intercept` 40.3% at 17.7% pair violations. On coachable runs (3,643), the nearest defender at run start is not best-placed on **45.8%** [44.2, 47.4] and cannot reach on **5.5%** [4.9, 6.1].
+![Held-out check-match comparison for transition recovery and runreach](docs/figures/proof.png)
 
-Two pre-registered tests (`PREREG.md`) failed: missed recoveries did not predict danger (odds ratio 0.75 [0.59, 0.91]), and getting back did not repeat as a player trait (ICC 0.03 [-0.14, 0.19]). No player is rated or ranked across moments ([ADR 0014](docs/adr/0014-players-in-one-moment.md)).
+On transition recovery across 5,001 defender-loss records and 1,626 achieved recoveries, the envelope holds on 98.8% of recoveries, a 1.23% [0.6, 1.9] violation rate, with 1.49 s mean slack. That is 0.28 s [0.23, 0.34] tighter than the calibrated 5.5 m/s constant-speed rival at 2.4% violations and 1.77 s slack, and 0.75 s [0.70, 0.80] tighter than top speed only at 0.0% violations and 2.24 s slack. 1D `time_to_intercept` fails the 1% rule at 14.4% violations and 1.40 s slack.
 
-## Club workflow
+On off-ball runs with `runreach` across 6,334 judged runs, 4,724 free runs, and 69,674 defender-run pairs, the reachable lens holds on 98.92% of defender-run pairs, a 1.08% violation rate, and 99.88% of tracked runs while proving 22.9% [21.1, 24.9] of free runs unreachable. That beats the speed-only disc at 10.7% unreachable by 12.2 pp and the momentum drift disc at 21.4% by 1.5 pp, while 2D `time_to_intercept` fails at 17.7% pair violations and 40.3% unreachable. On the 3,643 coachable check-match runs, the nearest defender at run start was not best-placed on 45.8% [44.2, 47.4] of runs, could not physically reach on 5.5% [4.9, 6.1], and gave away 0.41 s [0.38, 0.43] of reaction budget when both the nearest and best-placed defenders could reach.
 
-SkillCorner Game Intelligence, Hudl Sportscode, and Metrica Play already surface, tag, and visualize clips. `recovery-clock` sits between tracking data and the video room, adding the physical counterfactual layer absent from `kloppy`, `databallpy`, `unravelsports`, `floodlight`, and SkillCorner labels (`mise run gap-check`), and exporting a single-match shortlist plus a Sportscode/Metrica-ready `timeline.csv` (`start_seconds,end_seconds,category,summary`).
+Both pre-registered tests in [PREREG.md](PREREG.md) and [docs/PROOF.md](docs/PROOF.md) failed. Missed recoveries at 3 s did not predict shots or box entries beyond loss location across 1,867 check-match losses, with an odds ratio of 0.75 [0.59, 0.91]. Controlled recovery debt was not a stable player trait across 71 players in 20 matches, with an ICC of 0.03 [-0.14, 0.19]. This tool is a hindsight video-room aid; it never forecasts danger or ranks players across moments.
 
-## Install and reproduce
+## How to run
 
-In Python 3.11+ (core modules need only `numpy` and `pandas`):
+Walk through both slices in [submission.ipynb](submission.ipynb), or install on Python 3.11+:
 
 ```bash
-git clone https://github.com/sunggatalimbetov/recovery-clock && cd recovery-clock
-python -m venv .venv && source .venv/bin/activate
-pip install ".[kloppy,replay]"
-bash scripts/fetch_data.sh ~/recovery-data
-recovery-clock-evaluate --data-dir ~/recovery-data/check --out out/check
-python scripts/runreach_evaluate.py --data-dir ~/recovery-data/check --out out/runreach-check
-recovery-clock-proof-figure --results out/check/results.json --runreach-results out/runreach-check/results.json --out out/proof.png
-recovery-clock-figure --data-dir ~/recovery-data/build --with-run --out out/moment.png
-recovery-clock-debrief --match-dir ~/recovery-data/build/1886347 --out out/debrief
-recovery-clock-replay --data-dir ~/recovery-data/build --out out/replay.gif
+pip install "git+https://github.com/sunggatalimbetov/recovery-clock.git[kloppy,replay]"
 ```
 
-Both slices import independently from `recovery_clock` (with `kloppy_adapter` for other providers).
+From a local clone with [mise](https://mise.jdx.dev/) and [uv](https://docs.astral.sh/uv/):
 
-## Limits
+```bash
+mise run setup
+mise run real-data
+```
 
-- **Physical, not tactical:** answers whether a defender could get goal-side or reach a run in time, not whether his role was to track back, hold shape, or mark another player.
-- **Smoothing & 1D line:** start positions use a `0.5 s` centred average (`0.2 s` after onset); start speeds use none. Transition reach is 1D goal-ward, so sideways movement keeps the bound valid but may loosen it.
-- **Camera coverage:** guessed players are grey and never named ([ADR 0007](docs/adr/0007-seen-or-guessed.md)).
+Generate a single-match debrief as a Markdown shortlist, JSON, and Sportscode/Metrica CSV, or generate the moment figure:
 
-MIT licence. Full method: [`docs/PROOF.md`](docs/PROOF.md); decisions: [`docs/adr/`](docs/adr/).
+```bash
+uv run recovery-clock-debrief --match-dir <match-folder> --out out/debrief
+uv run recovery-clock-figure --data-dir <build-folder> --with-run --out docs/figures/moment.png
+```
+
+Full calibration tables, property tests, and killed ideas live in [docs/PROOF.md](docs/PROOF.md), terms in [docs/GLOSSARY.md](docs/GLOSSARY.md), and decisions in [docs/adr/](docs/adr/).

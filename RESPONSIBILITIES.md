@@ -288,7 +288,11 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `build_run_clip_view`: reconstructs smoothed 2D lenses and reaction budgets for one picked run.
 - `pick_best_run_candidate`: deterministically picks the qualifying run with the largest reaction budget across matches.
 - `best_run_moment`: picks and builds the showcase off-ball run clip across match directories.
-- `draw_run_pitch_outline`: draws the pitch outline and penalty boxes for the run panel.
+- `draw_run_pitch_outline`: draws the pitch outline, turf tint, centre circle and penalty boxes for the run panel.
+- `run_focus_points`: collects the runner, target ring, key defenders and reachable lens vertices for pitch zooming.
+- `clamped_span`: expands and clamps one pitch axis viewport span within the pitch bounds.
+- `zoom_run_pitch`: zooms the off-ball run pitch panel onto the active lenses and runner path.
+- `draw_velocity_arrows`: draws start-velocity momentum arrows for the best-placed and nearest defenders.
 - `defender_index`: array index of one defender ID inside a `RunClipView`.
 - `draw_lenses_and_target`: draws the best-placed lens, nearest-defender lens and 3 m target ring.
 - `draw_run_paths`: draws seen defenders in blue, guessed defenders in grey and the runner path in red.
@@ -378,15 +382,14 @@ One line per function or class. Core modules know nothing about SkillCorner; onl
 - `label_method`: one transition method's direct label, on the side of its point facing the middle of the axis.
 - `draw_target`: the dashed 1% violation line.
 - `label_axis`: transition panel axis labels and title.
-- `note_better_corner`: the note marking the better corner.
 - `limit_axis_and_grid`: axis limits and quiet grid.
 - `style_spines_and_ticks`: hides top and right spines, greys the others and the ticks.
-- `style_axis`: transition axis labels, title, note, limits, grid, spines and ticks.
+- `style_axis`: transition axis labels, title, limits, grid, spines and ticks.
 - `violation_percent`: one transition method's mean violation rate in percent.
 - `draw_transition_panel`: draws Panel A (transition recovery methods and 95% intervals) onto one axis.
 - `draw_runreach_method`: one off-ball run method's pair-violation rate and unreachable share with 95% interval.
 - `label_runreach_method`: direct label for one off-ball run method.
-- `style_runreach_axis`: off-ball run panel axis labels, title, note, limits, grid, spines and ticks.
+- `style_runreach_axis`: off-ball run panel axis labels, title, limits, grid, spines and ticks.
 - `draw_runreach_panel`: draws Panel B (off-ball run methods and 95% intervals) onto one axis.
 - `render_proof`: the single-panel transition proof figure from an evaluation `results.json`.
 - `render_two_panel_proof`: the two-panel proof figure combining transition and off-ball run evaluation results.

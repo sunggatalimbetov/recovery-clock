@@ -36,12 +36,15 @@ DEFENDING_COLOUR = "#1f5fa8"
 ATTACKING_COLOUR = "#c8402f"
 BEST_LENS_COLOUR = "#257de0"
 NEAREST_LENS_COLOUR = "#f47230"
-PITCH_LINE_COLOUR = "#9aa5b1"
+PITCH_LINE_COLOUR = "#8d99a6"
+PITCH_FILL_COLOUR = "#f6f8f6"
 GUESSED_COLOUR = "#b0b0b0"
 TEXT_COLOUR = "#1f1f1f"
-MUTED_TEXT_COLOUR = "#6b6b6b"
+MUTED_TEXT_COLOUR = "#5c6670"
 MINIMUM_SHOWCASE_HORIZON_SECONDS = 1.2
 LENS_BOUNDARY_SAMPLES = 360
+VELOCITY_ARROW_SECONDS = 0.6
+ZOOM_PADDING_METRES = 7.0
 
 
 @dataclass(frozen=True)
@@ -137,7 +140,7 @@ def run_title(session: MatchSession, run: OffBallRun, row: pd.Series, moment: Ru
     horizon = float(row["horizon_seconds"])
     budget = float(row["reaction_budget"])
     line_one = (
-        f"B. Off-ball run — Match {session.tracking.match_id}, {clock}: "
+        f"B. Off-ball run (runreach): Match {session.tracking.match_id}, {clock}: "
         f"{attacking_name} {subtype} ({horizon:.1f} s horizon)."
     )
     line_two = (
@@ -216,21 +219,100 @@ def best_run_moment(match_directories: list[Path], settings: RunReachSettings) -
 
 
 def draw_run_pitch_outline(axis: plt.Axes, half_length: float, half_width: float) -> None:
-    outline_x = [-half_length, half_length, half_length, -half_length, -half_length]
-    outline_y = [-half_width, -half_width, half_width, half_width, -half_width]
-    axis.plot(outline_x, outline_y, color=PITCH_LINE_COLOUR, linewidth=1)
-    axis.plot([0, 0], [-half_width, half_width], color=PITCH_LINE_COLOUR, linewidth=1)
+    turf = patches.Rectangle(
+        (-half_length, -half_width),
+        2 * half_length,
+        2 * half_width,
+        facecolor=PITCH_FILL_COLOUR,
+        edgecolor=PITCH_LINE_COLOUR,
+        linewidth=1.1,
+        zorder=0,
+    )
+    axis.add_patch(turf)
+    axis.plot([0, 0], [-half_width, half_width], color=PITCH_LINE_COLOUR, linewidth=1.0, zorder=1)
+    centre_circle = patches.Circle(
+        (0.0, 0.0), 9.15, facecolor="none", edgecolor=PITCH_LINE_COLOUR, linewidth=0.9, zorder=1
+    )
+    axis.add_patch(centre_circle)
     for goal_line in (-half_length, half_length):
         box_edge = goal_line - np.sign(goal_line) * 16.5
         axis.plot(
             [goal_line, box_edge, box_edge, goal_line],
             [-20.16, -20.16, 20.16, 20.16],
             color=PITCH_LINE_COLOUR,
+            linewidth=1.0,
+            zorder=1,
         )
-    axis.set_xlim(-half_length - 2, half_length + 2)
-    axis.set_ylim(-half_width - 2, half_width + 2)
     axis.set_aspect("equal")
     axis.axis("off")
+
+
+def run_focus_points(view: RunClipView) -> np.ndarray:
+    best_index = defender_index(view, view.best_defender_id)
+    nearest_index = defender_index(view, view.nearest_defender_id)
+    best_polygon = lens_polygon(view.lens, best_index)
+    nearest_polygon = lens_polygon(view.lens, nearest_index)
+    target = view.moment.runner_critical
+    ring_box = np.array(
+        [
+            [target[0] - view.reach_distance, target[1] - view.reach_distance],
+            [target[0] + view.reach_distance, target[1] + view.reach_distance],
+            view.moment.runner_onset,
+            view.moment.onset_positions[best_index],
+            view.moment.onset_positions[nearest_index],
+        ],
+        dtype=float,
+    )
+    parts = [ring_box]
+    if len(best_polygon) > 0:
+        parts.append(best_polygon)
+    if len(nearest_polygon) > 0:
+        parts.append(nearest_polygon)
+    return np.vstack(parts)
+
+
+def clamped_span(low: float, high: float, minimum_span: float, bound: float) -> tuple[float, float]:
+    centre = 0.5 * (low + high)
+    half_span = max(0.5 * (high - low), 0.5 * minimum_span)
+    lower = max(-bound - 2.0, centre - half_span)
+    upper = min(bound + 2.0, lower + 2.0 * half_span)
+    lower = max(-bound - 2.0, upper - 2.0 * half_span)
+    return lower, upper
+
+
+def zoom_run_pitch(axis: plt.Axes, view: RunClipView) -> None:
+    half_length, half_width = view.pitch_half_dimensions
+    points = run_focus_points(view)
+    x_low, x_high = clamped_span(
+        float(points[:, 0].min()) - ZOOM_PADDING_METRES,
+        float(points[:, 0].max()) + ZOOM_PADDING_METRES,
+        46.0,
+        half_length,
+    )
+    y_low, y_high = clamped_span(
+        float(points[:, 1].min()) - ZOOM_PADDING_METRES,
+        float(points[:, 1].max()) + ZOOM_PADDING_METRES,
+        30.0,
+        half_width,
+    )
+    axis.set_xlim(x_low, x_high)
+    axis.set_ylim(y_low, y_high)
+
+
+def draw_velocity_arrows(axis: plt.Axes, view: RunClipView) -> None:
+    best_index = defender_index(view, view.best_defender_id)
+    nearest_index = defender_index(view, view.nearest_defender_id)
+    for index, colour in ((best_index, BEST_LENS_COLOUR), (nearest_index, NEAREST_LENS_COLOUR)):
+        start = view.moment.onset_positions[index]
+        velocity = view.moment.onset_velocities[index]
+        tip = start + velocity * VELOCITY_ARROW_SECONDS
+        axis.annotate(
+            "",
+            xy=(float(tip[0]), float(tip[1])),
+            xytext=(float(start[0]), float(start[1])),
+            arrowprops={"arrowstyle": "->", "color": colour, "lw": 2.0, "shrinkA": 3, "shrinkB": 0},
+            zorder=5,
+        )
 
 
 def defender_index(view: RunClipView, player_id: int) -> int:
@@ -373,8 +455,19 @@ def budget_bar_label(view: RunClipView, index: int, best_index: int, nearest_ind
 def annotate_budget_bars(axis: plt.Axes, view: RunClipView, chosen: list[int]) -> None:
     x_limit = max(view.moment.horizon_seconds * 1.28, 0.5)
     axis.set_xlim(0, x_limit)
-    axis.margins(y=0.25)
+    axis.margins(y=0.35)
     axis.spines[["top", "right"]].set_visible(False)
+    axis.axvline(view.moment.horizon_seconds, color=MUTED_TEXT_COLOUR, linestyle=":", linewidth=1.1)
+    axis.annotate(
+        f"run ends ({view.moment.horizon_seconds:.1f} s)",
+        (view.moment.horizon_seconds, 0.02),
+        xycoords=("data", "axes fraction"),
+        xytext=(-4, 2),
+        textcoords="offset points",
+        ha="right",
+        fontsize=8,
+        color=MUTED_TEXT_COLOUR,
+    )
     for row_number, index in enumerate(chosen):
         budget = float(view.budgets[index])
         text = "cannot reach" if np.isnan(budget) else f"{budget:.2f} s"
@@ -414,18 +507,29 @@ def draw_run_legend(axis: plt.Axes, view: RunClipView) -> None:
         f"Actual gap at critical frame: {view.actual_gap:.1f} m",
         "",
         f"1  {best_name} (best-placed):",
-        "   solid blue lens reaches 3 m ring",
+        "   blue lens reaches 3 m ring",
         f"   reaction budget: {view.best_budget:.2f} s",
         "",
         f"2  {nearest_name} (nearest at start):",
-        "   dashed orange lens misses 3 m ring",
+        "   orange lens misses 3 m ring",
         "   reaction budget: cannot reach",
         "",
+        "Arrows: momentum at run start",
         "Grey markers: guessed (off camera)",
     ]
     legend_text = "\n".join(lines)
     axis.axis("off")
-    axis.text(0.0, 0.5, legend_text, transform=axis.transAxes, ha="left", va="center", fontsize=8.5)
+    axis.text(
+        0.0,
+        0.5,
+        legend_text,
+        transform=axis.transAxes,
+        ha="left",
+        va="center",
+        fontsize=8.5,
+        color=TEXT_COLOUR,
+        linespacing=1.35,
+    )
 
 
 def draw_run_row(axes: tuple[plt.Axes, plt.Axes, plt.Axes], view: RunClipView) -> None:
@@ -434,6 +538,8 @@ def draw_run_row(axes: tuple[plt.Axes, plt.Axes, plt.Axes], view: RunClipView) -
     draw_run_pitch_outline(pitch_axis, half_length, half_width)
     draw_lenses_and_target(pitch_axis, view)
     draw_run_paths(pitch_axis, view)
+    draw_velocity_arrows(pitch_axis, view)
     annotate_key_defenders(pitch_axis, view)
+    zoom_run_pitch(pitch_axis, view)
     draw_budget_bars(budget_axis, view)
     draw_run_legend(legend_axis, view)

@@ -21,17 +21,17 @@ def method_styles(settings: dict) -> dict[str, dict]:
         "constant_speed": {
             "label": f"Constant speed ({settings['rival_constant_speed']:g} m/s)",
             "colour": "#f47230",
-            "marker": "s",
+            "marker": "o",
         },
         "time_to_intercept": {
-            "label": f"Time to intercept (reaction {settings['rival_reaction_time']:g} s)",
+            "label": f"1D time to intercept ({settings['rival_reaction_time']:g} s)",
             "colour": "#00b894",
-            "marker": "^",
+            "marker": "o",
         },
         "top_speed": {
             "label": "Top speed only",
             "colour": "#f2a600",
-            "marker": "D",
+            "marker": "o",
         },
     }
 
@@ -39,7 +39,7 @@ def method_styles(settings: dict) -> dict[str, dict]:
 def runreach_method_styles() -> dict[str, dict]:
     return {
         "ours": {
-            "label": "Reachable lens (ours)",
+            "label": "Reachable lens",
             "colour": "#257de0",
             "marker": "o",
             "soundness_key": "ours_pair_soundness",
@@ -48,21 +48,21 @@ def runreach_method_styles() -> dict[str, dict]:
         "drift_disc": {
             "label": "Momentum drift disc",
             "colour": "#f47230",
-            "marker": "s",
+            "marker": "o",
             "soundness_key": "drift_disc_pair_soundness",
             "offset": (10, -14),
         },
         "speed_disc": {
             "label": "Speed-only disc",
             "colour": "#f2a600",
-            "marker": "D",
+            "marker": "o",
             "soundness_key": "speed_disc_pair_soundness",
             "offset": (10, 4),
         },
         "unravel": {
             "label": "2D time to intercept",
             "colour": "#00b894",
-            "marker": "^",
+            "marker": "o",
             "soundness_key": "unravel_pair_soundness",
             "offset": (-10, 6),
         },
@@ -101,13 +101,15 @@ def label_method(axis: plt.Axes, summary: dict, style: dict) -> None:
     y_value = summary["mean_slack_seconds"]["mean"]
     axis_left, axis_right = axis.get_xlim()
     label_on_left = x_value > (axis_left + axis_right) / 2
+    weight = "bold" if style["colour"] == "#257de0" else "normal"
     axis.annotate(
         style["label"],
         (x_value, y_value),
         xytext=(-10, 6) if label_on_left else (10, 6),
         textcoords="offset points",
         horizontalalignment="right" if label_on_left else "left",
-        fontsize=10,
+        fontsize=9.5,
+        fontweight=weight,
         color=TEXT_COLOUR,
         bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.5},
         zorder=4,
@@ -115,6 +117,7 @@ def label_method(axis: plt.Axes, summary: dict, style: dict) -> None:
 
 
 def draw_target(axis: plt.Axes) -> None:
+    axis.axvspan(-0.2, TARGET_VIOLATION_PERCENT, color="#257de0", alpha=0.05, zorder=0)
     axis.axvline(TARGET_VIOLATION_PERCENT, color=TARGET_LINE_COLOUR, linestyle="--", linewidth=1, zorder=1)
     axis.annotate(
         "1% target",
@@ -128,32 +131,17 @@ def draw_target(axis: plt.Axes) -> None:
 
 
 def label_axis(axis: plt.Axes, match_count: int, recovery_count: int, title_prefix: str = "") -> None:
-    axis.set_xlabel("Wrong: recoveries where a player beat the method's time (%)", color=TEXT_COLOUR)
-    y_label = "Loose: mean seconds between the method's time\nand the actual recovery"
-    axis.set_ylabel(y_label, color=TEXT_COLOUR)
+    axis.set_xlabel("Violation rate (%)", color=TEXT_COLOUR)
+    axis.set_ylabel("Mean slack (s)", color=TEXT_COLOUR)
     heading = (
         f"{title_prefix}Transition recovery"
         if title_prefix
         else "How often each method is wrong, and how loose it is"
     )
     axis.set_title(
-        f"{heading}\n{match_count} matches, {recovery_count} recoveries, match-bootstrap 95% intervals",
+        f"{heading}\n{match_count} matches, {recovery_count:,} recoveries, match-bootstrap 95% intervals",
         fontsize=11,
         color=TEXT_COLOUR,
-    )
-
-
-def note_better_corner(
-    axis: plt.Axes, text: str = "better: rarely wrong and tight", y_fraction: float = 0.1
-) -> None:
-    axis.annotate(
-        text,
-        (0.02, y_fraction),
-        xycoords="axes fraction",
-        fontsize=9,
-        color=MUTED_TEXT_COLOUR,
-        bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.5},
-        zorder=4,
     )
 
 
@@ -174,7 +162,6 @@ def style_spines_and_ticks(axis: plt.Axes) -> None:
 
 def style_axis(axis: plt.Axes, match_count: int, recovery_count: int, title_prefix: str = "") -> None:
     label_axis(axis, match_count, recovery_count, title_prefix)
-    note_better_corner(axis)
     limit_axis_and_grid(axis)
     style_spines_and_ticks(axis)
 
@@ -217,13 +204,15 @@ def label_runreach_method(axis: plt.Axes, soundness: dict, unreachable: dict, st
     y_value = unreachable["mean"] * 100.0
     axis_left, axis_right = axis.get_xlim()
     label_on_left = x_value > (axis_left + axis_right) / 2
+    weight = "bold" if style["colour"] == "#257de0" else "normal"
     axis.annotate(
         style["label"],
         (x_value, y_value),
         xytext=style["offset"],
         textcoords="offset points",
         horizontalalignment="right" if label_on_left else "left",
-        fontsize=10,
+        fontsize=9.5,
+        fontweight=weight,
         color=TEXT_COLOUR,
         bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.5},
         zorder=4,
@@ -231,15 +220,14 @@ def label_runreach_method(axis: plt.Axes, soundness: dict, unreachable: dict, st
 
 
 def style_runreach_axis(axis: plt.Axes, match_count: int, pair_count: int, free_count: int) -> None:
-    axis.set_xlabel("Wrong: defender-run pairs beating the method (%)", color=TEXT_COLOUR)
-    axis.set_ylabel("Tight: free runs proven unreachable (%)", color=TEXT_COLOUR)
+    axis.set_xlabel("Pair violation rate (%)", color=TEXT_COLOUR)
+    axis.set_ylabel("Free runs unreachable (%)", color=TEXT_COLOUR)
     axis.set_title(
         f"B. Off-ball run reachability\n"
         f"{match_count} matches, {pair_count:,} pairs, {free_count:,} free runs, 95% intervals",
         fontsize=11,
         color=TEXT_COLOUR,
     )
-    note_better_corner(axis, "better: rarely wrong and high", y_fraction=0.88)
     limit_axis_and_grid(axis)
     axis.set_ylim(0, 48)
     style_spines_and_ticks(axis)

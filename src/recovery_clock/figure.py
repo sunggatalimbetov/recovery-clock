@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib import patches
 
 from recovery_clock.attack_direction import AttackDirection
 from recovery_clock.match_model import MatchTracking
@@ -11,10 +12,13 @@ from recovery_clock.record_measures import could_be_back_counts, seen_at_both, w
 DEFENDING_COLOUR = "#1f5fa8"
 ATTACKING_COLOUR = "#c8402f"
 BALL_COLOUR = "#222222"
-POSSIBLE_COLOUR = "#7a9cc6"
+POSSIBLE_COLOUR = "#257de0"
 ACTUAL_COLOUR = "#c8402f"
-PITCH_LINE_COLOUR = "#9aa5b1"
+PITCH_LINE_COLOUR = "#8d99a6"
+PITCH_FILL_COLOUR = "#f6f8f6"
 GUESSED_COLOUR = "#b0b0b0"
+TEXT_COLOUR = "#1f1f1f"
+MUTED_TEXT_COLOUR = "#5c6670"
 
 
 @dataclass(frozen=True)
@@ -34,19 +38,41 @@ class MomentView:
 
 
 def draw_pitch(axis: plt.Axes, half_length: float, half_width: float) -> None:
-    outline_x = [-half_length, half_length, half_length, -half_length, -half_length]
-    outline_y = [-half_width, -half_width, half_width, half_width, -half_width]
-    axis.plot(outline_x, outline_y, color=PITCH_LINE_COLOUR, linewidth=1)
-    axis.plot([0, 0], [-half_width, half_width], color=PITCH_LINE_COLOUR, linewidth=1)
+    turf = patches.Rectangle(
+        (-half_length, -half_width),
+        2 * half_length,
+        2 * half_width,
+        facecolor=PITCH_FILL_COLOUR,
+        edgecolor=PITCH_LINE_COLOUR,
+        linewidth=1.1,
+        zorder=0,
+    )
+    axis.add_patch(turf)
+    axis.plot([0, 0], [-half_width, half_width], color=PITCH_LINE_COLOUR, linewidth=1.0, zorder=1)
+    centre_circle = patches.Circle(
+        (0.0, 0.0), 9.15, facecolor="none", edgecolor=PITCH_LINE_COLOUR, linewidth=0.9, zorder=1
+    )
+    axis.add_patch(centre_circle)
     for goal_line in (-half_length, half_length):
         box_edge = goal_line - np.sign(goal_line) * 16.5
         axis.plot(
             [goal_line, box_edge, box_edge, goal_line],
             [-20.16, -20.16, 20.16, 20.16],
             color=PITCH_LINE_COLOUR,
+            linewidth=1.0,
+            zorder=1,
         )
+    axis.text(
+        -half_length + 1.5,
+        half_width + 1.2,
+        "Defending own goal (left)",
+        fontsize=8.5,
+        color=MUTED_TEXT_COLOUR,
+        ha="left",
+        va="bottom",
+    )
     axis.set_xlim(-half_length - 2, half_length + 2)
-    axis.set_ylim(-half_width - 2, half_width + 2)
+    axis.set_ylim(-half_width - 2, half_width + 4.5)
     axis.set_aspect("equal")
     axis.axis("off")
 
@@ -112,18 +138,37 @@ def label_defenders(axis: plt.Axes, view: MomentView) -> None:
 def list_defenders(axis: plt.Axes, view: MomentView) -> None:
     records = view.records.iloc[view.listing_order]
     seen = seen_at_both(records)
+    header = "Upfield defenders (could vs did):"
     lines = [
         defender_line(number, record, seen[label], view)
         for number, (label, record) in enumerate(records.iterrows(), start=1)
     ]
-    listing = "\n".join(lines)
+    listing = "\n".join([header, "", *lines])
     axis.axis("off")
-    axis.text(0.0, 0.5, listing, transform=axis.transAxes, ha="left", va="center", fontsize=8.5)
+    axis.text(
+        0.0,
+        0.5,
+        listing,
+        transform=axis.transAxes,
+        ha="left",
+        va="center",
+        fontsize=8.5,
+        color=TEXT_COLOUR,
+        linespacing=1.45,
+    )
 
 
 def mark_danger(axis: plt.Axes, danger_seconds: float, danger_label: str) -> None:
-    axis.axvline(danger_seconds, color=BALL_COLOUR, linestyle=":", linewidth=1)
-    axis.annotate(danger_label, (danger_seconds, 0.2), xytext=(3, 0), textcoords="offset points", fontsize=8)
+    axis.axvline(danger_seconds, color=BALL_COLOUR, linestyle=":", linewidth=1.2)
+    axis.annotate(
+        f"{danger_label}\n({danger_seconds:.1f} s)",
+        (danger_seconds, 0.25),
+        xytext=(-4, 0),
+        textcoords="offset points",
+        ha="right",
+        fontsize=8,
+        color=TEXT_COLOUR,
+    )
 
 
 def draw_clock(axis: plt.Axes, view: MomentView) -> None:
@@ -132,18 +177,20 @@ def draw_clock(axis: plt.Axes, view: MomentView) -> None:
     possible_counts = could_be_back_counts(view.records, elapsed_seconds)
     actual_counts = was_back_counts(view.records, elapsed_seconds)
     axis.step(
-        elapsed_seconds, possible_counts, where="post", color=POSSIBLE_COLOUR, linewidth=2, label="could be"
+        elapsed_seconds, possible_counts, where="post", color=POSSIBLE_COLOUR, linewidth=2.2, label="could be"
     )
     axis.step(
-        elapsed_seconds, actual_counts, where="post", color=ACTUAL_COLOUR, linewidth=2, label="actually"
+        elapsed_seconds, actual_counts, where="post", color=ACTUAL_COLOUR, linewidth=2.2, label="actually"
     )
     axis.fill_between(
-        elapsed_seconds, actual_counts, possible_counts, step="post", color=POSSIBLE_COLOUR, alpha=0.2
+        elapsed_seconds, actual_counts, possible_counts, step="post", color=POSSIBLE_COLOUR, alpha=0.16
     )
-    axis.set_xlabel("seconds after the ball was lost")
-    axis.set_ylabel("upfield defenders back goal-side of the ball")
-    axis.set_ylim(0, len(view.records) + 0.5)
-    axis.legend(frameon=False, loc="upper left")
+    axis.set_xlabel("seconds after the ball was lost", color=TEXT_COLOUR)
+    axis.set_ylabel("upfield defenders back goal-side", color=TEXT_COLOUR)
+    axis.set_ylim(0, len(view.records) + 0.6)
+    axis.grid(axis="y", color="#ececec", linewidth=0.8)
+    axis.set_axisbelow(True)
+    axis.legend(frameon=False, loc="upper left", fontsize=9)
     axis.spines[["top", "right"]].set_visible(False)
     mark_danger(axis, view.danger_seconds, view.danger_label)
 
