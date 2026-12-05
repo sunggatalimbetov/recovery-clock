@@ -2,6 +2,8 @@
 
 After a possession loss, coaches want to know which defenders caught upfield could have recovered goal-side in time. When an opponent makes an off-ball run and receives free in space, they want to know whether any defender could have physically reached the runner. `recovery-clock` answers both questions from tracking data with one physics model, separating unreachable situations from missed recoveries without black-box training or player rankings.
 
+Watch the [1:55 video walkthrough](https://youtu.be/W_GMn-a7ZpQ).
+
 ## The football question
 
 Watching video alone rarely settles either question. After a turnover, it is hard to see which upfield defenders could have recovered before the box entry; on an off-ball run, the nearest defender at run start often gets blamed even when his momentum made reaching the runner impossible.
